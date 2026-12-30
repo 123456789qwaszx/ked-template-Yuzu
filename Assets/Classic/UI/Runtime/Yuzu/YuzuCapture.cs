@@ -49,6 +49,11 @@ namespace Ked.Samples.UI
             Require(summer && ClassicLibrary.BackgroundArt("cover") != null, "sample");
             home.Root.GetComponentsInChildren<UnityEngine.UI.Button>().Single(b=>b.name=="환경 설정" || b.name=="SETTINGS").onClick.Invoke();
             yield return Shot("settings", () => _ui.TopPanel is StoryPanel);
+            foreach (var slider in sheet.Root.GetComponentsInChildren<UnityEngine.UI.Slider>())
+            {
+                var track = (RectTransform)slider.fillRect.parent;
+                Require(Mathf.Abs(slider.fillRect.rect.width - track.rect.width*slider.normalizedValue)<.5f, "slider fill width");
+            }
             for (tab=1;tab<10;tab++)
             {
                 DrawSheet();

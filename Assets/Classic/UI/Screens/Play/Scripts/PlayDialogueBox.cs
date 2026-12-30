@@ -105,7 +105,7 @@ namespace Ked.Samples.UI
                 _wave = plate.Find("SpeakerWave")?.GetComponent<Image>();
             }
             _line = line;
-            if (_line) _line.color = Color.white;
+            if (_line) _line.color = YuzuSkin.Ink;
             if (_wave) _wave.enabled = false;
             if (_box) _box.type = Image.Type.Simple;
             _name = name;

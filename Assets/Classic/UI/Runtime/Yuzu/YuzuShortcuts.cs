@@ -53,7 +53,7 @@ namespace Ked.Samples.UI
             }
             sheet.Label("Space   /   A   /   Ctrl   /   R   /   Esc",1260,809,520,65,20,TextAlignmentOptions.Center,Blue);
             sheet.Label(T("키를 선택해 동작을 바꿉니다.   Shift + V   음성 보관","Select a key to reassign it.   Shift + V   Favorite voice"),
-                111,892,1688,52,21,TextAlignmentOptions.Left,Lilac);
+                111,892,1688,52,21,TextAlignmentOptions.Left,Blue);
         }
 
         bool TryShortcut()

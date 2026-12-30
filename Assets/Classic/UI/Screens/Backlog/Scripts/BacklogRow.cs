@@ -70,6 +70,10 @@ namespace Ked.Samples.UI
         public void Present(Model model)
         {
             _speaker = model.Speaker;
+            var speaker = SpeakerText;
+            speaker.color = new UnityEngine.Color32(191, 45, 90, 255);
+            var box = View.Rect(Refs.RowHighlight).GetComponent<UnityEngine.UI.Image>();
+            YuzuSkin.Paint(box, "inset");
             KedUIUtil.SetText(SpeakerText, string.IsNullOrWhiteSpace(_speaker) ? _narration : _speaker);
             KedUIUtil.SetText(View.Text(Refs.RowText), model.Text);
 

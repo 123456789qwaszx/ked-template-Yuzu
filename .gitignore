@@ -110,6 +110,9 @@ EquivalenceReports/
 !tests/PlayerRuntime/PlayerRuntime.csproj
 !tests/LauncherInterop/LauncherInterop.csproj
 !tests/YuzuSmoke/YuzuSmoke.csproj
+!scripts/GuiArt/GuiArt.csproj
+scripts/GuiArt/bin/
+scripts/GuiArt/obj/
 tests/**/bin/
 tests/**/obj/
 

@@ -56,6 +56,23 @@ namespace Ked.Samples.UI
             if (button == null)
                 TryGetComponent(out button);
 
+            if (background && label)
+            {
+                bool primary = labelNormal.grayscale > .7f;
+                normalSprite = YuzuSkin.Asset(primary ? "lagoon" : "pearl");
+                hoverSprite = YuzuSkin.Asset(primary ? "navy" : "focus");
+                disabledSprite = YuzuSkin.Asset("disabled");
+                selectedSprite = YuzuSkin.Asset("coral");
+                background.type = Image.Type.Sliced;
+                backgroundNormal = backgroundSelected = Color.white;
+                labelNormal = primary ? Color.white : YuzuSkin.Ink;
+                labelSelected = Color.white;
+                labelDisabled = new Color32(85,111,134,255);
+                if (focusRing && focusRing.TryGetComponent<Image>(out var focus))
+                {
+                    YuzuSkin.Paint(focus, "ring");
+                }
+            }
             BindFeedback();
             Refresh();
         }

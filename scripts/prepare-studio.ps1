@@ -1,14 +1,15 @@
 # Build a separate local Launcher with the verified Yuzu feed and the pinned Workbench.
-param([string]$Build = "$PSScriptRoot/../Builds/Release")
+param([string]$Build)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath "$PSScriptRoot/..").Path
 $launcher = (Resolve-Path -LiteralPath "$root/../ked-launcher").Path
 $workbench = (Resolve-Path -LiteralPath "$root/../ked-workbench").Path
+$spec = Get-Content -Raw -Encoding UTF8 "$root/template.json" | ConvertFrom-Json
+if (!$Build) { $Build = "$root/Builds/$($spec.version)" }
 $buildRoot = (Resolve-Path -LiteralPath $Build).Path
 $feed = Join-Path $buildRoot 'template-feed'
 $destination = Join-Path $buildRoot 'Studio'
 if (Test-Path -LiteralPath $destination) { throw "Studio folder already exists: $destination" }
-$spec = Get-Content -Raw -Encoding UTF8 "$root/template.json" | ConvertFrom-Json
 $relative = "ked-template-yuzu/v$($spec.version)"
 $package = (Get-Content -Raw -Encoding UTF8 "$feed/$relative/release.json" | ConvertFrom-Json).packages.'win-x64'
 $archive = "ked-template-yuzu-v$($spec.version)-win-x64.zip"

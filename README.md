@@ -1,11 +1,19 @@
 # KED Studio · Yuzu
 
-원고와 연출 데이터를 교체해 비주얼 노벨을 만드는 Windows x64용 Unity 템플릿입니다. `ked-template-yuzu` 1.0.0은 `ked-template/2`와 `ked-launch/2`를 사용합니다. Launcher 최소 버전은 0.9.1입니다.
+원고와 연출 데이터를 교체해 비주얼 노벨을 만드는 Windows x64용 Unity 템플릿입니다. `ked-template-yuzu` 1.1.0은 `ked-template/2`와 `ked-launch/2`를 사용합니다. Launcher 최소 버전은 0.9.1입니다.
 
 | 타이틀 | 본편 |
 | --- | --- |
 | ![타이틀](docs/screens/title.jpg) | ![대화와 하단 조작](docs/screens/first.jpg) |
 | ![분기표](docs/screens/Flow.jpg) | ![감상실](docs/screens/Extra.jpg) |
+
+## Unity에서 확인하기
+
+[Open-Yuzu.cmd](Open-Yuzu.cmd)를 실행하면 Unity 6000.3.16f1에서 [Player 씬](Assets/Classic/Scenes/Classic.unity)을 엽니다. 처음 복제한 환경에서는 먼저 아래의 공통 패키지를 준비합니다. 다른 경로에 설치한 경우 UNITY_EDITOR에 Unity.exe의 절대 경로를 지정합니다.
+
+- Unity 프로젝트를 열었다면 **Tools → KED → Yuzu → Open Player Scene**을 선택합니다. Game 뷰에서 Play를 누르면 여름 주파수가 열립니다. 16:9, 1920×1080을 권장합니다.
+- **GUI Library**에서 50개 스프라이트를 종류·이름으로 찾아 클릭하면 해당 에셋이 선택됩니다. **Check Art**는 이미지와 9분할 경계를 검사합니다. **Export GUI Package**는 PNG와 임포트 설정을 Unity 패키지로 내보냅니다.
+- 대사와 선택지의 원본은 씬과 프리팹에 연결되어 있습니다. 타이틀, 설정, 감상실 등 동적으로 만드는 화면은 재생 중에 나타납니다. [새 시안·화면별 설계와 검토 기록](docs/design/README.md)에서 실제 결과와 수정 위치를 확인할 수 있습니다.
 
 ## 첫 작품 만들기
 
@@ -30,8 +38,8 @@
 
 ## Player
 
-- 1920×1080 기준의 도형 UI입니다. 타이틀의 한국어·영어 전환은 UI에 적용됩니다. 원고는 작품 언어 그대로 표시됩니다.
-- 하단 22개 버튼에 포인터를 올리면 기능명이 나타납니다. Q.LOAD, SYSTEM, VOL에서는 빠른 기록, 읽기 설정, 음량을 열 수 있습니다. 빠른 기록의 4×3 칸은 퀵 저장 1개와 수동 기록 최대 11개입니다.
+- 1920×1080 기준의 스프라이트 UI입니다. 타이틀의 한국어·영어 전환은 UI에 적용됩니다. 원고는 작품 언어 그대로 표시됩니다.
+- 하단 22개 버튼에 포인터를 올리면 기능명이 나타납니다. Q.LOAD, SYSTEM, 스피커 아이콘에서는 빠른 기록, 읽기 설정, 음량을 열 수 있습니다. 빠른 기록의 4×3 칸은 퀵 저장 1개와 수동 기록 최대 11개입니다.
 - 분기표는 현재 작품의 에피소드와 선택 연결에서 생성됩니다. 챕터와 노드를 바꾸면 요약, 경로, 미니맵이 갱신됩니다. 열람한 경로에서 선택지를 확인하고, 복원 가능한 기록으로 돌아갈 수 있습니다. 다음 선택으로 이동할 때 선택을 자동으로 확정하지 않습니다.
 - 감상실은 그림, 장면, 인물·용어, 음악과 즐겨찾는 음성을 제공합니다. 후일담은 본편 완료 조건에 따라 열립니다. 견본에는 화자 음성이 없습니다.
 - 환경 설정 10개 탭에서 표시, 읽기, 음량, 확인 창, 마우스 제스처, 키 20개와 패드 보조 버튼 3개를 설정합니다. 설정 탭은 Tab, 복귀는 Esc입니다.
@@ -46,7 +54,7 @@
 
 [49장 화면 분석과 구현 계획](docs/PLAN.ko.md) · [씬과 프리팹 안내](Assets/Classic/README.md) · [Yuzu 화면 코드](Assets/Classic/UI/Runtime/Yuzu)
 
-저장·로드, 기록, 일부 확인창, 엔딩은 KED Classic의 공통 화면을 사용합니다. 영상 감상, 스프라이트 편집, 음성 합성, 음성 재생목록 정렬과 OS 전용 설정은 포함하지 않습니다. 실제 패드와 화자 음원이 있는 작품은 별도 확인이 필요합니다. 참조 화면의 그림과 음원은 패키지에 포함되지 않습니다.
+저장·로드, 기록과 확인 창은 KED Classic의 공통 화면에 새 버튼과 패널을 연결합니다. 엔딩은 기존 공통 연출을 사용합니다. 영상 감상, 스프라이트 편집, 음성 합성, 음성 재생목록 정렬과 OS 전용 설정은 포함하지 않습니다. 실제 패드와 화자 음원이 있는 작품은 별도 확인이 필요합니다. 참조 화면의 그림과 음원은 패키지에 포함되지 않습니다.
 
 ## 소스에서 빌드
 
@@ -55,12 +63,12 @@ Unity 6000.3.16f1의 Windows 빌드 모듈, Python 3.12, Git과 Git Bash를 사�
 ```sh
 bash scripts/setup-local-packages.sh
 python -X utf8 scripts/build-windows.py --check
-python -X utf8 scripts/build-windows.py --output Builds/Release
+python -X utf8 scripts/build-windows.py --output Builds/1.1.0
 ```
 
 - 준비 스크립트는 없는 `ked-command-executor`, `ked-progression-runtime`, `UIPresentationFlow`, `ked-presentation-runtime`을 고정 커밋으로 가져옵니다. 기존 체크아웃은 그대로 둡니다. Unity에서 열 때는 `Assets/Classic/Scenes/Classic.unity`를 사용합니다.
 - Unity 경로가 다르면 `--unity`로 지정합니다. 새 출력 경로를 사용하세요. 공통 런타임이 Git에 등록된 에셋과 견본 자료를 검사하므로 새 파일과 .meta를 먼저 등록합니다.
-- 검수용 Player가 화면과 해금 조건을 검사한 뒤 배포용 Player를 따로 빌드합니다. 검수 코드와 저장 위치 재지정은 배포 빌드에서 제외됩니다. 검증을 마친 동일 소스의 캡처를 재사용하려면 `--captures Builds/Release/qa/captures`를 지정합니다.
+- 검수용 Player가 화면과 해금 조건을 검사한 뒤 배포용 Player를 따로 빌드합니다. 검수 코드와 저장 위치 재지정은 배포 빌드에서 제외됩니다. 검증을 마친 동일 소스의 캡처를 재사용하려면 `--captures Builds/1.1.0/qa/captures`를 지정합니다.
 - 출력의 `template-feed/ked-template-yuzu` 폴더 전체를 Launcher 실행 파일 옆 `template-feed/`에 넣거나, Launcher를 빌드하기 전에 `ked-launcher/artifacts/template-feed/`에 넣습니다. 폴더에는 목록 정보, 8장 미리보기, 버전별 release.json, 지문, 설치 ZIP이 들어갑니다. 바이너리와 로컬 설치본은 Git에서 제외합니다.
 
 ### 배포와 호환성
@@ -69,10 +77,10 @@ python -X utf8 scripts/build-windows.py --output Builds/Release
 
 ### 전용 Launcher 만들기
 
-.NET 10 SDK가 설치된 Windows에서 아래 명령을 실행하면 `Builds/Release/Studio/`에 독립 실행형 Launcher, Launcher가 고정한 버전의 Workbench, 배포용 KedStart와 Yuzu 카탈로그가 함께 만들어집니다. 이 폴더를 통째로 보관하고 `KedLauncher.exe`를 실행합니다. 별도 집필 도구는 Launcher에서 설치할 수 있습니다.
+.NET 10 SDK가 설치된 Windows에서 아래 명령을 실행하면 `Builds/1.1.0/Studio/`에 독립 실행형 Launcher, Launcher가 고정한 버전의 Workbench, 배포용 KedStart와 Yuzu 카탈로그가 함께 만들어집니다. 이 폴더를 통째로 보관하고 `KedLauncher.exe`를 실행합니다. 별도 집필 도구는 Launcher에서 설치할 수 있습니다.
 
 ```powershell
-./scripts/prepare-studio.ps1 -Build Builds/Release
+./scripts/prepare-studio.ps1 -Build Builds/1.1.0
 ```
 
 ### 통합 검증
@@ -80,8 +88,8 @@ python -X utf8 scripts/build-windows.py --output Builds/Release
 프로토콜 검사는 공통 런타임과 인접한 `ked-template-classic/tests/PlayerRuntime/GE03`의 대화창 변경 시험 자료를 사용합니다. 설치 검사는 .NET 10 SDK와 인접한 Launcher 및 Workbench 소스를 사용합니다. 마지막 인자로 Launcher용 KedStart.exe를 주면 실제 배포 ZIP도 검사합니다.
 
 ```sh
-python -X utf8 scripts/verify-player.py Builds/Release/template/Player Builds/Release/protocol
-dotnet run --project tests/YuzuSmoke -c Release -- Builds/Release Builds/Release/Studio/export/KedStart.exe
+python -X utf8 scripts/verify-player.py Builds/1.1.0/template/Player Builds/1.1.0/protocol
+dotnet run --project tests/YuzuSmoke -c Release -- Builds/1.1.0 Builds/1.1.0/Studio/export/KedStart.exe
 ```
 
 검사는 임시 작업 폴더에서 수행합니다. 성공 표시는 각각 `YUZU_PLAYER_OK`, `YUZU_SMOKE_OK`입니다. 후자는 실제 LauncherSession과 WorkbenchSession에서 카탈로그 설치, 프로젝트 생성, 대사 저장, Player 실행, 미리보기 이동과 화면 보고, 대사 교체와 시점 이동을 확인합니다.

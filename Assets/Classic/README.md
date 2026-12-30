@@ -2,6 +2,8 @@
 
 `Scenes/Classic.unity`에서 무대와 화면을 함께 편집한다. 에디터의 기본 작품은 [여름 주파수](../../sample-project)다. [빌드와 검수](../../README.md)를 참고한다.
 
+[공통 GUI](UI/Common/Resources/Yuzu)는 **Tools → KED → Yuzu → GUI Library**에서 찾는다. **Open Player Scene**으로 씬을 연 뒤 Play를 누른다.
+
 Yuzu가 덧붙이는 화면은 [UI/Runtime/Yuzu](UI/Runtime/Yuzu)에서 만든다. 타이틀과 분기표, 감상실, 설정, 후일담 및 하단 조작은 Play 모드에서 확인한다. UIPF 씬과 프리팹의 이름은 기존 참조를 유지한다.
 
 | 위치 | 편집 대상 |

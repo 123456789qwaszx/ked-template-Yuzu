@@ -32,6 +32,9 @@ namespace Ked.Samples.UI
 
         protected override void OnInitialize()
         {
+            YuzuSkin.Paint(View.Rect(Refs.CardSelected).GetComponent<Image>(), "ring");
+            YuzuSkin.Paint(View.Rect(Refs.CardBlank).GetComponent<Image>(), "tile");
+            YuzuSkin.Paint(View.Rect(Refs.CardNumber).GetComponent<Image>(), "navy");
             KedUIUtil.OnClick(Selectable, () => Clicked?.Invoke(Index));
             KedUIUtil.OnClick(View.Button(Refs.More), () => Managed?.Invoke(Index));
         }

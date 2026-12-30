@@ -24,27 +24,43 @@ namespace Ked.Samples.UI
             home ??= new YuzuUI(root,Typeface,true);
             home.Clear();
             home.Box(-1800,-800,5520,2680,Paper,0).raycastTarget = true;
-            home.Box(0,0,1920,1080,Hex("FFF1DF"),0,Hex("C2B6EA"));
-            home.Picture(model.Cover,0,0,1920,1080);
-            home.Box(-80,-120,540,1320,Hex("FFFCFFF9"),54,Hex("EEE9FFE7"));
-            home.Box(458,0,5,1080,Lilac,0);
-            home.Label("K E D     /     Y U Z U",36,55,380,42,21,TextAlignmentOptions.Center,Violet,true);
-            if (model.Logo) home.Picture(model.Logo,20,108,414,307,true);
+            home.Stamp("sea",0,0,1920,1080);
+            if (model.Cover) home.Picture(model.Cover,0,0,1920,1080);
+            home.Stamp("film",0,0,785,1080);
+            if (model.Logo) home.Picture(model.Logo,46,50,600,257,true);
+            else if (model.WorkTitle == "여름 주파수")
+            {
+                home.Stamp("frequency",44,68,695,275);
+                home.Stamp("citrus",78,7,133,133);
+            }
             else
             {
-                home.Beam(new Vector2(72,267),new Vector2(380,267),Lilac,4);
-                home.Label(model.WorkTitle,18,114,418,145,60,TextAlignmentOptions.Center,Violet,true);
-                home.Label("V I S U A L    N O V E L",30,280,390,50,21,TextAlignmentOptions.Center,Violet);
+                home.Stamp("citrus",242,18,135,135);
+                var title=home.Label(model.WorkTitle,42,150,560,153,64,TextAlignmentOptions.Center,Ink,true);
+                title.enableAutoSizing = true;
+                title.fontSizeMin = 24;
+                title.fontSizeMax = 64;
+                home.Stamp("pulse",204,307,226,55);
             }
-            home.Label(model.Status,20,362,420,115,20,TextAlignmentOptions.Center,Violet);
+            if (!string.IsNullOrWhiteSpace(model.Status))
+            {
+                home.Stamp("inset",50,366,510,70);
+                home.Label(model.Status,63,370,484,56,19,TextAlignmentOptions.Center,Ink);
+            }
+            string[] icons = {"play","folder","resume","flow","art","book","settings","power"};
             Button first = null;
             void Row(int i,string label,Action action)
             {
-                float y = 508+i*63;
-                var key = home.Key(label,-17,y,418,49,action,false,25,Hex("C6B6F8"),Ink);
-                key.GetComponentInChildren<TMP_Text>().alignment = TextAlignmentOptions.Left;
-                key.GetComponentInChildren<TMP_Text>().margin = new Vector4(80,0,16,0);
-                home.Box(356,y+23,28,3,Violet,0);
+                float y = 445+i*76;
+                var key = home.Key(label,66,y,432,74,action,false,31);
+                var caption = key.GetComponentInChildren<TMP_Text>();
+                caption.alignment = TextAlignmentOptions.Left;
+                caption.margin = new Vector4(120,0,10,0);
+                var icon = home.Stamp("icon-"+icons[i],109,y+14,40,40);
+                icon.transform.SetParent(key.transform,true);
+                var star = home.Stamp("icon-star",458,y+9,51,51,Hex("FFCA23"));
+                star.transform.SetParent(key.transform,true);
+                key.Decorate(icon,star.gameObject);
                 if (first == null || (i==2 && action != null)) first = key;
             }
             Row(0,T("처음부터","NEW GAME"),HandleStartClicked);
@@ -101,20 +117,34 @@ namespace Ked.Samples.UI
             sheet.Clear();
             readerBack = readerNext = null;
             bool flow = section == Sheet.Flow;
-            sheet.Box(-1800,-1080,5520,3240,flow ? Hex("100D22DA") : Hex("D3CEE5"),0).raycastTarget = true;
-            sheet.Box(0,0,1920,17,Violet,0);
-            sheet.Box(-48,0,464,102,Lilac,40);
-            sheet.Box(-48,-4,460,102,Violet,40);
-            string title = section switch {Sheet.Settings => "SETTINGS", Sheet.Flow => "FLOWCHART",
-                Sheet.After => "AFTER STORIES", _ => "EXTRA"};
-            sheet.Label(title,38,15,330,60,33,TextAlignmentOptions.Center,YuzuUI.Light,true);
-            if (!flow) sheet.Box(60,142,1800,830,Ink,14);
+            sheet.Box(-1800,-1080,5520,3240,Hex("ABDFFA"),0).raycastTarget = true;
+            sheet.Stamp("sea",0,0,1920,1080);
+            if (!flow)
+            {
+                sheet.Stamp("panel",50,132,1820,847);
+                if (section == Sheet.Settings)
+                {
+                    sheet.Stamp("inset",50,993,710,66);
+                    sheet.Stamp("citrus",1780,862,134,134);
+                }
+
+            }
+            string title = section switch { Sheet.Settings => "SETTINGS", Sheet.Flow => "FLOWCHART",
+                Sheet.After => "AFTER STORIES", _ => "EXTRA" };
+            string icon = section switch { Sheet.Settings => "settings", Sheet.Flow => "flow",
+                Sheet.After => "book", _ => "star" };
+            float heading = section == Sheet.After ? 448 : 374;
+            sheet.Stamp("navy",36,28,heading,91);
+            sheet.Stamp("icon-"+icon,65,48,46,46,section==Sheet.Extra ? Hex("FFDC56") : Color.white);
+            sheet.Label(title,120,32,heading-95,76,section==Sheet.Flow?34:38,TextAlignmentOptions.Center,Color.white,true);
+            if (section != Sheet.Settings) sheet.Stamp("pulse",heading+29,42,245,60);
             var back = sheet.Key(IsPlayRoot ? T("돌아가기","Return") : T("타이틀","Title screen"),
                 1560,996,300,60,ClosePanel,false,25);
             if (tab!=8) editShortcut=-1;
             if (section == Sheet.Settings) DrawSettings();
             else if (flow) DrawFlow();
             else DrawGallery();
+            if (section == Sheet.Extra) sheet.Stamp("citrus",1804,883,111,111);
             KedUIUtil.Focus(back);
         }
 

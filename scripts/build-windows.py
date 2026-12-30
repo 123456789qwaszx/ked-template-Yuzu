@@ -66,7 +66,7 @@ def stage(output, build, captures, files):
     editor.mkdir()
     shutil.copyfile(root/"Editor/dialogue.json",editor/"dialogue.json")
     for src,dest in [("dialogue","dialogue_box"),("nameplate","speaker_nameplate")]:
-        shutil.copyfile(root/f"Assets/Classic/UI/Common/Summer/Sprites/{src}.png",editor/(dest+".png"))
+        shutil.copyfile(root/f"Assets/Classic/UI/Common/Resources/Yuzu/{src}.png",editor/(dest+".png"))
     feed = output/"template-feed"/name
     folder = feed/("v"+version)
     folder.mkdir(parents=True)

@@ -58,8 +58,9 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
         {
             transition = Transition.None;
             if (_label != null) _label.alignment = TextAlignmentOptions.Center;
-            _textColor = Color.white;
-            _numberColor = new Color32(204,192,255,255);
+            _textColor = _numberColor = _accentColor = _dividerColor = Color.white;
+            _selectedText = _selectedNumber = _selectedAccent = _selectedDivider = Ked.Samples.UI.YuzuSkin.Ink;
+            if (_accent) _accent.enabled = false;
             _normalAlpha = .94f;
             ResetView();
         }
@@ -199,12 +200,12 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
     {
         bool selected = highlighted && _isBound && _isAvailable;
 
-        SetSelectionIndicator(false);
+        SetSelectionIndicator(selected);
         if (image != null)
-            {
-            image.sprite = null;
-            image.overrideSprite = null;
-            image.color = selected ? new Color32(122, 58, 137, 255) : new Color32(51, 31, 94, 255);
+        {
+            image.overrideSprite = !_isAvailable ? spriteState.disabledSprite : selected ? spriteState.selectedSprite : null;
+            image.type = Image.Type.Sliced;
+            image.color = Color.white;
         }
         if (_label != null) _label.color = selected ? _selectedText : _textColor;
         if (_effectText != null) _effectText.color = selected ? _selectedText : _effectColor;
@@ -213,6 +214,7 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
         if (_divider != null) _divider.color = selected ? _selectedDivider : _dividerColor;
         if (_arrow != null)
         {
+            _arrow.enabled = !selected || !_selectionIndicator;
             _arrow.sprite = _isAvailable ? _arrowIcon : _lockedIcon;
             _arrow.color = selected ? _selectedAccent : _numberColor;
         }

@@ -118,7 +118,7 @@ namespace Ked.Samples.UI
         void BranchOverlay(EpisodeNode focus, List<EpisodeNode> nodes, int start)
         {
             var rows=focus.NextOptions.Where(o=>!o.IsAuto).ToArray();
-            var modal=sheet.Box(-1500,-950,4920,2980,Hex("0E0825BD"),0);
+            var modal=sheet.Box(-1500,-950,4920,2980,Hex("0E3759BD"),0);
             modal.raycastTarget=true;
             readerBack=DrawSheet;
             int count=Math.Min(5,rows.Length-start);
@@ -127,8 +127,8 @@ namespace Ked.Samples.UI
             {
                 var row=rows[start+i];
                 int target=nodes.FindIndex(n=>n.EpisodeId==row.TargetEpisodeId);
-                sheet.Box(410,y+i*110,1100,98,Lilac,26);
-                sheet.Key(row.ChoiceLabel,415,y+5+i*110,1090,88,target<0?null:()=>{node=target;DrawSheet();},false,29);
+
+                sheet.Key(row.ChoiceLabel,415,y+5+i*110,1090,88,target<0?null:()=>{node=target;DrawSheet();},false,29,"choice",Color.white);
             }
             float footer=y+count*110+18;
             if (start>0) sheet.Key("<",540,footer,148,58,()=>{DrawSheet(); BranchOverlay(focus,nodes,start-5);});
@@ -148,11 +148,11 @@ namespace Ked.Samples.UI
             var cards=ArchiveEntries(ArchiveKind.Scenes).ToDictionary(e=>e.Id);
             ArchiveEntry Card(EpisodeNode n) => cards.TryGetValue("scene:"+Uri.EscapeDataString(book.ChapterId)+"/"+n.EpisodeId,out var r)?r:null;
             string Title(EpisodeNode n) => Flag("spoilers",false) || Card(n)?.Unlocked==true ? (string.IsNullOrWhiteSpace(n.Title) ? n.EpisodeId : n.Title) : T("미열람","Unread");
+            sheet.Stamp("inset",452,123,1111,855);
             sheet.Label($"CHAPTER  {chapter+1:00}     /     "+ChapterName(book),475,142,1010,68,32,TextAlignmentOptions.Left);
-            sheet.Box(470,215,1000,3,Lilac,0);
+            sheet.Box(470,215,1000,3,Mist,0);
             var preview=Card(focus);
-            sheet.Box(58,193,370,670,Lilac);
-            sheet.Box(62,197,362,662,Ink);
+            sheet.Stamp("panel",46,182,394,694);
             sheet.Label(Title(focus),74,207,338,62,26);
             Art(preview,78,282,330,186);
             sheet.Label(preview?.Unlocked==true ? preview.Subtitle : T("본편에서 이 장면을 읽으면 열립니다.","Read this scene to unlock it."),88,492,310,124,22,TextAlignmentOptions.TopLeft);
@@ -175,16 +175,16 @@ namespace Ked.Samples.UI
             foreach(var p in points)
             foreach(var edge in p.Key.NextOptions)
                 if(book.TryGetNode(edge.TargetEpisodeId,out var target) && points.TryGetValue(target,out var end))
-                    sheet.Beam(p.Value,end,p.Key==focus ? Blue : Lilac);
+                    sheet.Beam(p.Value,end,p.Key==focus ? Blue : Mist);
             foreach(var p in points)
             {
                 var n=p.Key;
                 sheet.Key(Title(n),p.Value.x-151,p.Value.y-37,302,74,()=>{node=nodes.IndexOf(n); DrawSheet();},n==focus,23,
-                    n==focus ? Pink : Card(n)?.Unlocked==true ? Violet : Hex("48455D"));
+                    n==focus ? "coral" : Card(n)?.Unlocked==true ? "pearl" : "inset");
             }
             sheet.Key("▲",1491,255,64,72,node>0?()=>MoveFlow(-1):null);
             sheet.Key("▼",1491,860,64,72,node+1<nodes.Count?()=>MoveFlow(1):null);
-            sheet.Box(1521,334,4,517,Lilac,0);
+            sheet.Box(1521,334,4,517,Mist,0);
             sheet.Box(1511,334+490f*node/Math.Max(1,nodes.Count-1),24,27,Blue);
             int first=Mathf.Clamp(chapter-2,0,Math.Max(0,_story.Chapters.Count-5));
             for(int i=first;i<Math.Min(first+5,_story.Chapters.Count);i++)
@@ -192,15 +192,22 @@ namespace Ked.Samples.UI
                 int id=i;
                 sheet.Key(ChapterName(_story.Chapters[i]),1610,149+(i-first)*78,266,68,()=>{chapter=id;node=0;DrawSheet();},chapter==i,22);
             }
-            sheet.Box(1620,572,243,376,Violet,20);
+            sheet.Stamp("panel",1606,563,269,401);
             sheet.Label("MINI MAP",1620,582,243,52,20);
             int steps=Math.Min(18,layers.Count);
             for(int i=0;i<steps;i++)
             {
                 int l=i*layers.Count/steps;
-                int target=nodes.IndexOf(layers[l][0]);
-                sheet.Key("",1673,655+i*265f/steps,135,Mathf.Min(19,245f/steps),()=>{node=target;DrawSheet();},false,10,
-                    layers[l].Contains(focus)?Blue:Lilac);
+                var row=layers[l];
+                float step=Mathf.Min(48,261f/steps);
+                float pos=661+i*step;
+                for(int j=0;j<row.Count;j++)
+                {
+                    int target=nodes.IndexOf(row[j]);
+                    float w=199f/row.Count;
+                    sheet.Key("",1642+w*j,pos,w-5,Mathf.Min(34,step-1),()=>{node=target;DrawSheet();},target==node,9,
+                        target==node?"coral":"lagoon");
+                }
             }
             if(IsPlayRoot)
             {

@@ -12,6 +12,7 @@ public static class YuzuBuild
         var target = Environment.GetEnvironmentVariable("KED_BUILD_STAGE");
         if (!Application.isBatchMode || !Path.IsPathRooted(target) || Directory.EnumerateFileSystemEntries(target).Any())
             throw new InvalidOperationException("Specify an empty, absolute KED_BUILD_STAGE.");
+        YuzuArtwork.Check();
         if (!ClassicSceneUI.Validate(out var result)) throw new InvalidDataException(result);
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
             scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),

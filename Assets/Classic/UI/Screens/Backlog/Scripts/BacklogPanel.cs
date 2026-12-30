@@ -47,6 +47,7 @@ namespace Ked.Samples.UI
         {
             KedUIUtil.OnClick(View.Button(Refs.BacklogClose), () => CloseClicked?.Invoke());
 
+            YuzuSkin.Paint(View.Image(Refs.LogPanel), "panel");
             _template = View.Widget<BacklogRow>(Refs.LogRowTemplate);
             if (_template != null)
                 _template.gameObject.SetActive(false);

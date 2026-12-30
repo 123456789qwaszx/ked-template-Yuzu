@@ -9,8 +9,8 @@ namespace Ked.Samples.UI
 {
     public sealed partial class KedUIFlow
     {
-        TMP_Text hint, chapterText, modeText, initials;
-        YuzuPlate chapterPlate, voiceMeter, seal;
+        TMP_Text hint, chapterText, modeText;
+        Image chapterPlate, voiceMeter, seal;
         float chapterUntil;
         bool pinned;
         int popupId = -1;
@@ -32,22 +32,32 @@ namespace Ked.Samples.UI
             HidePopup();
             pinned = Flag("pinned",false);
             chapterUntil = Time.unscaledTime+4;
-            chapterPlate = hud.Box(-22,70,380,70,Violet,23);
-            chapterText = hud.Label(ChapterLabel(),12,72,318,66,30,TextAlignmentOptions.Center);
-            seal = hud.Box(86,818,248,306,Hex("7059ACD9"),100,Hex("261A57DD"));
-            initials = hud.Label("",94,876,232,120,55,TextAlignmentOptions.Center,YuzuUI.Light,true);
-            hud.Box(0,1020,1920,60,Hex("170E38E0"),0);
-            hint = hud.Label("",345,1020,250,59,19,TextAlignmentOptions.Center,Blue);
-            modeText = hud.Label("",0,1020,345,59,20,TextAlignmentOptions.Center,Blue);
-            voiceMeter = hud.Box(1660,995,161,6,Blue,0);
+            chapterPlate = hud.Stamp("navy",35,46,391,77);
+            chapterText = hud.Label(ChapterLabel(),55,48,349,69,28,TextAlignmentOptions.Center,Color.white,true);
+            seal = hud.Stamp("citrus",74,831,176,176);
+            hud.Stamp("dock",0,1020,1920,60);
+            hint = hud.Label("",130,1020,226,59,20,TextAlignmentOptions.Left,Color.white);
+            modeText = hud.Label("",12,1020,114,59,16,TextAlignmentOptions.Center,Hex("FFF5AB"),true);
+            voiceMeter = hud.Stamp("pulse",1573,792,201,51);
             var actions = Commands;
-            string[] labels = { "P","+", "SAVE","LOAD","Q.SAVE","Q.LOAD","SYSTEM","|<<","<<","LOG","<",">","AUTO",">>",">>|","? >", "MAP","VOL","VO","FAV","X","END" };
-            int[] widths = {42,42,68,70,90,92,98,51,49,56,39,39,66,49,55,51,59,53,49,56,42,56};
-            float x = 604;
+            string[] labels = { "", "", "SAVE","LOAD","Q.SAVE","Q.LOAD","SYSTEM","","","LOG","","","AUTO","SKIP","","","","","","","","" };
+            string[] icons = { "pin","adjust",null,null,null,null,null,"prev3","prev2",null,"prev1","next1",null,null,
+                "next2","next3","flow","volume","voice","star","eye","home" };
+            int[] widths = {57,57,84,86,104,107,116,56,56,78,56,56,86,79,56,56,59,59,57,57,57,57};
+            float x = 1910-widths.Sum();
             for (int i=0;i<labels.Length;i++)
             {
                 int id=i;
-                var key = hud.Key(labels[i],x,1025,widths[i]-2,49,()=>RunHud(id),false,18,Hex("43326C99"));
+                float w = widths[i];
+                var key = hud.Key(labels[i],x,1025,w-3,52,()=>RunHud(id),false,20,"dock");
+                key.name = actions[i];
+                if (icons[i]!=null)
+                {
+                    var glyph = hud.Stamp("icon-"+icons[i],x+w/2-16,1035,29,29);
+                    glyph.transform.SetParent(key.transform,true);
+                    key.Decorate(glyph);
+                }
+                if (i is 2 or 7 or 16 or 20) hud.Box(x-2,1036,2,28,Hex("7AD3E0"),0);
                 key.navigation = new Navigation { mode = Navigation.Mode.None };
                 key.gameObject.AddComponent<YuzuHover>().Changed = over => {
                     hint.text = over ? actions[id] : "";
@@ -71,9 +81,8 @@ namespace Ked.Samples.UI
             popup.Root.SetAsLastSibling();
             popup.Clear();
             popupId = id;
-            float x = id == 17 ? 1350 : id == 5 ? 798 : 902;
-            popup.Box(x-12,685,550,326,Lilac,18).raycastTarget=true;
-            popup.Box(x-8,689,542,318,Ink,15);
+            float x = id == 17 ? 1350 : id == 5 ? 710 : 832;
+            popup.Stamp("panel",x-18,666,566,352).raycastTarget=true;
             popup.Key("×",x+471,696,52,42,HidePopup);
             if (id == 5)
             {
@@ -132,8 +141,7 @@ namespace Ked.Samples.UI
                 !string.IsNullOrWhiteSpace(speaker.text) && _playScreen.Dialogue.Group.alpha > .9f &&
                 !_playScreen.Dialogue.PortraitVisible;
             seal.gameObject.SetActive(badge);
-            initials.gameObject.SetActive(badge);
-            if (badge && initials.text != speaker.text) initials.text = speaker.text;
+
             _playScreen.Dialogue.EnablePortrait(Flag("portrait"));
 
             string mode = Skipping ? "SKIP" : _playbackState.IsAutoMode ? "AUTO" : _launcher.IsPreview ? "PREVIEW"

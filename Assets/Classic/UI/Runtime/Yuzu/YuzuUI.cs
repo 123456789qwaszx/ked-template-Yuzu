@@ -19,8 +19,19 @@ namespace Ked.Samples.UI
     {
         public readonly RectTransform Root;
         readonly TMP_FontAsset font;
-        public static readonly Color Ink = Hex("202039"), Violet = Hex("37265F"), Lilac = Hex("AD99F6"),
-            Paper = Hex("E9E6FA"), Pink = Hex("BF408F"), Blue = Hex("77E1F2"), Light = Hex("FAF9FF");
+        public static readonly Color Ink = YuzuSkin.Ink, Blue = Hex("047FA7"), Mist = Hex("91D8F0"),
+            Muted = Hex("57778B"), Paper = Hex("EDF9FF"), Pink = Hex("EB4169"), Light = Color.white;
+        public static Sprite Asset(string key) => YuzuSkin.Asset(key);
+
+        public Image Stamp(string key,float x,float y,float w,float h,Color? tint=null)
+        {
+            var img = Picture(Asset(key),x,y,w,h);
+            img.name = key;
+            img.color = tint ?? Color.white;
+            if (img.sprite.border != Vector4.zero) img.type = Image.Type.Sliced;
+            return img;
+        }
+
         public static Color Hex(string value) => ColorUtility.TryParseHtmlString("#"+value, out var c) ? c : Color.white;
 
         public YuzuUI(Component owner, TMP_FontAsset font, bool replace = false)
@@ -91,48 +102,55 @@ namespace Ked.Samples.UI
             text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             text.overflowMode = TextOverflowModes.Ellipsis;
             text.alignment = align;
-            text.color = tint ?? Light;
+            text.color = tint ?? Ink;
             text.raycastTarget = false;
             text.text = caption;
             return text;
         }
 
-        public Button Key(string title,float x,float y,float w,float h,Action go,
-            bool selected=false,float size=23,Color? fill=null,Color? ink=null)
+        public YuzuButton Key(string title,float x,float y,float w,float h,Action go,
+            bool selected=false,float size=23,string face=null,Color? ink=null)
         {
-            var p = Box(x,y,w,h,fill ?? (selected ? Pink : Violet),Mathf.Min(13,h/4));
+            face ??= selected ? "coral" : "pearl";
+            var p = Picture(null,x,y,w,h);
             p.name = title;
+            p.enabled = true;
             p.raycastTarget = true;
-            var btn = p.gameObject.AddComponent<Button>();
+            var btn = p.gameObject.AddComponent<YuzuButton>();
             btn.targetGraphic = p;
-            var colors = btn.colors;
-            colors.normalColor = Color.white;
-            colors.pressedColor = Hex("D3B4FF");
-            colors.highlightedColor = colors.selectedColor = new Color(1.55f,1.55f,1.7f);
-            colors.disabledColor = new Color(.65f,.65f,.72f,.65f);
-            colors.fadeDuration = .08f;
-            btn.colors = colors;
             btn.interactable = go != null;
-            btn.onClick.AddListener(() => go?.Invoke());
-            var t = Label(title,x+3,y+1,w-6,h-2,size,TextAlignmentOptions.Center,go==null ? Hex("87839F") : ink,true);
+            if (go != null) btn.onClick.AddListener(() => go());
+            var t = Label(title,x+3,y,w-6,h-4,size,TextAlignmentOptions.Center,ink,true);
             t.transform.SetParent(p.transform,true);
+            btn.Style(t,face,ink ?? (selected || face is "navy" or "lagoon" or "dock" ? Light : Ink),selected);
             return btn;
         }
 
         public void Range(string title,float x,float y,float width,float value,float min,float max,
             Action<float> change, string format = "P0")
         {
-            Label(title,x,y,width*.72f,38,25,TextAlignmentOptions.Left);
-            var output = Label(value.ToString(format),x+width*.7f,y,width*.3f,38,23,TextAlignmentOptions.Right,Blue);
-            var holder = Box(x,y+40,width,46,Hex("2C2946"));
+            float fontSize = width < 500 ? 22 : 26;
+            Label(title,x,y,width-122,38,fontSize,TextAlignmentOptions.Left,Ink,true);
+            Stamp("lagoon",x+width-115,y-2,115,46);
+            var output = Label(value.ToString(format),x+width-115,y-2,115,41,22,TextAlignmentOptions.Center,Light,true);
+            var holder = Box(x,y+39,width,44,Color.clear,0);
             holder.raycastTarget = true;
-            var bar = Box(x+20,y+60,width-40,6,Lilac);
-            var handle = Box(x,y+47,26,32,Light);
+            var track = Stamp("rail",x+19,y+56,width-38,12);
+            track.transform.SetParent(holder.transform,true);
+            var fill = Stamp("progress",x+19,y+56,width-38,12);
+            fill.transform.SetParent(track.transform,false);
+            fill.rectTransform.anchorMin = Vector2.zero;
+            fill.rectTransform.anchorMax = Vector2.one;
+            fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+            var handle = Stamp("handle",0,0,38,40);
+            handle.transform.SetParent(track.transform,false);
+            handle.rectTransform.anchorMin = handle.rectTransform.anchorMax = handle.rectTransform.pivot = Vector2.one*.5f;
+            handle.rectTransform.anchoredPosition = Vector2.zero;
+            handle.rectTransform.sizeDelta = new Vector2(38,28);
             handle.raycastTarget = true;
-            handle.transform.SetParent(bar.transform,true);
             var slider = holder.gameObject.AddComponent<Slider>();
-            bar.transform.SetParent(holder.transform,true);
             slider.targetGraphic = handle;
+            slider.fillRect = fill.rectTransform;
             slider.handleRect = handle.rectTransform;
             slider.minValue = min;
             slider.maxValue = max;

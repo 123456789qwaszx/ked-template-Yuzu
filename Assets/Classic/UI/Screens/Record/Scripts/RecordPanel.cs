@@ -53,8 +53,8 @@ namespace Ked.Samples.UI
             _english = english;
             _waiting = waiting;
             _tabs[0].SetVisible(!title);
-            View.Image(Refs.Scenery).sprite = cover;
-            View.Image(Refs.Scenery).enabled = cover != null;
+            YuzuSkin.Paint(View.Image(Refs.Scenery), "sea");
+            View.Image(Refs.Scenery).enabled = true;
             KedUIUtil.SetText(View.Text(Refs.WorkTitle), work);
             View.Button(Refs.Back).GetComponent<KedButton>().SetLabel(english ? "Back" : "뒤로");
             View.Button(Refs.ToSettings).GetComponent<KedButton>().SetLabel(english ? "Settings" : "설정");
@@ -97,7 +97,7 @@ namespace Ked.Samples.UI
                 if (i > 1) continue;
                 var icon = KedUIUtil.FindChild<UnityEngine.UI.Image>(_tabs[i], "RecordTab_" + i + "Icon");
                 if (icon != null) icon.color = i == (int)tab
-                    ? new Color32(50, 226, 239, 255) : new Color32(10, 91, 159, 255);
+                    ? Color.white : new Color32(10, 91, 159, 255);
             }
 
             Redraw();

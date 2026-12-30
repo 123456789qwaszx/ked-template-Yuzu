@@ -28,20 +28,28 @@ namespace Ked.Samples.UI
             for (int i=0;i<Tabs.Length;i++)
             {
                 int t=i;
-                sheet.Key(Tabs[i],447+i*142,42,134,79,()=>{ tab=t; page=0; DrawSheet(); },t==tab,19);
+                sheet.Key(Tabs[i],439+i*143,62,139,80,()=>{ tab=t; page=0; DrawSheet(); },
+                    t==tab,19,t==tab ? "tabOn" : "tab");
             }
             sheet.Label(T("Tab  다음 탭     Esc  돌아가기","Tab  Next tab     Esc  Back"),70,992,670,65,22,TextAlignmentOptions.Left,Ink);
             sheet.Key(T("기본값","Defaults"),812,996,287,60,()=>Ask(T("설정을 초기화할까요?","Restore defaults?"),
                 T("이 작품의 감상 설정과 입력 배정을 초기화합니다.","Reset reading preferences and input bindings."),
                 T("초기화","Reset"),ResetYuzu));
-            float Y(int row) => 194+row*124;
+            float Y(int row) => 192+row*147;
+            if (tab != 8) sheet.Box(956,197,2,704,Hex("CDE6F2"),0);
+            if (tab is 0 or 5 or 6)
+                for(int i=1;i<5;i++)
+                {
+                    sheet.Box(121,Y(i)-24,759,2,Hex("D4E7EE"),0);
+                    sheet.Box(1013,Y(i)-24,753,2,Hex("D4E7EE"),0);
+                }
             void Pair(int col,int row,string title,bool on,Action<bool> set,string yes=null,string no=null)
             {
                 int x = 122+col*891;
-                sheet.Label(title,x,Y(row),780,38,25,TextAlignmentOptions.Left);
+                sheet.Label(title,x,Y(row),780,38,26,TextAlignmentOptions.Left,Ink,true);
                 void Apply(bool v) { set(v); DrawSheet(); }
-                sheet.Key(yes ?? T("켜기","On"),x+60,Y(row)+46,306,52,()=>Apply(true),on);
-                sheet.Key(no ?? T("끄기","Off"),x+376,Y(row)+46,306,52,()=>Apply(false),!on);
+                sheet.Key(yes ?? T("켜기","On"),x+16,Y(row)+46,306,52,()=>Apply(true),on);
+                sheet.Key(no ?? T("끄기","Off"),x+337,Y(row)+46,306,52,()=>Apply(false),!on);
             }
             void Pref(int col,int row,string title,string key,bool initial=true) =>
                 Pair(col,row,title,Flag(key,initial),v=>FlagSet(key,v));
@@ -107,7 +115,7 @@ namespace Ked.Samples.UI
                     Speed(0); Delay(1); Skip(2);
                     Pair(0,3,T("글자 외곽선","Outline"),v.Outline,SetOutline);
                     Pair(0,4,T("글자 즉시 표시","Instant text"),v.InstantText,SetInstant);
-                    sheet.Box(1013,192,764,204,Violet);
+                    sheet.Stamp("inset",1013,192,764,204);
                     var preview=sheet.Label(T("여기, 등대 방송실입니다.\n오늘은 두 사람이 함께합니다.","This is the lighthouse.\nTwo of us are here tonight."),1048,209,697,165,32*v.TextScale);
                     sheet.Range(T("글자 크기","Text scale"),1013,Y(2),765,v.TextScale,.8f,1.3f,a=>{HandleTextScaleChanged(a);preview.fontSize=32*a;});
                     sheet.Range(T("대화창 불투명도","Opacity"),1013,Y(3),765,v.BoxOpacity,0,1,HandleBoxOpacityChanged);
