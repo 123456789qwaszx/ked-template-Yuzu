@@ -65,12 +65,7 @@ python -X utf8 scripts/build-windows.py --output Builds/Release
 
 ### 배포와 호환성
 
-Launcher 9107da9 기준으로 Yuzu의 감상실·후일담·엔딩 자료까지 배포 ZIP에 넣으려면 [Launcher 패치](scripts/launcher-export.patch)를 Launcher **소스에 한 번** 적용해 다시 빌드합니다. 이미 `TemplateContent.Extra`에서 Yuzu를 처리한다면 이 단계는 건너뜁니다. 패치를 포함하지 않은 버전에서도 로컬 플레이는 가능합니다.
-
-```sh
-git -C ../ked-launcher apply --check ../ked-template-Yuzu/scripts/launcher-export.patch
-git -C ../ked-launcher apply ../ked-template-Yuzu/scripts/launcher-export.patch
-```
+감상실·후일담·엔딩 자료를 배포 ZIP에 포함하려면 [Launcher 3723a91](https://github.com/123456789qwaszx/ked-launcher/commit/3723a91ecd418035bbaf605358b7f265753c0099)이 반영된 빌드를 사용합니다. 전용 Launcher 빌드 스크립트가 이 기능의 유무를 확인합니다.
 
 ### 전용 Launcher 만들기
 

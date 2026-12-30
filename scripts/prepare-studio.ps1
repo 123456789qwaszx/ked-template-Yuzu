@@ -16,7 +16,7 @@ if ($package.asset -ne $archive -or (Get-FileHash -LiteralPath "$feed/$relative/
     throw 'Invalid Yuzu archive'
 }
 if (!(Select-String -LiteralPath "$launcher/src/Kl.Core/TemplatePackage.cs" -Pattern 'ked-template-yuzu' -SimpleMatch -Quiet)) {
-    throw 'Missing Launcher export support. See README.md and scripts/launcher-export.patch.'
+    throw 'Use a ked-launcher checkout containing 3723a91 or newer for Yuzu distribution support.'
 }
 $flags = @('-c','Release','-r','win-x64','--self-contained','true','-m:1',
     '-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true',
