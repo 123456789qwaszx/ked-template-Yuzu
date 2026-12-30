@@ -65,8 +65,8 @@ namespace Ked.Samples.UI
 
             Dialog<SaveManagerDialog>(T("빠른 저장", "Quick save"), CloseDialog).Confirm(
                 CurrentRecord(), null,
-                T("이 장면을 저장할까요? 다음부터 F6을 누르면 빠른 기록 한 칸을 바로 교체합니다.",
-                  "Save this scene? After this, F6 replaces the single quick save without asking."),
+                T("이 장면을 저장할까요? 다음부터 빠른 저장을 하면 이 기록을 바로 교체합니다.",
+                  "Save this scene? Future quick saves will replace this slot without asking."),
                 T("저장", "Save"), CloseDialog, () => { CloseDialog(); Write(); });
 
             void Write()

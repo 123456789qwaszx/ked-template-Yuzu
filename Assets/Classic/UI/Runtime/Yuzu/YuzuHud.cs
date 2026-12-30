@@ -121,8 +121,10 @@ namespace Ked.Samples.UI
         bool TickHud()
         {
             if (hud == null) return false;
+            if (_playScreen.ReadingPages is { } pages) pages.WheelUpOpensLog=Flag("wheel");
             bool show = !_playScreen.IsHudHidden && !_playScreen.Options.IsShowing && !_launcher.IsStandPreview;
             hud.Root.gameObject.SetActive(show);
+            if (!_launcher.IsStandPreview && TryShortcut(!show)) return true;
             if (!show)
             {
                 HidePopup();
@@ -154,9 +156,7 @@ namespace Ked.Samples.UI
                 float x = popupId == 17 ? 1350 : popupId == 5 ? 798 : 902;
                 if (pos.y > -133 || pos.x+960 < x-48 || pos.x+960 > x+565) HidePopup();
             }
-            if (TryShortcut()) return true;
-            else if (Flag("wheel") && Input.mouseScrollDelta.y>0 && !(_playScreen.ReadingPages?.IsOverflowing ?? false)) RunHud(9);
-            else if (Flag("pad") && Input.GetKeyDown(KeyCode.JoystickButton2)) RunHud(Binding(1));
+            if (Flag("pad") && Input.GetKeyDown(KeyCode.JoystickButton2)) RunHud(Binding(1));
             else if (Flag("pad") && Input.GetKeyDown(KeyCode.JoystickButton3)) RunHud(Binding(2));
             else if (Flag("pad") && Input.GetKeyDown(KeyCode.JoystickButton5)) RunHud(Binding(3));
             else return false;
@@ -191,8 +191,11 @@ namespace Ked.Samples.UI
                 case 16: OpenSheet(Sheet.Flow); break;
                 case 17: ShowPopup(17); break;
                 case 18: case 19: VoiceAction(id==19); break;
-                case 20: _controls.StopPlaybackModes(); _playScreen.SetHudHidden(true); break;
+                case 20: ToggleSceneOnly(); break;
                 case 21: HandleTitleClicked(); break;
+                case 22: TryDisplay(Screen.fullScreen?1280:Screen.currentResolution.width,
+                    Screen.fullScreen?720:Screen.currentResolution.height,!Screen.fullScreen); break;
+                case 23: break;
             }
         }
 

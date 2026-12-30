@@ -10,7 +10,8 @@ namespace Ked.Samples.UI
     {
         static readonly string[] Tabs = { "BASIC","DISPLAY","GENERAL 1","GENERAL 2","TEXT","SOUND","DIALOG","MOUSE","KEYBOARD","GAMEPAD" };
         static readonly int[] Defaults = { 6,9,12,13,10,13,12,2 };
-        int Binding(int i) => Mathf.Clamp(PlayerPrefs.GetInt(YuzuKey+"button"+i,Defaults[i]),2,21);
+        int Binding(int i) => Mathf.Clamp(PlayerPrefs.GetInt(YuzuKey+"button"+i,Defaults[i]),
+            i is 1 or 2 or 3 ? 2 : 0, i is 1 or 2 or 3 ? 21 : 23);
         int binding;
         void SoundRange(YuzuUI ui,int channel,float x,float y,float w)
         {
@@ -36,7 +37,7 @@ namespace Ked.Samples.UI
                 T("이 작품의 감상 설정과 입력 배정을 초기화합니다.","Reset reading preferences and input bindings."),
                 T("초기화","Reset"),ResetYuzu));
             float Y(int row) => 192+row*147;
-            if (tab != 8) sheet.Box(956,197,2,704,Hex("CDE6F2"),0);
+            if (tab is not (7 or 8)) sheet.Box(956,197,2,704,Hex("CDE6F2"),0);
             if (tab is 0 or 5 or 6)
                 for(int i=1;i<5;i++)
                 {
@@ -145,19 +146,20 @@ namespace Ked.Samples.UI
                     Pref(1,1,T("후일담 닫기","Close after story"),"confirmAfter");
                     Pref(1,2,T("게임 종료","Exit game"),"confirmExit");
                     break;
-                case 7: case 9:
-                    bool pad = tab==9;
-                    Pref(0,0,pad ? T("패드 단축키","Gamepad shortcuts") : T("휠로 기록 열기","Wheel opens backlog"),pad?"pad":"wheel");
-                    var available=pad ? new[]{1,2,3} : new[]{0,4,5,6,7};
+                case 7:
+                    MousePage();
+                    break;
+                case 9:
+                    Pref(0,0,T("패드 단축키","Gamepad shortcuts"),"pad");
+                    var available=new[]{1,2,3};
                     if (!available.Contains(binding)) binding=available[0];
                     var names = new[]{T("가운데 클릭","Middle click"),"X / 3","Y / 4","RB / 6","←","→","↑","↓"};
                     var actions = Commands;
-                    if (!pad) Pref(0,1,T("가운데 버튼으로 드래그","Middle button gestures"),"gestures");
                     int rank = 0;
                     foreach (int index in available)
                     {
-                        float pos = pad ? 352+rank*143 : 445+rank*92;
-                        sheet.Key(names[index]+"    /    "+actions[Binding(index)],132,pos,700,pad?98:76,
+                        float pos = 352+rank*143;
+                        sheet.Key(names[index]+"    /    "+actions[Binding(index)],132,pos,700,98,
                             ()=>{binding=index; DrawSheet();},binding==index,26);
                         rank++;
                     }
@@ -183,6 +185,7 @@ namespace Ked.Samples.UI
             foreach (var key in Keys) PlayerPrefs.DeleteKey(YuzuKey+"key."+key);
             foreach (var key in new[]{"button4","button5","button6","button7","gestures","pinned"}) PlayerPrefs.DeleteKey(YuzuKey+key);
             editShortcut=-1;
+            mouseSlot=6;
             pinned=false;
             LoadShortcuts();
             _settings.Adopt(_settings.Defaults.Clone());

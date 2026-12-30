@@ -148,7 +148,7 @@ namespace Ked.Samples.UI
             }
             if (Blocked || !_configured || _exiting || !Application.isFocused ||
                 _loadingQuick || _slotControls?.Busy == true) return;
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
+            if (Input.GetKeyDown(KeyCode.Escape) || (Input.GetMouseButtonDown(1) && (_ui.HasPanel || !IsPlayRoot)))
             {
                 _lastInputFrame = Time.frameCount;
                 if (Input.GetKeyDown(KeyCode.Escape) && IsPlayRoot && !_ui.HasPanel && _controls.TryCloseTray())

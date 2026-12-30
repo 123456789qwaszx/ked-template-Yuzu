@@ -36,6 +36,7 @@ namespace Ked.Samples.UI
         public event Action CloseClicked;
         public event Action<int> JumpClicked;
         public event Action<int> VoiceClicked;
+        public event Action<int,bool> PreviewChanged;
 
         private readonly List<BacklogRow> _rows = new();
         private BacklogRow _template;
@@ -47,7 +48,13 @@ namespace Ked.Samples.UI
         {
             KedUIUtil.OnClick(View.Button(Refs.BacklogClose), () => CloseClicked?.Invoke());
 
-            YuzuSkin.Paint(View.Image(Refs.LogPanel), "panel");
+            var panel=View.Image(Refs.LogPanel);
+            YuzuSkin.Paint(panel,"panel");
+            panel.color=new Color32(8,36,69,96);
+            View.Image(Refs.LogScroll).color=new Color32(5,21,46,141);
+            View.Image(Refs.LogDim).color=new Color32(4,16,34,158);
+            View.Text(Refs.BacklogHint).color=new Color32(203,241,255,255);
+            View.Text(Refs.LogEmpty).color=Color.white;
             _template = View.Widget<BacklogRow>(Refs.LogRowTemplate);
             if (_template != null)
                 _template.gameObject.SetActive(false);
@@ -147,6 +154,7 @@ namespace Ked.Samples.UI
                 row.Index = _rows.Count;
                 row.JumpClicked += r => JumpClicked?.Invoke(r.Index);
                 row.VoiceClicked += r => VoiceClicked?.Invoke(r.Index);
+                row.PreviewChanged += (index,over) => PreviewChanged?.Invoke(index,over);
 
                 // 읽는 글자는 사용자 글자 크기를 따른다.
                 Styled.AddText(row.SpeakerText, UITextRole.Body, UITextSizePolicy.Prefab);

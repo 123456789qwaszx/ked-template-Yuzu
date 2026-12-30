@@ -25,6 +25,7 @@ static PointF[] Star(float x,float y,float radius) =>
 
 void Draw(string name,int w,int h,Action<Graphics> paint)
 {
+    if (args.Contains("--controls") && name is not ("mouse-right" or "mouse-middle" or "icon-feather" or "icon-unbind" or "icon-save" or "icon-load")) return;
     using var image=new Bitmap(w,h,PixelFormat.Format32bppArgb);
     using var g=Graphics.FromImage(image);
     g.SmoothingMode=SmoothingMode.AntiAlias;
@@ -176,3 +177,54 @@ foreach(int count in new[]{1,2,3})
         if(count==3)g.DrawLine(p,41,11,41,37);
     });
 }
+
+// Visual guide for the mouse bindings. Both diagrams share the same silhouette.
+foreach(bool right in new[]{true,false})
+Draw(right?"mouse-right":"mouse-middle",240,342,g=>{
+    using var body=Round(24,10,192,312,96);
+    using var shadow=Round(24,19,192,312,96);
+    using var rim=new Pen(C("184879"),10){LineJoin=LineJoin.Round};
+    using var shade=new SolidBrush(FromArgb(70,31,107,155));
+    using var enamel=new LinearGradientBrush(new Rectangle(24,10,192,312),White,C("BEE9F8"),75);
+    using var accent=new LinearGradientBrush(new Rectangle(120,10,96,125),C("FF92A3"),C("EB336C"),90);
+    g.FillPath(shade,shadow);
+    g.FillPath(enamel,body);
+    if(right){
+        g.SetClip(body);
+        g.FillRectangle(accent,120,8,103,135);
+        g.ResetClip();
+    }
+    g.DrawPath(rim,body);
+    g.DrawLine(rim,120,10,120,143);
+    g.DrawLine(rim,24,143,216,143);
+    using var cavity=Round(93,39,54,90,27);
+    using var wheel=Round(103,49,34,70,17);
+    using var ink=new SolidBrush(C("184879"));
+    using var sky=new SolidBrush(C("5ECEE4"));
+    g.FillPath(ink,cavity);
+    g.FillPath(right?sky:accent,wheel);
+    using var grip=new Pen(FromArgb(188,White),3);
+    for(int i=0;i<4;i++)g.DrawLine(grip,110,69+i*9,130,69+i*9);
+    g.FillPolygon(sky,Star(120,242,26));
+    g.FillPolygon(Brushes.White,Star(120,240,17));
+});
+Icon("feather",(g,p)=>{
+    using var quill=new GraphicsPath();
+    quill.AddBezier(8,36,6,24,19,5,43,4);
+    quill.AddBezier(43,4,43,15,38,21,34,24);
+    quill.AddLines(new Point[]{new(34,24),new(26,25),new(31,28),new(22,34),new(12,36)});
+    quill.CloseFigure();
+    g.FillPath(Brushes.White,quill);
+    g.DrawBezier(p,4,44,10,33,22,24,35,12);
+    g.CompositingMode=CompositingMode.SourceCopy;
+    using var cut=new Pen(Transparent,2.5f);
+    g.DrawLine(cut,11,34,36,11);
+});
+Icon("unbind",(g,p)=>{g.DrawEllipse(p,6,6,36,36);g.DrawLine(p,11,37,37,11);});
+foreach(bool save in new[]{true,false})
+Icon(save?"save":"load",(g,p)=>{
+    g.DrawLines(p,new Point[]{new(5,31),new(5,40),new(43,40),new(43,31)});
+    if(!save){g.TranslateTransform(0,36);g.ScaleTransform(1,-1);}
+    g.DrawLine(p,24,4,24,31);
+    g.DrawLines(p,new Point[]{new(12,19),new(24,31),new(36,19)});
+});

@@ -1,6 +1,6 @@
-# Yuzu 1.1 · 여름 주파수 GUI
+# Yuzu 1.2 · 여름 주파수 GUI
 
-[시안 원본](concept.png) · [PNG 50개와 Unity 임포트 설정](../../Assets/Classic/UI/Common/Resources/Yuzu) · [공통 스타일 코드](../../Assets/Classic/UI/Common/Scripts/YuzuSkin.cs) · [화면별 구현](../../Assets/Classic/UI/Runtime/Yuzu)
+[시안 원본](concept.png) · [PNG 56개와 Unity 임포트 설정](../../Assets/Classic/UI/Common/Resources/Yuzu) · [공통 스타일 코드](../../Assets/Classic/UI/Common/Scripts/YuzuSkin.cs) · [화면별 구현](../../Assets/Classic/UI/Runtime/Yuzu)
 
 ![타이틀, 본편, 설정, 감상실의 첫 시안](concept.png)
 
@@ -29,6 +29,22 @@
 - 첫 Player 캡처에서 슬라이더가 오른쪽으로 넘치는 문제를 찾았다. 채움 영역의 여백을 0으로 고정한 뒤 실제 너비가 트랙 길이와 정규화한 값의 곱에 맞는지 검수 코드에서 검사한다.
 - 후일담의 화자가 비었을 때는 작품에 등록한 카드 이름을 표시한다. 세로 카드에는 전용 물결 무늬를 사용한다. 분기표의 미니맵에는 같은 단계의 노드를 나란히 놓는다.
 
+## 1.2 입력과 대화 기록
+
+| 참고 화면 | 적용과 검수 |
+| --- | --- |
+| 164457, 164500 | 같은 행에서 깃털에 진입하면 배경과 인물의 위치, 크기, 회전, 투명도를 대사가 표시된 시점으로 바꾼다. 포인터가 나가면 원래 장면으로 복귀한다. 미리보기에는 음성이나 스토리 명령을 다시 실행하지 않는다. 별도의 마이크 버튼은 해당 줄의 음성을 재생하고 정지한다. |
+| 151638 | 자동 연결은 선으로 잇고 실제 선택지는 분기점과 도착 장면 사이에 남색으로 표시한다. 한 줄에 4개 이상이면 분기점별로 묶어 펼친다. 큰 선택지 창은 분기표의 탐색 위치만 바꾼다. |
+| 151503 | 왼쪽의 우클릭 드래그 네 방향과 가운데 클릭 하나에 오른쪽 6열 × 4행 명령 중 하나를 배정한다. 드래그와 클릭을 모두 지원한다. 기존 가운데 드래그도 같은 방향 배정을 따른다. |
+
+| 마우스 설정 | 깃털 미리보기 |
+| --- | --- |
+| ![마우스](../screens/mouse.jpg) | ![미리보기](../screens/preview.jpg) |
+
+[선택 도중 W를 눌렀을 때의 분기표](../screens/decision.jpg)에서는 읽지 않은 장면 제목을 가려도 선택지 문장은 보인다.
+
+최근 300개 장면의 스프라이트 경로와 배치는 로컬 저장 폴더의 `classic/log-scenes.json`에 보관한다. 장면 전체를 이미지로 복제하지 않는다. 임시 검수 사본은 음성이 없는 견본의 마이크 동작을 확인하기 위해 첫 대사에 짧은 시험 음원을 연결한다.
+
 ## 실제 Player
 
 [실제 Player 네 화면을 한 장으로 보기](../screens/player.jpg)
@@ -46,7 +62,7 @@
 2. **Tools → KED → Yuzu → GUI Library**에서 그림, 조작부, 아이콘을 검색한다. 항목을 클릭해 원본을 선택한다. **Export GUI Package**는 GUI 스프라이트와 .meta를 저장한다. 별도 프로젝트에 가져가면 그림을 쓸 수 있다. 동작까지 확인하려면 원래 Yuzu 프로젝트를 연다.
 3. 씬의 `KedOptionItem`과 [PlayScreen 프리팹](../../Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab)에 선택지와 기본 대화창이 연결된다. 대화창은 1600×900 좌표를 기준으로 [프리셋](../../Assets/Classic/Settings/KedSurfaceLayoutPresetDB.asset)과 프리팹을 함께 맞춘다. 작품별 이미지·여백·폰트 크기는 실행 중에 덮어쓴다.
 4. 타이틀과 메뉴는 실행 중 데이터에 맞춰 생성한다. `YuzuShell.cs`는 상단 제목과 타이틀, `YuzuUI.cs`와 `YuzuButton.cs`는 공통 버튼·슬라이더, `YuzuHud.cs`는 본편, `YuzuGallery.cs`와 `YuzuFlowchart.cs`는 감상실과 분기표를 담당한다.
-5. GUI를 직접 교체할 때는 기존 .meta를 유지한다. 9분할 경계는 [YuzuArtwork.cs](../../Assets/Classic/UI/Editor/YuzuArtwork.cs)에 정의되어 있다. [GuiArt](../../scripts/GuiArt/Program.cs)는 3개 일러스트를 제외한 47개 PNG의 원본 그리기 코드다. 저장소 루트에서 `dotnet run --project scripts/GuiArt -c Release`를 실행하면 이 47개를 다시 쓴다. 손수 수정한 PNG가 있다면 재생성 전에 보관한다.
+5. GUI를 직접 교체할 때는 기존 .meta를 유지한다. 9분할 경계는 [YuzuArtwork.cs](../../Assets/Classic/UI/Editor/YuzuArtwork.cs)에 정의되어 있다. [GuiArt](../../scripts/GuiArt/Program.cs)는 3개 일러스트를 제외한 53개 PNG의 원본 그리기 코드다. 저장소 루트에서 `dotnet run --project scripts/GuiArt -c Release`를 실행하면 이 53개를 다시 쓴다. 손수 수정한 PNG가 있다면 재생성 전에 보관한다.
 
 | 구성 | 파일 |
 | --- | --- |
@@ -55,4 +71,5 @@
 | 대화와 선택 4개 | `dialogue`, `nameplate`, `choice`, `choiceOn` |
 | 버튼·패널·카드 14개 | `pearl`, `navy`, `coral`, `lagoon`, `focus`, `disabled`, `ring`, `panel`, `inset`, `tile`, `empty`, `emptyTall`, `tab`, `tabOn` |
 | 슬라이더 3개 | `rail`, `progress`, `handle` |
-| 아이콘 23개 | `icon-*` · 제목 메뉴, 이동, 음성, 기록, 화면 전환에 공용으로 사용 |
+| 마우스 2개 | `mouse-right`, `mouse-middle` 버튼별 강조 상태 |
+| 아이콘 27개 | `icon-*` · 제목 메뉴, 이동, 음성, 기록, 화면 전환에 공용으로 사용 |

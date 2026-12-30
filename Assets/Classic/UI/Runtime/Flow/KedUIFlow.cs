@@ -97,6 +97,7 @@ namespace Ked.Samples.UI
 
             _controls.RefreshModes();
             _backlog.RefreshVoice();
+            if (!_launcher.IsPreview) _logScene.Flush();
         }
 
         #region 목적지
@@ -281,6 +282,11 @@ namespace Ked.Samples.UI
             _slotControls?.Dispose();
             _modals.Dispose();
             UnbindAll();
+            if (_backlog!=null)
+            {
+                _runtime.LineFlow.LineDisplayed-=RememberScene;
+                if(!_launcher.IsPreview) _logScene.Flush(true);
+            }
             _backlog?.Dispose();
             _controls?.Dispose();
         }

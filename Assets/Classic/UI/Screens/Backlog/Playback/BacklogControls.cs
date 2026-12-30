@@ -20,6 +20,10 @@ namespace Ked.Samples.UI
         private BacklogPanel _panel;
         private Action _close;
         private int _voiceSequence = -1;
+        private int _previewIndex = -1;
+        public Func<DialogueLogEntry,bool> HasScene { get; set; }
+        public Action<BacklogPanel,DialogueLogEntry> PreviewScene { get; set; }
+        public Action HideScene { get; set; }
         private bool _disposed;
 
         // 과거 장면은 두 콜백이 모두 있을 때만 요청한다. 확인 및 복원은 템플릿이 맡는다.
@@ -64,6 +68,7 @@ namespace Ked.Samples.UI
                     Text = entry.rawText,
                     CanJump = target != Jump.None,
                     HasVoice = Running && features.CanReplayVoice(entry),
+                    HasScene = HasScene?.Invoke(entry)==true,
                     VoicePlaying = entry.lineSequence == _voiceSequence,
                     IsCurrent = i == entries.Count - 1,
                     ShowDivider = i < entries.Count - 1,
@@ -75,9 +80,11 @@ namespace Ked.Samples.UI
             panel.CloseClicked += close;
             panel.JumpClicked += OnJump;
             panel.VoiceClicked += OnVoice;
+            panel.PreviewChanged += OnPreview;
             panel.SetHint(hasPast ? PastJumpHint ?? "이동 버튼으로 해당 대사로 돌아갑니다."
                 : hasCurrent ? CurrentJumpHint ?? "되감기 버튼으로 현재 장면의 이전 대사로 돌아갑니다." : string.Empty);
             panel.Present(models);
+            ShowCurrent();
         }
 
         private bool Running => !_disposed && _runtime.Host?.IsRunning == true;
@@ -139,6 +146,25 @@ namespace Ked.Samples.UI
             return true;
         }
 
+        private void ShowCurrent()
+        {
+            _previewIndex=-1;
+            if (TryRow(_rows.Count-1,out var entry)) PreviewScene?.Invoke(_panel,entry);
+            else HideScene?.Invoke();
+        }
+
+        private void OnPreview(int index,bool over)
+        {
+            if (!over)
+            {
+                if (_previewIndex==index) ShowCurrent();
+                return;
+            }
+            if (!TryRow(index,out var entry) || HasScene?.Invoke(entry)!=true) return;
+            _previewIndex=index;
+            PreviewScene?.Invoke(_panel,entry);
+        }
+
         private void OnVoice(int index)
         {
             if (!TryRow(index, out var entry))
@@ -180,6 +206,9 @@ namespace Ked.Samples.UI
                 _panel.CloseClicked -= _close;
                 _panel.JumpClicked -= OnJump;
                 _panel.VoiceClicked -= OnVoice;
+                _panel.PreviewChanged -= OnPreview;
+                _previewIndex=-1;
+                HideScene?.Invoke();
             }
             _panel = null;
             _close = null;

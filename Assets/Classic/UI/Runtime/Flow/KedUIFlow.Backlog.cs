@@ -9,11 +9,23 @@ namespace Ked.Samples.UI
         // 파생 템플릿은 None(열람·음성) 또는 CurrentScene(장면 내 되감기)도 선택할 수 있다.
         private const BacklogJumpScope PlayerBacklogJumps = BacklogJumpScope.All;
         private BacklogControls _backlog;
+        private readonly YuzuLogScene _logScene=new();
+
+        private void RememberScene()
+        {
+            var log=Features.Backlogs;
+            if(log.Count>0) _logScene.Record(Library?.LogStage,log[log.Count-1]);
+        }
 
         private void ConfigureBacklog(IScriptLineLookup scriptLines)
         {
+            if (Library!=null && !_launcher.IsPreview) _logScene.Load(Library.LogCache);
+            _runtime.LineFlow.LineDisplayed+=RememberScene;
             _backlog = new BacklogControls(_runtime, scriptLines, CloseAllPanels, PlayerBacklogJumps)
             {
+                HasScene=_logScene.Has,
+                PreviewScene=_logScene.Show,
+                HideScene=_logScene.Hide,
                 CanJumpToPast = entry => _saves != null && _saves.CanForkFrom(entry),
                 RequestPastJump = entry => _modals.Confirm(ConfirmPanel.Question.Fork, () => ForkFromBacklog(entry)),
             };
@@ -22,6 +34,7 @@ namespace Ked.Samples.UI
         private void OpenBacklog()
         {
             StopFastForward();
+            if (!_launcher.IsPreview) _logScene.Flush(true);
             PushPanel<BacklogPanel>(panel =>
             {
                 Unbind(panel);
@@ -30,6 +43,8 @@ namespace Ked.Samples.UI
                 _backlog.PastJumpHint = Text("backlog.past");
                 _backlog.CurrentJumpHint = Text("backlog.hint");
                 _backlog.Present(panel, ClosePanel);
+                panel.SetHint(T("깃털에 마우스를 올리면 장면 미리보기     ·     마이크로 다시 듣기     ·     되감기로 이동",
+                    "Hover a feather to preview   /   Microphone to replay voice   /   Rewind to jump"));
             });
         }
 

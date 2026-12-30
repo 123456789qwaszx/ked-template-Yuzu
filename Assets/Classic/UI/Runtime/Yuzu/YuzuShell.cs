@@ -125,7 +125,7 @@ namespace Ked.Samples.UI
                 if (section == Sheet.Settings)
                 {
                     sheet.Stamp("inset",50,993,710,66);
-                    sheet.Stamp("citrus",1780,862,134,134);
+                    if (tab!=7) sheet.Stamp("citrus",1780,862,134,134);
                 }
 
             }
@@ -174,9 +174,18 @@ namespace Ked.Samples.UI
             hud?.Fit();
             sheet?.Fit();
             popup?.Fit();
+            if (_dialog != null || _exiting || Blocked || !Application.isFocused || _ui.HasPanel ||
+                !IsPlayRoot || _launcher.IsTransitioning || _loadingQuick) gesture=null;
             if (_dialog != null || _exiting || Blocked || !Application.isFocused) return false;
             if (_ui.TopPanel is StoryPanel)
             {
+                if (section==Sheet.Settings && Input.GetMouseButtonDown(1))
+                {
+                    ClosePanel();
+                    if (IsPlayRoot && !_playScreen.IsHudHidden) ToggleSceneOnly();
+                    _lastInputFrame=Time.frameCount;
+                    return true;
+                }
                 if (readerBack != null)
                 {
                     if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.RightArrow)) readerNext?.Invoke();

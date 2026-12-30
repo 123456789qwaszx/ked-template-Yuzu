@@ -16,7 +16,9 @@ namespace Ked.Samples.UI
         {
             void Require(bool ok, string step)
             {
-                if (!ok) throw new InvalidOperationException("Yuzu QA: " + step);
+                if (ok) return;
+                Application.Quit(1);
+                throw new InvalidOperationException("Yuzu QA: " + step);
             }
             IEnumerator Wait(Func<bool> ready, string stage)
             {
@@ -58,6 +60,24 @@ namespace Ked.Samples.UI
             {
                 DrawSheet();
                 yield return Shot("settings-"+tab, () => _ui.TopPanel is StoryPanel);
+                if(tab==7)
+                {
+                    var cmd=sheet.Root.Find("Command 16").gameObject;
+                    var dest=sheet.Root.Find("Mouse Slot 6").gameObject;
+                    var drag=new PointerEventData(EventSystem.current){pointerDrag=cmd};
+                    int original=Binding(6);
+                    ExecuteEvents.Execute(cmd,drag,ExecuteEvents.beginDragHandler);
+                    ExecuteEvents.Execute(dest,drag,ExecuteEvents.dropHandler);
+                    ExecuteEvents.Execute(cmd,drag,ExecuteEvents.endDragHandler);
+                    Require(Binding(6)==16,"drag to assign flowchart");
+                    sheet.Root.GetComponentsInChildren<YuzuButton>().Single(k=>k.name=="Command "+original).onClick.Invoke();
+                    Require(Binding(6)==original,"restore mouse shortcut");
+                    Require(GestureSlot(Vector2.left*100,1080)==4 && GestureSlot(Vector2.up*100,1080)==6 &&
+                        GestureSlot(Vector2.down*100,1080)==7 && GestureSlot(Vector2.right*100,1080)==5 &&
+                        GestureSlot(Vector2.one,1080)==-1,"mouse directions");
+                    Require(KeyDefaults[Array.IndexOf(Keys,KeyCode.S)]==4 && KeyDefaults[Array.IndexOf(Keys,KeyCode.W)]==16,
+                        "save and flow shortcuts");
+                }
             }
             ClosePanel();
             yield return Wait(() => HomeVisible, "home");
@@ -68,6 +88,8 @@ namespace Ked.Samples.UI
                 if (route == 0)
                 {
                     yield return Shot("story", () => _ui.TopPanel is StoryPanel);
+                    Require(sheet.Root.GetComponentsInChildren<YuzuButton>().Any(b=>b.name==_story.Chapters[0].StartNode
+                        .NextOptions.First(o=>!o.IsAuto).ChoiceLabel),"first visit choice");
                     BeginChapter(_story.StartChapterId);
                     if (summer)
                     {
@@ -84,9 +106,40 @@ namespace Ked.Samples.UI
                         yield return new WaitForSecondsRealtime(.16f);
                     }
                     yield return Shot("dialogue", () => InLine() && _projectDialogue.IsShowing);
-                    RunHud(20);
+                    RunHud(9);
+                    yield return Shot("backlog-live",()=>_ui.TopPanel is BacklogPanel);
+                    var logPanel=(BacklogPanel)_ui.TopPanel;
+                    var rows=logPanel.GetComponentsInChildren<BacklogRow>();
+                    var scroll=logPanel.GetComponentInChildren<UnityEngine.UI.ScrollRect>();
+                    Require(scroll.GetComponent<UnityEngine.UI.Image>().color.a<.65f,"translucent log");
+                    var hover=rows.Single(r=>r.Index==3).transform.Find("Feather").gameObject;
+                    Require(hover.GetComponent<UnityEngine.UI.Button>().interactable,"recorded scene 004");
+                    var pointer=new PointerEventData(EventSystem.current);
+                    var stage=logPanel.transform.Find("Backlog Stage");
+                    Require(stage && stage.childCount>0,"recorded scene 005");
+                    var cache=new YuzuLogScene();
+                    cache.Load(Library.LogCache);
+                    Require(cache.Has(Features.Backlogs[3]),"persistent log pose");
+                    var pose=(RectTransform)stage.GetChild(0);
+                    var initial=(pose.sizeDelta,pose.anchoredPosition);
+                    ExecuteEvents.Execute(hover,pointer,ExecuteEvents.pointerEnterHandler);
+                    yield return Shot("backlog-preview",()=>_ui.TopPanel is BacklogPanel);
+                    Require(initial!=(pose.sizeDelta,pose.anchoredPosition),"preview camera change");
+                    ExecuteEvents.Execute(hover,pointer,ExecuteEvents.pointerExitHandler);
+                    Require(initial==(pose.sizeDelta,pose.anchoredPosition),"camera restored");
+                    var mic=rows.Single(r=>r.Index==0).GetComponentsInChildren<UnityEngine.UI.Button>().Single(v=>v.name=="RowVoice");
+                    Require(mic.IsInteractable(),"voice button");
+                    mic.onClick.Invoke();
+                    Require(Features.IsVoiceReplaying,"voice replay");
+                    mic.onClick.Invoke();
+                    Require(!Features.IsVoiceReplaying,"voice stop");
+                    ClosePanel();
+                    yield return Wait(InLine,"leave preview");
+                    Require(_runtime.LineFlow.DisplayedLine.Line.Id==dialogue && Features.Backlogs.Count==5,"preview preserves progress");
+                    ToggleSceneOnly();
                     Require(_playScreen.IsHudHidden,"hidden HUD");
-                    _controls.RestoreHud();
+                    ToggleSceneOnly();
+                    Require(!_playScreen.IsHudHidden,"restored HUD");
                     RunHud(17);
                     yield return Shot("volume",()=>popupId==17);
                     ShowPopup(6);
@@ -98,6 +151,10 @@ namespace Ked.Samples.UI
                     string line = _runtime.LineFlow.DisplayedLine.Line.Id;
                     // 검수용 저장을 먼저 만들고 같은 대사에서 수정·거절·복구 후 실제 슬롯을 다시 읽는다.
                     yield return Wait(() => _saves.CanSave && InLine(), "ready to save");
+                    RunHud(shortcuts[Array.IndexOf(Keys,KeyCode.S)]);
+                    Require(_dialog is SaveManagerDialog,"S invokes quick save");
+                    CloseDialog();
+                    yield return Wait(InLine,"dismiss quick save");
                     Require(_saves.TryCreate(), "create slot");
                     Require(_saves.TryReadSlots(out var slots) && slots.Count == 1, "read slot");
                     string slotId = slots[0].Id;
@@ -153,7 +210,16 @@ namespace Ked.Samples.UI
                                 .Where(i => i.IsBound && i.IsInteractable()).ToArray();
                             if (choices.Length == 2)
                             {
-                                if (route == 0) yield return Shot("choice", () => _playScreen.Options.IsShowing);
+                                if (route == 0)
+                                {
+                                    yield return Shot("choice", () => _playScreen.Options.IsShowing);
+                                    RunHud(shortcuts[Array.IndexOf(Keys,KeyCode.W)]);
+                                    yield return Shot("flow-at-choice",()=>_ui.TopPanel is StoryPanel);
+                                    Require(_playScreen.Options.IsShowing && sheet.Root.GetComponentsInChildren<YuzuButton>()
+                                        .Count(k=>_story.Chapters[0].StartNode.NextOptions.Any(e=>e.ChoiceLabel==k.name))==2,"choices in flow");
+                                    ClosePanel();
+                                    yield return Wait(()=>!_ui.HasPanel && _playScreen.Options.IsShowing,"choice remains pending");
+                                }
                                 choices[route].OnSubmit(new BaseEventData(EventSystem.current));
                                 submitted = true;
                             }
@@ -190,6 +256,8 @@ namespace Ked.Samples.UI
                 }
                 if (target==Sheet.Flow)
                 {
+                    foreach(var edge in _story.Chapters[0].StartNode.NextOptions.Where(e=>!e.IsAuto))
+                        Require(sheet.Root.GetComponentsInChildren<YuzuButton>().Any(k=>k.name==edge.ChoiceLabel),"inline "+edge.ChoiceLabel);
                     var branches=sheet.Root.GetComponentsInChildren<UnityEngine.UI.Button>().Single(b=>b.name=="선택지 보기" || b.name=="Choices");
                     branches.onClick.Invoke();
                     yield return Shot("branches",()=>readerBack!=null);

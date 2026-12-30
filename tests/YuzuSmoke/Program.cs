@@ -42,6 +42,23 @@ foreach(bool sample in new[]{true,false})
     Check(live.Workbench()?.Play.CanPlay==true,"Cannot play this project");
     Console.WriteLine("Created "+view.Folder);
 }
+// Optional previous ZIP exercises the same version change as the Launcher project detail page.
+if (args.Length>2)
+{
+    var older=live.InstallTemplate(args[2]);
+    var from=older.Package ?? throw new InvalidDataException(older.Problem);
+    var copy=live.CreateTemplateProject(from,paths.Root,"버전 변경 검사",false);
+    var work=copy.Project ?? throw new InvalidDataException(copy.Problem);
+    var original=live.OpenProject(work.Folder).Project ?? throw new InvalidDataException("Old project");
+    var manuscript=Path.Combine(original.Folder,"story","chapters","sf_summer01.vnstory.json");
+    var before=File.ReadAllBytes(manuscript);
+    var changed=live.ChangeTemplateVersion(original,live.SelectedPlayer(original),item);
+    Check(changed==null,changed);
+    var after=live.OpenProject(original.Folder).Project ?? throw new InvalidDataException("Upgrade");
+    Check(live.SelectedPlayer(after).Package?.Fingerprint==item.Fingerprint,"Selected version");
+    Check(before.SequenceEqual(File.ReadAllBytes(manuscript)),"Upgrade changed the story");
+    Console.WriteLine("Upgraded "+from.Manifest.Version+" to "+item.Manifest.Version+" with unchanged story");
+}
 var project=live.Project()!.Project!;
 var root=project.Folder;
 var player=Path.GetFullPath(Path.Combine(paths.Root,"templates",id,item.Manifest.Version,item.Manifest.Executable));

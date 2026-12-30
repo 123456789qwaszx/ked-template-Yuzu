@@ -206,9 +206,11 @@ namespace Ked.Samples.UI
             ExecuteEvents.Execute(_advance, e, ExecuteEvents.pointerClickHandler);
         }
 
+        public bool WheelUpOpensLog { get; set; }
+
         public void OnScroll(PointerEventData e)
         {
-            if (_inputAllowed && e.scrollDelta.y != 0) Turn(e.scrollDelta.y < 0 ? 1 : -1);
+            if (_inputAllowed && e.scrollDelta.y != 0 && !(WheelUpOpensLog && e.scrollDelta.y > 0)) Turn(e.scrollDelta.y < 0 ? 1 : -1);
         }
 
         public void OnBeginDrag(PointerEventData e)

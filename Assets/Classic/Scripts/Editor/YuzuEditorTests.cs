@@ -16,9 +16,24 @@ namespace Ked.Yuzu.Tests
         {
             YuzuArtwork.Check();
             var paths = AssetDatabase.FindAssets("t:Sprite",new[]{"Assets/Classic/UI/Common/Resources/Yuzu"});
-            Assert.That(paths.Length,Is.GreaterThanOrEqualTo(50));
+            Assert.That(paths.Length,Is.GreaterThanOrEqualTo(56));
             Assert.That(Resources.Load<Sprite>("Yuzu/dialogue").rect.width,Is.EqualTo(1600));
             Assert.That(Resources.Load<Sprite>("Yuzu/choiceOn").border.x,Is.Positive);
+        }
+
+        [Test]
+        public void ControlsIncludeFeatherVoiceAndBothMouseDiagrams()
+        {
+            foreach(string id in new[]{"icon-feather","icon-voice","mouse-right","mouse-middle","icon-unbind"})
+                Assert.That(Resources.Load<Sprite>("Yuzu/"+id),Is.Not.Null,id);
+        }
+
+        [Test]
+        public void QuickSaveKeyDoesNotAlsoToggleSpeed()
+        {
+            var scene=System.IO.File.ReadAllText(ClassicSceneUI.ScenePath);
+            StringAssert.Contains("speedUpToggle: 0",scene);
+            StringAssert.DoesNotContain("speedUpToggle: "+(int)KeyCode.S,scene);
         }
 
         [UnityTest]

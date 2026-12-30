@@ -1575,7 +1575,7 @@ MonoBehaviour:
     rapidSkipLeft: 306
     rapidSkipRight: 305
     speedUpHold: 0
-    speedUpToggle: 115
+    speedUpToggle: 0
     slowToggle: 100
     autoToggle: 97
     rollback: 114

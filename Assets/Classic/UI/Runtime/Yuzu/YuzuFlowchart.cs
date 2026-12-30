@@ -128,7 +128,12 @@ namespace Ked.Samples.UI
                 var row=rows[start+i];
                 int target=nodes.FindIndex(n=>n.EpisodeId==row.TargetEpisodeId);
 
-                sheet.Key(row.ChoiceLabel,415,y+5+i*110,1090,88,target<0?null:()=>{node=target;DrawSheet();},false,29,"choice",Color.white);
+                var option=sheet.Key(row.ChoiceLabel,415,y+5+i*110,1090,88,target<0?null:()=>{node=target;DrawSheet();},false,29,"choice",Color.white);
+                var caption=option.GetComponentInChildren<TMP_Text>();
+                caption.margin=new Vector4(45,3,45,3);
+                caption.enableAutoSizing=true;
+                caption.fontSizeMin=17;
+                caption.fontSizeMax=29;
             }
             float footer=y+count*110+18;
             if (start>0) sheet.Key("<",540,footer,148,58,()=>{DrawSheet(); BranchOverlay(focus,nodes,start-5);});
@@ -157,30 +162,86 @@ namespace Ked.Samples.UI
             Art(preview,78,282,330,186);
             sheet.Label(preview?.Unlocked==true ? preview.Subtitle : T("본편에서 이 장면을 읽으면 열립니다.","Read this scene to unlock it."),88,492,310,124,22,TextAlignmentOptions.TopLeft);
             sheet.Key(T("장면 감상","Read scene"),90,701,306,59,preview?.Unlocked==true ? ()=>ReadCard(preview) : null);
-            if (preview?.Unlocked==true && focus.NextOptions.Any(o=>!o.IsAuto))
+            // Choice wording belongs to the path. The spoiler preference only controls scene titles.
+            bool ShowChoices(EpisodeNode n) => n.NextOptions.Any(o=>!o.IsAuto);
+            if (ShowChoices(focus))
                 sheet.Key(T("선택지 보기","Choices"),90,625,306,58,()=>BranchOverlay(focus,nodes,0));
             if(IsPlayRoot && book==_launcher.CurrentChapter && Library.Scripts.TryGetEpisode(focus.DialogueEntryId,out var ep) && ep.IsBaked)
             {
                 var entry=Features.Backlogs.FirstOrDefault(e=>ep.Lines.Any(l=>l.Id==e.lineId));
                 if(!string.IsNullOrEmpty(entry.lineId)) sheet.Key(T("이 기록으로 이동","Jump to log"),90,777,306,59,()=>Jump(entry));
             }
-            int start=Mathf.Clamp(layers.FindIndex(l=>l.Contains(focus))-2,0,Mathf.Max(0,layers.Count-5));
+            // A decision owns a separate row. Its labels remain visible after branches rejoin.
+            int focusLevel=layers.FindIndex(l=>l.Contains(focus));
+            float Step(int level)=>layers[level].Any(ShowChoices)?219:135;
+            int firstLevel=focusLevel;
+            float top=300;
+            float below=Enumerable.Range(focusLevel,layers.Count-focusLevel-1).Sum(Step);
+            while(firstLevel>0 && top+Step(firstLevel-1)<=660) top+=Step(--firstLevel);
+            while(firstLevel>0 && top+Step(firstLevel-1)+below<=892)
+                top+=Step(--firstLevel);
             var points=new Dictionary<EpisodeNode,Vector2>();
-            for(int j=start;j<Math.Min(layers.Count,start+5);j++)
+            var labels=new List<(EpisodeNode source,EpisodeNode target,string text,Vector2 pos,float width)>();
+            float y=300;
+            for(int j=firstLevel;j<layers.Count && y<=903;j++)
             {
                 var layer=layers[j];
                 for(int i=0;i<layer.Count;i++)
-                    points[layer[i]]=new Vector2(968+(i-(layer.Count-1)*.5f)*336,310+(j-start)*141);
+                    points[layer[i]]=new Vector2(968+(i-(layer.Count-1)*.5f)*336,y);
+                if (y<=846)
+                {
+                    var decisions=layer.Where(ShowChoices).ToArray();
+                    var rows=decisions.SelectMany(n=>n.NextOptions.Where(e=>!e.IsAuto).Select(e=>(source:n,edge:e))).ToArray();
+                    // More than three choices share an expandable card per decision.
+                    int count=rows.Length>3?decisions.Length:rows.Length;
+                    for(int i=0;i<count;i++)
+                    {
+                        var source=rows.Length>3?decisions[i]:rows[i].source;
+                        int total=source.NextOptions.Count(e=>!e.IsAuto);
+                        bool bundle=rows.Length>3;
+                        string text=bundle?T($"선택지 {total}개",$"{total} choices"):rows[i].edge.ChoiceLabel;
+                        EpisodeNode dest=null;
+                        if(!bundle) book.TryGetNode(rows[i].edge.TargetEpisodeId,out dest);
+                        float spacing=count==2 ? 456 : 329;
+                        labels.Add((source,dest,text,new Vector2(968+(i-(count-1)*.5f)*spacing,y+109),count<=2?429:310));
+                    }
+                }
+                y+=Step(j);
             }
             foreach(var p in points)
             foreach(var edge in p.Key.NextOptions)
-                if(book.TryGetNode(edge.TargetEpisodeId,out var target) && points.TryGetValue(target,out var end))
+                if(edge.IsAuto && book.TryGetNode(edge.TargetEpisodeId,out var target) &&
+                    points.TryGetValue(target,out var end))
                     sheet.Beam(p.Value,end,p.Key==focus ? Blue : Mist);
+            foreach(var option in labels)
+            {
+                var tint=option.source==focus?Blue:Mist;
+                sheet.Beam(points[option.source],option.pos,tint);
+                if(option.target!=null)
+                {
+                    if(points.TryGetValue(option.target,out var end)) sheet.Beam(option.pos,end,tint);
+                }
+                else foreach(var edge in option.source.NextOptions.Where(e=>!e.IsAuto))
+                    if(book.TryGetNode(edge.TargetEpisodeId,out var dest) && points.TryGetValue(dest,out var end))
+                        sheet.Beam(option.pos,end,tint);
+            }
             foreach(var p in points)
             {
                 var n=p.Key;
-                sheet.Key(Title(n),p.Value.x-151,p.Value.y-37,302,74,()=>{node=nodes.IndexOf(n); DrawSheet();},n==focus,23,
-                    n==focus ? "coral" : Card(n)?.Unlocked==true ? "pearl" : "inset");
+                sheet.Key(Title(n),p.Value.x-151,p.Value.y-37,302,74,()=>{
+                    if (focus==n && ShowChoices(n)) BranchOverlay(n,nodes,0);
+                    else {node=nodes.IndexOf(n); DrawSheet();}
+                },n==focus,23,n==focus ? "coral" : Card(n)?.Unlocked==true ? "pearl" : "inset");
+            }
+            foreach(var option in labels)
+            {
+                var key=sheet.Key(option.text,option.pos.x-option.width/2,option.pos.y-35,option.width,70,
+                    ()=>BranchOverlay(option.source,nodes,0),false,22,"navy");
+                var label=key.GetComponentInChildren<TMP_Text>();
+                label.margin=new Vector4(24,4,24,4);
+                label.enableAutoSizing=true;
+                label.fontSizeMax=22;
+                label.fontSizeMin=17;
             }
             sheet.Key("▲",1491,255,64,72,node>0?()=>MoveFlow(-1):null);
             sheet.Key("▼",1491,860,64,72,node+1<nodes.Count?()=>MoveFlow(1):null);
