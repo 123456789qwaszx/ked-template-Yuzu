@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Ked.Progression;
+using TMPro;
+using UnityEngine;
+using static Ked.Samples.UI.YuzuUI;
+
+namespace Ked.Samples.UI
+{
+    public sealed partial class KedUIFlow
+    {
+        string skipOrigin;
+        bool toChoice;
+        EpisodeNode NodeOf(ChapterDefinition book,string lineId)
+        {
+            if (book==null || string.IsNullOrEmpty(lineId)) return null;
+            return book.Nodes.FirstOrDefault(n=> Library.Scripts.TryGetEpisode(n.DialogueEntryId,out var ep)
+                && ep.IsBaked && ep.Lines.Any(line=>line.Id==lineId));
+        }
+
+        void SkipToBoundary(bool choice)
+        {
+            void Start()
+            {
+                var book = _launcher.CurrentChapter;
+                var current = NodeOf(book,_runtime.LineFlow.DisplayedLine?.Line.Id ?? Features.Backlogs.LastOrDefault().lineId);
+                if (current==null || !Features.RequestSkipCurrentEpisode())
+                {
+                    QuickFeedback(T("아직 이동할 수 없습니다.","Cannot jump now."));
+                    return;
+                }
+                skipOrigin = current.SceneId;
+                toChoice = choice;
+            }
+            if (!Flag(choice?"confirmChoice":"confirmScene")) { Start(); return; }
+            Ask(choice?T("다음 선택까지 이동할까요?","Skip to the next choice?"):T("다음 장면까지 이동할까요?","Skip to the next scene?"),
+                T("선택지가 나타나면 멈춥니다.","Playback stops at a choice."),T("이동","Skip"),Start);
+        }
+
+        void ContinueSkip()
+        {
+            if (skipOrigin==null) return;
+            if (!_launcher.IsRunning || _launcher.IsTransitioning || _ui.HasPanel || !IsPlayRoot ||
+                _playScreen.Options.IsShowing || _dialog!=null || _playScreen.IsHudHidden ||
+                Input.GetKeyDown(KeyCode.Escape)) { skipOrigin=null; return; }
+            if (Features.SkippingEpisode || _runtime.LineFlow.DisplayedLine==null) return;
+            var current = NodeOf(_launcher.CurrentChapter,_runtime.LineFlow.DisplayedLine.Line.Id);
+            if (current==null || (!toChoice && current.SceneId!=skipOrigin) || !Features.RequestSkipCurrentEpisode()) skipOrigin=null;
+        }
+
+        void PreviousNode(bool choice)
+        {
+            var book=_launcher.CurrentChapter;
+            var entries=Features.Backlogs;
+            var current=NodeOf(book,entries.LastOrDefault().lineId);
+            for(int i=entries.Count-2;i>=0;i--)
+            {
+                var n=NodeOf(book,entries[i].lineId);
+                if(n==null || current==null) continue;
+                if(choice ? n!=current && n.NextOptions.Any(o=>!o.IsAuto) : n.SceneId!=current.SceneId)
+                {
+                    Jump(entries[i]);
+                    return;
+                }
+            }
+            QuickFeedback(T("이전 위치가 없습니다.","No earlier location."));
+        }
+
+        void Jump(DialogueLogEntry entry)
+        {
+            async void Apply()
+            {
+                try
+                {
+                    if(Features.CanJumpTo(entry)) { await TryJumpInCurrentSceneAsync(entry); return; }
+                    if(_saves?.CanForkFrom(entry)==true) { ForkFromBacklog(entry); return; }
+                    OpenBacklog();
+                }
+                catch(Exception e) { Debug.LogException(e); _modals.Notice(NoticePanel.Message.ForkFailed); }
+            }
+            if (Flag("confirmJump") || !Features.CanJumpTo(entry))
+                Ask(T("이 위치로 돌아갈까요?","Return to this line?"),entry.rawText,T("이동","Jump"),Apply);
+            else Apply();
+        }
+
+        void MoveFlow(int delta)
+        {
+            if (_story?.Chapters.Count is not >0) return;
+            node = Mathf.Clamp(node+delta,0,_story.Chapters[chapter].Nodes.Count-1);
+            DrawSheet();
+        }
+
+        // Directed edges come from the current chapter. A visited set handles joins and cycles.
+        static List<List<EpisodeNode>> Levels(ChapterDefinition book)
+        {
+            var result=new List<List<EpisodeNode>>();
+            var seen=new HashSet<string>();
+            void Traverse(EpisodeNode start)
+            {
+                if(!seen.Add(start.EpisodeId)) return;
+                var layer=new List<EpisodeNode>{start};
+                while(layer.Count>0)
+                {
+                    for(int i=0;i<layer.Count;i+=3) result.Add(layer.Skip(i).Take(3).ToList());
+                    var next=new List<EpisodeNode>();
+                    foreach(var n in layer)
+                    foreach(var edge in n.NextOptions)
+                        if(book.TryGetNode(edge.TargetEpisodeId,out var target) && seen.Add(target.EpisodeId)) next.Add(target);
+                    layer=next;
+                }
+            }
+            Traverse(book.StartNode);
+            foreach(var n in book.Nodes) Traverse(n);
+            return result;
+        }
+
+        void BranchOverlay(EpisodeNode focus, List<EpisodeNode> nodes, int start)
+        {
+            var rows=focus.NextOptions.Where(o=>!o.IsAuto).ToArray();
+            var modal=sheet.Box(-1500,-950,4920,2980,Hex("0E0825BD"),0);
+            modal.raycastTarget=true;
+            readerBack=DrawSheet;
+            int count=Math.Min(5,rows.Length-start);
+            float y=503-count*55;
+            for (int i=0;i<count;i++)
+            {
+                var row=rows[start+i];
+                int target=nodes.FindIndex(n=>n.EpisodeId==row.TargetEpisodeId);
+                sheet.Box(410,y+i*110,1100,98,Lilac,26);
+                sheet.Key(row.ChoiceLabel,415,y+5+i*110,1090,88,target<0?null:()=>{node=target;DrawSheet();},false,29);
+            }
+            float footer=y+count*110+18;
+            if (start>0) sheet.Key("<",540,footer,148,58,()=>{DrawSheet(); BranchOverlay(focus,nodes,start-5);});
+            if (start+count<rows.Length) sheet.Key(">",1232,footer,148,58,()=>{DrawSheet(); BranchOverlay(focus,nodes,start+5);});
+            KedUIUtil.Focus(sheet.Key(T("닫기","Close"),803,footer,314,58,DrawSheet));
+        }
+
+        void DrawFlow()
+        {
+            if(_story?.Chapters.Count is not >0) return;
+            chapter=Mathf.Clamp(chapter,0,_story.Chapters.Count-1);
+            var book=_story.Chapters[chapter];
+            var layers=Levels(book);
+            var nodes=layers.SelectMany(v=>v).ToList();
+            node=Mathf.Clamp(node,0,nodes.Count-1);
+            var focus=nodes[node];
+            var cards=ArchiveEntries(ArchiveKind.Scenes).ToDictionary(e=>e.Id);
+            ArchiveEntry Card(EpisodeNode n) => cards.TryGetValue("scene:"+Uri.EscapeDataString(book.ChapterId)+"/"+n.EpisodeId,out var r)?r:null;
+            string Title(EpisodeNode n) => Flag("spoilers",false) || Card(n)?.Unlocked==true ? (string.IsNullOrWhiteSpace(n.Title) ? n.EpisodeId : n.Title) : T("미열람","Unread");
+            sheet.Label($"CHAPTER  {chapter+1:00}     /     "+ChapterName(book),475,142,1010,68,32,TextAlignmentOptions.Left);
+            sheet.Box(470,215,1000,3,Lilac,0);
+            var preview=Card(focus);
+            sheet.Box(58,193,370,670,Lilac);
+            sheet.Box(62,197,362,662,Ink);
+            sheet.Label(Title(focus),74,207,338,62,26);
+            Art(preview,78,282,330,186);
+            sheet.Label(preview?.Unlocked==true ? preview.Subtitle : T("본편에서 이 장면을 읽으면 열립니다.","Read this scene to unlock it."),88,492,310,124,22,TextAlignmentOptions.TopLeft);
+            sheet.Key(T("장면 감상","Read scene"),90,701,306,59,preview?.Unlocked==true ? ()=>ReadCard(preview) : null);
+            if (preview?.Unlocked==true && focus.NextOptions.Any(o=>!o.IsAuto))
+                sheet.Key(T("선택지 보기","Choices"),90,625,306,58,()=>BranchOverlay(focus,nodes,0));
+            if(IsPlayRoot && book==_launcher.CurrentChapter && Library.Scripts.TryGetEpisode(focus.DialogueEntryId,out var ep) && ep.IsBaked)
+            {
+                var entry=Features.Backlogs.FirstOrDefault(e=>ep.Lines.Any(l=>l.Id==e.lineId));
+                if(!string.IsNullOrEmpty(entry.lineId)) sheet.Key(T("이 기록으로 이동","Jump to log"),90,777,306,59,()=>Jump(entry));
+            }
+            int start=Mathf.Clamp(layers.FindIndex(l=>l.Contains(focus))-2,0,Mathf.Max(0,layers.Count-5));
+            var points=new Dictionary<EpisodeNode,Vector2>();
+            for(int j=start;j<Math.Min(layers.Count,start+5);j++)
+            {
+                var layer=layers[j];
+                for(int i=0;i<layer.Count;i++)
+                    points[layer[i]]=new Vector2(968+(i-(layer.Count-1)*.5f)*336,310+(j-start)*141);
+            }
+            foreach(var p in points)
+            foreach(var edge in p.Key.NextOptions)
+                if(book.TryGetNode(edge.TargetEpisodeId,out var target) && points.TryGetValue(target,out var end))
+                    sheet.Beam(p.Value,end,p.Key==focus ? Blue : Lilac);
+            foreach(var p in points)
+            {
+                var n=p.Key;
+                sheet.Key(Title(n),p.Value.x-151,p.Value.y-37,302,74,()=>{node=nodes.IndexOf(n); DrawSheet();},n==focus,23,
+                    n==focus ? Pink : Card(n)?.Unlocked==true ? Violet : Hex("48455D"));
+            }
+            sheet.Key("▲",1491,255,64,72,node>0?()=>MoveFlow(-1):null);
+            sheet.Key("▼",1491,860,64,72,node+1<nodes.Count?()=>MoveFlow(1):null);
+            sheet.Box(1521,334,4,517,Lilac,0);
+            sheet.Box(1511,334+490f*node/Math.Max(1,nodes.Count-1),24,27,Blue);
+            int first=Mathf.Clamp(chapter-2,0,Math.Max(0,_story.Chapters.Count-5));
+            for(int i=first;i<Math.Min(first+5,_story.Chapters.Count);i++)
+            {
+                int id=i;
+                sheet.Key(ChapterName(_story.Chapters[i]),1610,149+(i-first)*78,266,68,()=>{chapter=id;node=0;DrawSheet();},chapter==i,22);
+            }
+            sheet.Box(1620,572,243,376,Violet,20);
+            sheet.Label("MINI MAP",1620,582,243,52,20);
+            int steps=Math.Min(18,layers.Count);
+            for(int i=0;i<steps;i++)
+            {
+                int l=i*layers.Count/steps;
+                int target=nodes.IndexOf(layers[l][0]);
+                sheet.Key("",1673,655+i*265f/steps,135,Mathf.Min(19,245f/steps),()=>{node=target;DrawSheet();},false,10,
+                    layers[l].Contains(focus)?Blue:Lilac);
+            }
+            if(IsPlayRoot)
+            {
+                sheet.Key(T("타이틀","Title"),61,909,360,56,HandleTitleClicked);
+                sheet.Key(T("대화 기록","Backlog"),1202,996,322,60,()=>{ClosePanel();OpenBacklog();});
+            }
+        }
+    }
+}
