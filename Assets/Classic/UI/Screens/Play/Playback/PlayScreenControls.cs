@@ -24,6 +24,8 @@ namespace Ked.Samples.UI
         private int _uiInputFrame = -1;
         private int _readFrame = -1;
         private bool _skipHeld;
+        private int _preparedFrame = -1;
+        private bool _inputBlocked;
         private readonly EllipsisBreathTypewriter _typewriter;
         private LinePresentationContext _typing;
         private PlayLineScroll _pages;
@@ -63,26 +65,33 @@ namespace Ked.Samples.UI
         public bool UiOwnsInput => _ui.CurrentRoot != _screen || _ui.HasPanel ||
                                    _screen.IsHudHidden || IsTransitioning?.Invoke() == true;
 
-        private bool IsInputBlocked()
+        // KedUIHost.Update에서 UI 명령을 처리한 다음 한 번만 갱신한다.
+        // 실행 순서가 늦은 공통 폴러는 판정 결과만 읽는다.
+        public void UpdatePlaybackInput()
         {
-            // Yuzu 씬은 Ctrl만 직접 처리한다. 공통 폴러는 차단 중에 이전 키 상태를 유지한다.
-            // 선택지를 경계로 눌림을 다시 판정하고, 일반 UI 차단이나 미독 정지 때는 재시작하지 않는다.
-            bool blocked = BlocksPlayback();
+            if (!_poller || !_poller.isActiveAndEnabled || _state.IsTimePreview || _preparedFrame == Time.frameCount) return;
+            _preparedFrame = Time.frameCount;
+            _inputBlocked = ProcessReadingInput();
+
+            // 선택지는 Ctrl의 눌림을 해제한다. 일반 UI 차단이나 미독 정지는 누름 상태를 유지한다.
             bool held = _bound && !_screen.Options.IsShowing && SkipHeld?.Invoke() == true;
             if (_skipHeld && !held)
             {
                 _skipHeld = false;
                 if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
             }
-            else if (!_skipHeld && held && !blocked)
+            else if (!_skipHeld && held && !_inputBlocked)
             {
                 _skipHeld = true;
                 BeginSkip();
             }
-            return blocked;
         }
 
-        private bool BlocksPlayback()
+        // UI가 같은 프레임에 뒤늦게 열리거나 입력을 소비하면 진행을 보류한다.
+        private bool IsInputBlocked() => _preparedFrame != Time.frameCount || _inputBlocked ||
+            UiOwnsInput || _screen.Options.IsShowing || BlockLocalInput?.Invoke() == true;
+
+        private bool ProcessReadingInput()
         {
             if (UiOwnsInput || BlockLocalInput?.Invoke() == true || _previousBlock?.Invoke() == true)
                 _uiInputFrame = Time.frameCount;

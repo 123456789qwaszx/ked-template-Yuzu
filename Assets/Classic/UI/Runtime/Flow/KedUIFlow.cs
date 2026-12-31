@@ -95,6 +95,7 @@ namespace Ked.Samples.UI
             if (!_configured)
                 return;
 
+            _controls.UpdatePlaybackInput();
             _controls.RefreshModes();
             _backlog.RefreshVoice();
             if (!_launcher.IsPreview) _logScene.Flush();
@@ -205,6 +206,9 @@ namespace Ked.Samples.UI
                 case ExtraPanel:
                     BackFromExtra();
                     break;
+                case YuzuSettingsPanel:
+                    ReturnFromSettings();
+                    break;
                 case SettingsPanel:
                     CloseSettings();
                     break;
@@ -218,56 +222,18 @@ namespace Ked.Samples.UI
 
         #region UIContext
         
-        private readonly Dictionary<UIBase, List<Action>> _cleanupByOwner = new();
-        
-        private void BindView<T>(T owner, Action<T> apply)
-            where T : UIBase
+        private void BindView<T>(T owner, Action<T> apply) where T : UIBase
         {
             Unbind(owner);
             apply(owner);
         }
-    
-        private void AddBinding<T>(T owner, Action<T> attach, Action<T> detach)
-            where T : UIBase
-        {
-            attach(owner);
-            AddCleanup(owner, () => detach(owner));
-        }
-    
-        private void AddCleanup(UIBase owner, Action cleanup)
-        {
-            if (!_cleanupByOwner.TryGetValue(owner, out List<Action> cleanups))
-            {
-                cleanups = new List<Action>();
-                _cleanupByOwner[owner] = cleanups;
-            }
-    
-            cleanups.Add(cleanup);
-        }
-    
-        private void Unbind(UIBase owner)
-        {
-            if (!_cleanupByOwner.TryGetValue(owner, out List<Action> cleanups))
-                return;
-    
-            RunCleanups(cleanups);
-            _cleanupByOwner.Remove(owner);
-        }
-    
-        private void UnbindAll()
-        {
-            foreach (var kv in _cleanupByOwner)
-                RunCleanups(kv.Value);
-    
-            _cleanupByOwner.Clear();
-        }
-    
-        private static void RunCleanups(List<Action> cleanups)
-        {
-            for (int i = cleanups.Count - 1; i >= 0; i--)
-                cleanups[i]?.Invoke();
-        }
-    
+
+        private void AddBinding<T>(T owner, Action<T> attach, Action<T> detach) where T : UIBase =>
+            _ui.Bind(owner, attach, detach);
+
+        private void AddCleanup(UIBase owner, Action cleanup) => _ui.WhenClosed(owner, cleanup);
+        private void Unbind(UIBase owner) => _ui.ReleaseBindings(owner);
+
         private bool _disposed;
 
         public void Dispose()
@@ -281,7 +247,7 @@ namespace Ked.Samples.UI
             ReleaseDialogue();
             _slotControls?.Dispose();
             _modals.Dispose();
-            UnbindAll();
+            _ui.ReleaseAllBindings();
             if (_backlog!=null)
             {
                 _runtime.LineFlow.LineDisplayed-=RememberScene;

@@ -2040,6 +2040,7 @@ RectTransform:
   - {fileID: 5441595129093100660}
   - {fileID: 3307839691645201049}
   - {fileID: 1638976284315965664}
+  - {fileID: 893863588}
   m_Father: {fileID: 5570722085487932048}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -2277,6 +2278,17 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7e4dc7181223dbc459bd931c00537ebd, type: 2}
   - {fileID: 11400000, guid: 86bd8fda4f0cc4f419459ceb91ed130e, type: 2}
   - {fileID: 11400000, guid: a3ba10513b9440e4ea67f74f93205450, type: 2}
+  - {fileID: 11400000, guid: b544be972909b2447baca226c8c80676, type: 2}
+  - {fileID: 11400000, guid: d5fd80792f96dcd4cb3ec0314d64f2af, type: 2}
+  - {fileID: 11400000, guid: 8ed94d4c2707a074c989bf1e170b66df, type: 2}
+  - {fileID: 11400000, guid: 4e07e615302290f45af6b3004253db81, type: 2}
+  - {fileID: 11400000, guid: 55e13c039b9bad74bb120a8e278af51a, type: 2}
+  - {fileID: 11400000, guid: 5b6462fada321304cae76a1fc3357d29, type: 2}
+  - {fileID: 11400000, guid: 290a2e751e09c694796923081aed06ba, type: 2}
+  - {fileID: 11400000, guid: 32d049261b68caf4c88c20325ddfe05d, type: 2}
+  - {fileID: 11400000, guid: 0f47b4152606cec4a8989ebe094efd48, type: 2}
+  - {fileID: 11400000, guid: 0cc374ce13d12d84689f41437e062c4f, type: 2}
+  - {fileID: 11400000, guid: 9cf48e664f64daf45ba0df03b5d6b4c2, type: 2}
   optionItemTemplate: {fileID: 5345404951755296598}
   surfaceLayoutDb: {fileID: 11400000, guid: 7cc46f9021f47f64ab8e62c771ca57bb, type: 2}
 --- !u!114 &7162059254825163401
@@ -3758,3 +3770,25 @@ SceneRoots:
   - {fileID: 596868909}
   - {fileID: 99511076}
   - {fileID: 5570722085487932048}
+--- !u!1001 &893863587
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 640762513995289695}
+    m_Modifications:
+    - target: {fileID: 2528927768673310745, guid: de9712702e3306243a53d8bbfcbd9557, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: de9712702e3306243a53d8bbfcbd9557, type: 3}
+--- !u!224 &893863588 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 7064231378399917426, guid: de9712702e3306243a53d8bbfcbd9557, type: 3}
+  m_PrefabInstance: {fileID: 893863587}
+  m_PrefabAsset: {fileID: 0}

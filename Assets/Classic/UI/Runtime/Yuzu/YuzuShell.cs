@@ -9,8 +9,8 @@ namespace Ked.Samples.UI
 {
     public sealed partial class KedUIFlow
     {
-        enum Sheet { Settings, Flow, Extra, After }
-        YuzuUI home, sheet, hud, popup;
+        enum Sheet { Flow, Extra, After }
+        YuzuUI home, sheet;
         Sheet section;
         Action readerBack, readerNext;
         int tab, page, chapter, node, musicPage;
@@ -84,7 +84,6 @@ namespace Ked.Samples.UI
             if (HomeVisible) KedUIUtil.Focus(first);
         }
 
-        void YuzuSettings() => OpenSheet(Sheet.Settings);
         void OpenSheet(Sheet target,int initialTab = 0)
         {
             StopFastForward();
@@ -93,7 +92,6 @@ namespace Ked.Samples.UI
             PushPanel<StoryPanel>(owner => {
                 Unbind(owner);
                 section = target;
-                editShortcut = -1;
                 page = node = musicPage = 0;
                 tab = initialTab;
                 chapter = Mathf.Max(0,_story?.Chapters.ToList().IndexOf(_launcher?.CurrentChapter) ?? 0);
@@ -115,7 +113,6 @@ namespace Ked.Samples.UI
         void DrawSheet()
         {
             sheet.Clear();
-            inputFocus = null;
             readerBack = readerNext = null;
             bool flow = section == Sheet.Flow;
             sheet.Box(-1800,-1080,5520,3240,Hex("ABDFFA"),0).raycastTarget = true;
@@ -123,48 +120,33 @@ namespace Ked.Samples.UI
             if (!flow)
             {
                 sheet.Stamp("panel",50,132,1820,847);
-                if (section == Sheet.Settings)
-                {
-                    sheet.Stamp("inset",50,993,710,66);
-                    if (tab<7) sheet.Stamp("citrus",1780,862,134,134);
-                }
-
             }
-            string title = section switch { Sheet.Settings => "SETTINGS", Sheet.Flow => "FLOWCHART",
+            string title = section switch { Sheet.Flow => "FLOWCHART",
                 Sheet.After => "AFTER STORIES", _ => "EXTRA" };
-            string icon = section switch { Sheet.Settings => "settings", Sheet.Flow => "flow",
+            string icon = section switch { Sheet.Flow => "flow",
                 Sheet.After => "book", _ => "star" };
             float heading = section == Sheet.After ? 448 : 374;
             sheet.Stamp("navy",36,28,heading,91);
             sheet.Stamp("icon-"+icon,65,48,46,46,section==Sheet.Extra ? Hex("FFDC56") : Color.white);
             sheet.Label(title,120,32,heading-95,76,section==Sheet.Flow?34:38,TextAlignmentOptions.Center,Color.white,true);
-            if (section != Sheet.Settings) sheet.Stamp("pulse",heading+29,42,245,60);
+            sheet.Stamp("pulse",heading+29,42,245,60);
             var back = sheet.Key(IsPlayRoot ? T("돌아가기","Return") : T("타이틀","Title screen"),
                 1560,996,300,60,ClosePanel,false,25);
-            if (tab!=8) editShortcut=-1;
-            if (section == Sheet.Settings) DrawSettings();
-            else if (flow) DrawFlow();
+            if (flow) DrawFlow();
             else DrawGallery();
             if (section == Sheet.Extra) sheet.Stamp("citrus",1804,883,111,111);
-            KedUIUtil.Focus(inputFocus ? inputFocus : back);
+            KedUIUtil.Focus(back);
         }
 
         bool BackInYuzu()
         {
-            if (_ui.TopPanel is StoryPanel && section==Sheet.Settings && tab==8 && editShortcut>=0)
-            {
-                editShortcut=-1;
-                DrawSheet();
-                return true;
-            }
+            if (_ui.CancelCapturedInput()) return true;
             if (_ui.TopPanel is StoryPanel && readerBack != null)
             {
                 readerBack();
                 return true;
             }
-            if (popup == null || !popup.Root.gameObject.activeSelf || _ui.HasPanel) return false;
-            HidePopup();
-            return true;
+            return false;
         }
 
         bool TickYuzu()
@@ -172,32 +154,21 @@ namespace Ked.Samples.UI
             if (!_configured) return false;
             ContinueSkip();
             home?.Fit();
-            hud?.Fit();
             sheet?.Fit();
-            popup?.Fit();
             if (_dialog != null || _exiting || Blocked || !Application.isFocused || _ui.HasPanel ||
                 !IsPlayRoot || _launcher.IsTransitioning || _loadingQuick)
             {
                 gesture=null;
-                pendingPopup=-1;
+                HidePopup();
             }
             if (_dialog != null || _exiting || Blocked || !Application.isFocused) return false;
+            if (_ui.InputConsumed) return true;
+            if (_ui.TopPanel is YuzuSettingsPanel) return SettingsInput();
             if (_ui.TopPanel is StoryPanel)
             {
                 if (readerBack != null)
                 {
                     if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.RightArrow)) readerNext?.Invoke();
-                }
-                else if (section == Sheet.Settings)
-                {
-                    if (Input.GetKeyDown(KeyCode.Tab))
-                    {
-                        tab = (tab+(ShiftHeld?-1:1)+Tabs.Length)%Tabs.Length;
-                        page=0;
-                        DrawSheet();
-                        return true;
-                    }
-                    if (InputSettingsKey()) return true;
                 }
                 else if (section == Sheet.Flow && Input.mouseScrollDelta.y != 0)
                     MoveFlow(Input.mouseScrollDelta.y > 0 ? -1 : 1);

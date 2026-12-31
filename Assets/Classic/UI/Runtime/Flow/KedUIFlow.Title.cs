@@ -39,8 +39,8 @@ namespace Ked.Samples.UI
                 r => r.ExtraClicked -= OpenExtra);
 
             AddBinding(root,
-                r => r.SettingsClicked += OpenSettings,
-                r => r.SettingsClicked -= OpenSettings);
+                r => r.SettingsClicked += YuzuSettings,
+                r => r.SettingsClicked -= YuzuSettings);
 
             AddBinding(root,
                 r => r.QuitClicked += HandleQuitClicked,

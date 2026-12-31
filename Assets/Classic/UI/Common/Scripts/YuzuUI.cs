@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace Ked.Samples.UI
 {
-    internal sealed class YuzuHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public sealed class YuzuHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         public Action<bool> Changed;
         public void OnPointerEnter(PointerEventData e) => Changed?.Invoke(true);
@@ -15,7 +15,7 @@ namespace Ked.Samples.UI
     }
 
     // Reference space in physical 16:9 design pixels, separate from UIPF's text scale.
-    internal sealed class YuzuUI
+    public sealed class YuzuUI
     {
         public readonly RectTransform Root;
         readonly TMP_FontAsset font;
@@ -33,6 +33,14 @@ namespace Ked.Samples.UI
         }
 
         public static Color Hex(string value) => ColorUtility.TryParseHtmlString("#"+value, out var c) ? c : Color.white;
+
+        public static YuzuUI In(RectTransform root, TMP_FontAsset font) => new YuzuUI(root, font);
+
+        private YuzuUI(RectTransform root, TMP_FontAsset font)
+        {
+            Root = root;
+            this.font = font;
+        }
 
         public YuzuUI(Component owner, TMP_FontAsset font, bool replace = false)
         {
@@ -126,11 +134,23 @@ namespace Ked.Samples.UI
             return btn;
         }
 
-        public void Range(string title,float x,float y,float width,float value,float min,float max,
+        [Serializable]
+        public sealed class RangeRow
+        {
+            public TMP_Text title, output;
+            public Slider slider;
+            public void Present(float value, string format = "P0")
+            {
+                slider.SetValueWithoutNotify(value);
+                output.text = slider.value.ToString(format);
+            }
+        }
+
+        public RangeRow Range(string title,float x,float y,float width,float value,float min,float max,
             Action<float> change, string format = "P0")
         {
             float fontSize = width < 500 ? 22 : 26;
-            Label(title,x,y,width-122,38,fontSize,TextAlignmentOptions.Left,Ink,true);
+            var heading = Label(title,x,y,width-122,38,fontSize,TextAlignmentOptions.Left,Ink,true);
             Stamp("lagoon",x+width-115,y-2,115,46);
             var output = Label(value.ToString(format),x+width-115,y-2,115,41,22,TextAlignmentOptions.Center,Light,true);
             var holder = Box(x,y+39,width,44,Color.clear,0);
@@ -155,7 +175,8 @@ namespace Ked.Samples.UI
             slider.minValue = min;
             slider.maxValue = max;
             slider.SetValueWithoutNotify(value);
-            slider.onValueChanged.AddListener(v => { output.text = v.ToString(format); change(v); });
+            if (change != null) slider.onValueChanged.AddListener(v => { output.text = v.ToString(format); change(v); });
+            return new RangeRow { title = heading, output = output, slider = slider };
         }
 
         public void Beam(Vector2 a,Vector2 b,Color color,float thickness=4)

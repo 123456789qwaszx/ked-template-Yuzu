@@ -4,7 +4,7 @@
 
 [공통 GUI](UI/Common/Resources/Yuzu)는 **Tools → KED → Yuzu → GUI Library**에서 찾는다. **Open Player Scene**으로 씬을 연 뒤 Play를 누른다.
 
-Yuzu가 덧붙이는 화면은 [UI/Runtime/Yuzu](UI/Runtime/Yuzu)에서 만든다. 타이틀과 분기표, 감상실, 설정, 후일담 및 하단 조작은 Play 모드에서 확인한다. UIPF 씬과 프리팹의 이름은 기존 참조를 유지한다.
+[설정 패널과 10개 탭](UI/Screens/Yuzu/Prefabs) 및 [본편 하단 조작과 빠른 창](UI/Screens/Play/Prefabs/YuzuHudView.prefab)은 Prefab Mode에서 직접 편집한다. 설정 패널의 `SettingsFrame/PageRoot` 아래에서 확인할 탭 하나만 활성화한다. [화면 동작](UI/Runtime/Yuzu)과 [책임 구분](../../docs/UI-OWNERSHIP.ko.md)을 함께 참고한다. 타이틀, 분기표, 감상실과 후일담은 Play 모드에서 생성된다.
 
 | 위치 | 편집 대상 |
 |---|---|

@@ -8,18 +8,18 @@ namespace Ked.Samples.UI
     // Pointer and keyboard selection share focus visuals. The active tab keeps its own fill.
     public sealed class YuzuButton : Button
     {
-        TMP_Text caption;
-        Image glyph;
-        GameObject star;
-        string normal;
-        Color ink;
-        bool latched, dock;
+        [SerializeField] TMP_Text caption;
+        [SerializeField] Image glyph;
+        [SerializeField] GameObject star;
+        [SerializeField] string normal;
+        [SerializeField] Color ink;
+        [SerializeField] bool latched, dock;
         Coroutine motion, pulse;
-        Vector2 captionRest, glyphRest;
+        [SerializeField] Vector2 captionRest, glyphRest;
         float lift;
         bool flashing;
 
-        internal void Style(TMP_Text label, string face, Color text, bool selected)
+        public void Style(TMP_Text label, string face, Color text, bool selected)
         {
             caption = label;
             captionRest = caption.rectTransform.anchoredPosition;
@@ -31,7 +31,9 @@ namespace Ked.Samples.UI
             Paint(currentSelectionState);
         }
 
-        internal void Decorate(Image icon,GameObject indicator=null)
+        public Image Icon => glyph;
+
+        public void Decorate(Image icon,GameObject indicator=null)
         {
             glyph = icon;
             glyphRest = glyph.rectTransform.anchoredPosition;
@@ -42,17 +44,26 @@ namespace Ked.Samples.UI
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state,instant);
-            if (normal != null && image) Paint(state,instant);
+            if (!string.IsNullOrEmpty(normal) && image) Paint(state,instant);
         }
 
-        internal void SetLatched(bool value)
+        public void SetAppearance(string text, string face, Color color, bool selected)
+        {
+            if (caption.text != text) caption.text = text;
+            normal = face;
+            ink = color;
+            latched = selected;
+            Paint(currentSelectionState);
+        }
+
+        public void SetLatched(bool value)
         {
             if (latched==value) return;
             latched=value;
             Paint(currentSelectionState,false);
         }
 
-        internal void Pulse()
+        public void Pulse()
         {
             if (!isActiveAndEnabled || !IsInteractable()) return;
             if (pulse!=null) StopCoroutine(pulse);

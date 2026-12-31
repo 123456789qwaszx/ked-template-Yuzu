@@ -19,7 +19,7 @@ namespace Ked.Samples.UI
                 OnlyRead = () => OnlyRead,
                 ResumeAutoAfterChoice = () => SettingsValues.ResumeAutoAfterChoice,
                 CanSave = () => ReadingReady,
-                BlockLocalInput = () => !Application.isFocused,
+                BlockLocalInput = () => !Application.isFocused || _ui.InputConsumed,
                 SkipHeld = () => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl),
                 SkipBlocked = () => QuickFeedback(T("읽은 대사만 건너뜁니다.", "Skipping read lines only.")),
                 IsTransitioning = () => _exiting || Blocked || _launcher.IsTransitioning,

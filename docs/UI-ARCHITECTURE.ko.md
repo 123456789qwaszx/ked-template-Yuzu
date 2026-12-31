@@ -1,5 +1,7 @@
 # Yuzu UI 구조 조사
 
+> 설정·HUD 개편 전의 조사 기록이다. 현재 구현은 [화면과 입력 책임](UI-OWNERSHIP.ko.md)에서 확인한다.
+
 조사 기준은 Yuzu `36e9039`, UIPresentationFlow `273aa92`, Feed-A-Blackhole-Client 팀 `dev` `27c09ab`, ked-presentation-runtime `ce37406`이다. 코드와 프리팹, 제공된 49장의 캡처를 대조했다. 아래에서 **관찰**과 **다음 설계 후보**를 구분한다. 실행 시간, 키 입력 지연, 애니메이션 길이는 측정하지 않았다.
 
 [구조의 장단점과 공통 개선 후보](UI-TRADEOFFS.ko.md) · [49장 대조표와 키 배정](UI-REFERENCE.ko.md) · [현재 Hierarchy](design/README.md#hierarchy에서-실제-화면-찾기) · [최초 배치 조사](PLAN.ko.md)
@@ -135,7 +137,7 @@ flowchart TD
     Legacy["기존 TitleScreen.SettingsClicked 구독"] -.-> Old["OpenSettings → SettingsPanel → SwitchPage"]
 ```
 
-- [RefreshTitle](../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Title.cs)는 `root.Present(model)` 뒤에 [DrawTitle](../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs)을 호출한다. [YuzuUI](../Assets/Classic/UI/Runtime/Yuzu/YuzuUI.cs)는 `replace=true`이면 기존 직계 자식 전체를 끈 뒤 1920×1080 기준 컨테이너를 만든다. 기존 `SettingsClicked → OpenSettings` 구독을 따라가면 실행 중 보이는 버튼을 놓치게 된다.
+- [RefreshTitle](../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Title.cs)는 `root.Present(model)` 뒤에 [DrawTitle](../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs)을 호출한다. [YuzuUI](../Assets/Classic/UI/Common/Scripts/YuzuUI.cs)는 `replace=true`이면 기존 직계 자식 전체를 끈 뒤 1920×1080 기준 컨테이너를 만든다. 기존 `SettingsClicked → OpenSettings` 구독을 따라가면 실행 중 보이는 버튼을 놓치게 된다.
 - 실제 [설정 탭](../Assets/Classic/UI/Runtime/Yuzu/YuzuSettings.cs)과 [키 배정](../Assets/Classic/UI/Runtime/Yuzu/YuzuShortcuts.cs)은 `DrawSheet`를 다시 부른다. `Clear`는 컨테이너를 유지하고 자식들을 비활성화한 뒤 `Destroy`한다. 슬라이더를 움직일 때마다 일어나는 현상은 아니다. 탭과 버튼을 새로 만든 뒤 포커스를 다시 잡아야 하고, 누르던 버튼의 애니메이션은 이어지기 어렵다.
 - [기존 SettingsPanel](../Assets/Classic/UI/Screens/Settings/Scripts/SettingsPanel.cs)은 탭 참조 5개를 가지며 [OpenSettings](../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Settings.cs)가 연결하는 Page는 4개다. 레퍼런스의 10개 탭을 수용하려면 프리팹과 참조도 바꿔야 한다. [RecordPanel](../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Record.cs)은 이미 Page 전환을 쓰므로 같은 프로젝트에서 참고할 수 있다.
 - `StoryPanel`이 열린 채 다른 종류의 Sheet로 진입하면 관리자는 같은 Panel을 재표시한다. `section` 변경 전 상태가 스택에 한 층 더 저장되지 않는다. 내부 뒤로 가기는 `BackInYuzu`, `readerBack`, `editShortcut` 등으로 처리한다.
@@ -145,7 +147,7 @@ flowchart TD
 | 경로 | 관찰한 책임 |
 | --- | --- |
 | [ShowHud / TickHud / RunHud](../Assets/Classic/UI/Runtime/Yuzu/YuzuHud.cs) | 본편 진입 시 버튼 22개를 만들고, 실행 중 표시·잠금·힌트와 팝업을 관리한다. `RunHud(int)`가 차단 판단, 버튼 효과, 저장·이동·재생 호출까지 맡는다. `ShowPopup`은 별도 자식을 지우고 다시 만든다. |
-| [YuzuButton](../Assets/Classic/UI/Runtime/Yuzu/YuzuButton.cs) · [YuzuPlate](../Assets/Classic/UI/Runtime/Yuzu/YuzuPlate.cs) | 버튼이 선택·눌림·고정 표시와 애니메이션을 처리한다. `Plate`는 `MaskableGraphic`이며 `CanvasRenderer`를 필수로 선언했다. 이 컴포넌트 조건과 화면 소유권 문제는 별도로 검증한다. |
+| [YuzuButton](../Assets/Classic/UI/Common/Scripts/YuzuButton.cs) · [YuzuPlate](../Assets/Classic/UI/Common/Scripts/YuzuPlate.cs) | 버튼이 선택·눌림·고정 표시와 애니메이션을 처리한다. `Plate`는 `MaskableGraphic`이며 `CanvasRenderer`를 필수로 선언했다. 이 컴포넌트 조건과 화면 소유권 문제는 별도로 검증한다. |
 | [TickClassic](../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Classic.cs) · [TickYuzu](../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs) | 키 편집, 팝업, 패널, 읽기, 게임 상태에 따라 여러 곳에서 입력을 거른다. `Ask`가 쓰는 `ConfirmDialog`는 별도 `ClassicOverlay`다. `HasPanel` 외에 `_dialog` 검사가 필요한 이유다. |
 | [TryShortcut](../Assets/Classic/UI/Runtime/Yuzu/YuzuShortcuts.cs) · [MousePage](../Assets/Classic/UI/Runtime/Yuzu/YuzuMouse.cs) | 키·패드·제스처를 번호로 바꾸고 `RunHud`를 호출한다. 이 번호가 버튼 위치, 아이콘, 힌트, 팝업 종류, 저장된 배정에 함께 쓰인다. |
 | [PlayScreenControls](../Assets/Classic/UI/Screens/Play/Playback/PlayScreenControls.cs#L66-L94) · [AdvanceInputPoller](https://github.com/123456789qwaszx/ked-presentation-runtime/blob/ce37406b95bd6ae44cf173d019c476a60f98e4a5/Assets/Ked.Presentation/Playback/FeatureController/AdvanceInputPoller.cs) | 공통 폴러가 `InputBlocked`를 호출할 때 Yuzu가 Ctrl 유지 여부를 검사하고 실제 스킵을 시작·종료한다. 차단 여부를 묻는 함수에서 재생 상태도 바뀐다. |

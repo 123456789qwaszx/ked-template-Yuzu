@@ -1,5 +1,7 @@
 # Yuzu에서 본 UIPresentationFlow의 장단점과 개선 후보
 
+> 설정·HUD 개편 전의 조사 기록이다. 현재 구현은 [화면과 입력 책임](UI-OWNERSHIP.ko.md)에서 확인한다.
+
 [현재 화면 구조와 호출 경로](UI-ARCHITECTURE.ko.md) · [49장 대조표와 입력 설정](UI-REFERENCE.ko.md)
 
 **권장 방향은 고정된 화면 골격과 데이터에 따라 바뀌는 부품을 분리하고, 양쪽의 입력과 종료 규칙을 맞추는 것이다.** 기존 `UIManager`를 유지하면서 Yuzu의 좌표 기반 제작 방식과 버튼 반응을 살릴 수 있다. 공통 패키지는 여러 앱이 각각 해결하고 있는 문제부터 개선한다. 아래 제안은 구현 전 검토안이다.
@@ -18,9 +20,9 @@
 당시 저장소 기록에는 `StoryPanel`을 네 용도로 공유하기로 결정한 직접적인 이유가 없다. 다음은 설계상 얻는 이점이다.
 
 1. **기존 연결을 유지하기 쉽다.** 등록된 패널을 쓰면 새 화면마다 타입·프리팹·표시 명세·씬 배치·검사를 추가하는 작업을 줄일 수 있다. [ClassicSceneUI](../Assets/Classic/UI/Editor/ClassicSceneUI.cs)의 폴더·연결 규칙 중 일부는 이 템플릿이 정한 것이다.
-2. **시안을 빠르게 옮길 수 있다.** [YuzuUI](../Assets/Classic/UI/Runtime/Yuzu/YuzuUI.cs)의 `Key`, `Range`, `Stamp`, `Beam`은 1920×1080 좌표로 외형을 정한다. 반복되는 22개 버튼이나 6×4 명령 목록을 한 곳에서 조정할 수 있다.
+2. **시안을 빠르게 옮길 수 있다.** [YuzuUI](../Assets/Classic/UI/Common/Scripts/YuzuUI.cs)의 `Key`, `Range`, `Stamp`, `Beam`은 1920×1080 좌표로 외형을 정한다. 반복되는 22개 버튼이나 6×4 명령 목록을 한 곳에서 조정할 수 있다.
 3. **작품별 데이터 차이를 처리하기 쉽다.** [분기표](../Assets/Classic/UI/Runtime/Yuzu/YuzuFlowchart.cs)는 경로와 선택지 수가, [감상실](../Assets/Classic/UI/Runtime/Yuzu/YuzuGallery.cs)은 해금 목록과 음악·음성 수가 작품과 진행 상황에 따라 바뀐다. 이 값들은 실행 중에 결정된다.
-4. **VN 조작감을 바로 조정할 수 있다.** [YuzuButton](../Assets/Classic/UI/Runtime/Yuzu/YuzuButton.cs)은 판정 영역을 고정하고 글자·그림만 움직인다. [HUD](../Assets/Classic/UI/Runtime/Yuzu/YuzuHud.cs)는 마우스가 버튼에서 팝업으로 넘어가는 시간과 단축키 점멸을 직접 제어한다.
+4. **VN 조작감을 바로 조정할 수 있다.** [YuzuButton](../Assets/Classic/UI/Common/Scripts/YuzuButton.cs)은 판정 영역을 고정하고 글자·그림만 움직인다. [HUD](../Assets/Classic/UI/Runtime/Yuzu/YuzuHud.cs)는 마우스가 버튼에서 팝업으로 넘어가는 시간과 단축키 점멸을 직접 제어한다.
 
 좌표 기반 제작, 동적 목록과 버튼 반응은 전용 패널에서도 유지할 수 있다. 설정 한 칸을 바꿀 때는 해당 행과 그 설정을 표시하는 부품만 갱신하면 된다.
 
@@ -74,7 +76,7 @@
 
 - **반복 위젯**은 [UIBase](https://github.com/123456789qwaszx/UIPresentationFlow/blob/273aa925bf83642adc74ca2cd3a65bf7baa40d7e/Assets/UIPresentationFlow/Runtime/UI/UIBase.cs)의 최초 이름 검색과 참조 캐시를 고려해 부모가 목록 컨테이너만 참조하고, 각 행이 내부 부품을 소유하도록 한다. 키 배정 행과 갤러리 등에서 같은 생성·갱신·해제 코드가 반복되면 ID별 갱신 도우미로 추출한다. 풀링과 가상화는 측정 후 판단한다.
 - **조작 가능한 팝업**은 버튼에서 창으로 넘어갈 때의 유예, 드래그 유지, 원래 버튼이 사라질 때 닫기, 포커스 복귀를 퀵 로드와 음량 창에서 먼저 검증한다. 노출 시간과 모양은 Yuzu 설정으로 둔다.
-- **제작 검증**은 [UIScreenValidation](https://github.com/123456789qwaszx/UIPresentationFlow/blob/273aa925bf83642adc74ca2cd3a65bf7baa40d7e/Assets/UIPresentationFlow/Editor/Authoring/UIScreenValidation.cs)의 정적 검사에 실행 중 만들어진 하위 트리 검사도 연결하는 방향이다. [YuzuEditorTests](../Assets/Classic/Scripts/Editor/YuzuEditorTests.cs)의 `CanvasRenderer` 및 실제 포인터 검사처럼 생성 직후 오류도 잡아야 한다. 이 검사는 [Plate의 필수 컴포넌트 선언](../Assets/Classic/UI/Runtime/Yuzu/YuzuPlate.cs)을 보완한다.
+- **제작 검증**은 [UIScreenValidation](https://github.com/123456789qwaszx/UIPresentationFlow/blob/273aa925bf83642adc74ca2cd3a65bf7baa40d7e/Assets/UIPresentationFlow/Editor/Authoring/UIScreenValidation.cs)의 정적 검사에 실행 중 만들어진 하위 트리 검사도 연결하는 방향이다. [YuzuEditorTests](../Assets/Classic/Scripts/Editor/YuzuEditorTests.cs)의 `CanvasRenderer` 및 실제 포인터 검사처럼 생성 직후 오류도 잡아야 한다. 이 검사는 [Plate의 필수 컴포넌트 선언](../Assets/Classic/UI/Common/Scripts/YuzuPlate.cs)을 보완한다.
 
 ## 5. 첫 적용 범위
 

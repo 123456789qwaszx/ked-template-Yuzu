@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using TMPro;
+using Choice = Ked.Samples.UI.YuzuSettingsPage.Choice;
 using UnityEngine;
 using static Ked.Samples.UI.YuzuUI;
 
@@ -8,190 +8,301 @@ namespace Ked.Samples.UI
 {
     public sealed partial class KedUIFlow
     {
-        static readonly string[] Tabs = { "BASIC","DISPLAY","GENERAL 1","GENERAL 2","TEXT","SOUND","DIALOG","MOUSE","KEYBOARD","GAMEPAD" };
         static readonly int[] Defaults = { 6,9,12,13,10,13,12,2 };
         int Binding(int i) => ReadCommand("button"+i,Defaults[i]);
+        int settingsTab, voicePage;
+        YuzuSettingsPanel settingsPanel;
+        YuzuSettingsPage settingsPage;
         int binding=1;
-        void SoundRange(YuzuUI ui,int channel,float x,float y,float w)
+        YuzuButton inputFocus;
+
+        void YuzuSettings() => OpenYuzuSettings(0);
+
+        void OpenYuzuSettings(int initialTab)
         {
-            var row = channel switch {
-                0 => (T("전체 음량","Master"),SettingsValues.MasterVolume,AudioSettingsPage.Channel.Master),
-                1 => (T("배경 음악","Music"),Volume?.BgmVolume ?? .8f,AudioSettingsPage.Channel.Bgm),
-                2 => (T("음성","Voice"),Volume?.VoiceVolume ?? .8f,AudioSettingsPage.Channel.Voice),
-                _ => (T("효과음","Effects"),Volume?.SfxVolume ?? .8f,AudioSettingsPage.Channel.Sfx)
-            };
-            ui.Range(row.Item1,x,y,w,row.Item2,0,1,v => HandleVolumeChanged(row.Item3,v));
+            StopFastForward();
+            HidePopup();
+            if (IsPlayRoot) _controls.StopPlaybackModes();
+            PushPanel<YuzuSettingsPanel>(panel =>
+            {
+                Unbind(panel);
+                settingsPanel = panel;
+                AddBinding(panel, p=>p.Tab+=SelectSettingsPage, p=>p.Tab-=SelectSettingsPage);
+                AddBinding(panel, p=>p.Back+=ReturnFromSettings, p=>p.Back-=ReturnFromSettings);
+                AddBinding(panel, p=>p.ResetAll+=RequestResetAll, p=>p.ResetAll-=RequestResetAll);
+                AddBinding(panel, p=>p.ResetDevice+=RequestResetDevice, p=>p.ResetDevice-=RequestResetDevice);
+                AddCleanup(panel, () =>
+                {
+                    CancelKeyEdit();
+                    settingsPanel = null;
+                    settingsPage = null;
+                    PlayerPrefs.Save();
+                });
+                voicePage=0;
+                SelectSettingsPage(initialTab);
+            });
         }
 
-        void DrawSettings()
+        void ReturnFromSettings()
         {
-            for (int i=0;i<Tabs.Length;i++)
-            {
-                int t=i;
-                sheet.Key(Tabs[i],439+i*143,62,139,80,()=>{ tab=t; page=0; DrawSheet(); },
-                    t==tab,19,t==tab ? "tabOn" : "tab");
-            }
-            sheet.Label(T("Tab / Shift+Tab  탭 이동     Esc  돌아가기","Tab / Shift+Tab  Change tab     Esc  Back"),78,992,670,65,22,TextAlignmentOptions.Left,Ink);
-            sheet.Key(T("전체 초기화","Reset all"),812,996,287,60,()=>Ask(T("설정을 초기화할까요?","Restore defaults?"),
+            if (_ui.TopPanel != settingsPanel || _dialog != null) return;
+            _ui.ConsumeInput();
+            if (_ui.CancelCapturedInput()) return;
+            _lastInputFrame=Time.frameCount;
+            ClosePanel();
+        }
+
+        string SettingsHint => T("Tab / Shift+Tab  탭 이동     Esc  돌아가기","Tab / Shift+Tab  Change tab     Esc  Back");
+        string DeviceName => settingsTab switch
+        {
+            7 => T("마우스","Mouse"), 8 => T("키보드","Keyboard"), _ => T("패드","Gamepad")
+        };
+
+        void RequestResetAll()
+        {
+            CancelKeyEdit();
+            Ask(T("설정을 초기화할까요?","Restore defaults?"),
                 T("이 작품의 감상 설정과 입력 배정을 초기화합니다.","Reset reading preferences and input bindings."),
-                T("초기화","Reset"),ResetYuzu));
-            if (tab>=7)
+                T("초기화","Reset"),ResetYuzu);
+        }
+
+        void RequestResetDevice()
+        {
+            if (settingsTab < 7) return;
+            CancelKeyEdit();
+            int device=settingsTab;
+            Ask(DeviceName+T(" 설정을 초기화할까요?"," defaults?"),
+                T("다른 장치와 감상 설정은 유지합니다.","Other devices and reading preferences are kept."),
+                T("초기화","Reset"),()=> { ResetDevice(device); settingsPage.Refresh(); });
+        }
+
+        void SelectSettingsPage(int index)
+        {
+            if (_ui.TopPanel != settingsPanel || _dialog != null) return;
+            CancelKeyEdit();
+            settingsTab=index;
+            settingsPanel.Present(index,SettingsHint,
+                IsPlayRoot ? T("돌아가기","Return") : T("타이틀","Title screen"),
+                T("전체 초기화","Reset all"), index>=7 ? DeviceName+T(" 초기화"," defaults") : null);
+            void Show<TPage>() where TPage : YuzuSettingsPage
             {
-                string device=tab==7?T("마우스","Mouse"):tab==8?T("키보드","Keyboard"):T("패드","Gamepad");
-                sheet.Key(device+T(" 초기화"," defaults"),1115,996,354,60,()=>Ask(
-                    device+T(" 설정을 초기화할까요?"," defaults?"),
-                    T("다른 장치와 감상 설정은 유지합니다.","Other devices and reading preferences are kept."),
-                    T("초기화","Reset"),()=>{ ResetDevice(tab); DrawSheet(); }));
-            }
-            float Y(int row) => 192+row*147;
-            if (tab<7) sheet.Box(956,197,2,704,Hex("CDE6F2"),0);
-            if (tab is 0 or 5 or 6)
-                for(int i=1;i<5;i++)
+                _ui.SwitchPage<TPage>(settingsPanel, Presentation<TPage>(), page =>
                 {
-                    sheet.Box(121,Y(i)-24,759,2,Hex("D4E7EE"),0);
-                    sheet.Box(1013,Y(i)-24,753,2,Hex("D4E7EE"),0);
-                }
-            void Pair(int col,int row,string title,bool on,Action<bool> set,string yes=null,string no=null)
-            {
-                int x = 122+col*891;
-                sheet.Label(title,x,Y(row),780,38,26,TextAlignmentOptions.Left,Ink,true);
-                void Apply(bool v) { set(v); DrawSheet(); }
-                sheet.Key(yes ?? T("켜기","On"),x+16,Y(row)+46,306,52,()=>Apply(true),on);
-                sheet.Key(no ?? T("끄기","Off"),x+337,Y(row)+46,306,52,()=>Apply(false),!on);
+                    settingsPage = page;
+                    inputFocus = null;
+                    BindView(page, BindSettingsPage);
+                    page.Refresh();
+                    KedUIUtil.Focus(inputFocus ? inputFocus : settingsPanel.tabs[index]);
+                });
             }
-            void Pref(int col,int row,string title,string key,bool initial=true) =>
-                Pair(col,row,title,Flag(key,initial),v=>FlagSet(key,v));
-            var v = SettingsValues;
-            void Speed(int row) => sheet.Range(T("글자 출력 속도","Text speed"),122,Y(row),766,v.TypeSpeed,10,90,HandleTypeSpeedChanged,"0");
-            void Delay(int row) => sheet.Range(T("자동 진행 대기 (초)","Auto delay (s)"),122,Y(row),766,v.AutoDelay,.5f,5,HandleAutoDelayChanged,"0.0");
-            void Skip(int row) => Pair(0,row,T("건너뛰기","Skip"),OnlyRead,SetReadOnly,T("읽은 대사만","Only read"),T("모든 대사","Everything"));
-            void Display()
+
+            switch (index)
             {
-                Pair(0,0,T("화면 모드","Display mode"),Screen.fullScreen,
+                case 0: Show<YuzuBasicPage>(); break;
+                case 1: Show<YuzuDisplayPage>(); break;
+                case 2: Show<YuzuGeneralOnePage>(); break;
+                case 3: Show<YuzuGeneralTwoPage>(); break;
+                case 4: Show<YuzuTextPage>(); break;
+                case 5: Show<YuzuSoundPage>(); break;
+                case 6: Show<YuzuDialogsPage>(); break;
+                case 7: Show<YuzuMousePage>(); break;
+                case 8: Show<YuzuKeyboardPage>(); break;
+                case 9: Show<YuzuGamepadPage>(); break;
+            }
+        }
+
+        bool SettingsInput()
+        {
+            if (_ui.InputConsumed) return true;
+            if (editingKey != null) return ReadKeyEdit();
+            if (Input.GetKeyDown(KeyCode.Tab))
+            {
+                _ui.ConsumeInput();
+                int count=settingsPanel.tabs.Length;
+                SelectSettingsPage((settingsTab+(ShiftHeld?-1:1)+count)%count);
+                return true;
+            }
+            if (settingsTab==9)
+                for(int i=0;i<PadKeys.Length;i++)
+                    if(Input.GetKeyDown(PadKeys[i])) { binding=i+1; settingsPage.Refresh(); return true; }
+            return false;
+        }
+
+        void BindSettingsPage(YuzuSettingsPage view)
+        {
+            AddCleanup(view,view.Release);
+            void Pair(Choice row,string title,Func<bool> read,Action<bool> set,string yes=null,string no=null) =>
+                view.Options(row,title,new[]{yes ?? T("켜기","On"),no ?? T("끄기","Off")},()=>read()?0:1,i=>set(i==0));
+            void Pref(Choice row,string title,string key,bool initial=true) =>
+                Pair(row,title,()=>Flag(key,initial),v=>FlagSet(key,v));
+            void Speed(RangeRow row) => view.Range(row,T("글자 출력 속도","Text speed"),()=>SettingsValues.TypeSpeed,HandleTypeSpeedChanged,"0");
+            void Delay(RangeRow row) => view.Range(row,T("자동 진행 대기 (초)","Auto delay (s)"),()=>SettingsValues.AutoDelay,HandleAutoDelayChanged,"0.0");
+            void Skip(Choice row) => Pair(row,T("건너뛰기","Skip"),()=>OnlyRead,SetReadOnly,T("읽은 대사만","Only read"),T("모든 대사","Everything"));
+            void Mute(Choice row) => Pair(row,T("음소거","Mute"),()=>SettingsValues.Muted,HandleMuteChanged);
+            void Instant(Choice row) => Pair(row,T("글자 즉시 표시","Instant text"),()=>SettingsValues.InstantText,SetInstant);
+            void Display(Choice mode,Choice size)
+            {
+                Pair(mode,T("화면 모드","Display mode"),()=>Screen.fullScreen,
                     full=>TryDisplay(full ? Screen.currentResolution.width : 1280,full ? Screen.currentResolution.height : 720,full),
                     T("전체 화면","Fullscreen"),T("창 모드","Windowed"));
-                sheet.Label(T("창 크기","Window size"),122,Y(1),740,38,25,TextAlignmentOptions.Left);
-                foreach (int n in new[]{0,1,2})
-                {
-                    int width = 1280+n*320;
-                    sheet.Key($"{width} × {width*9/16}",122+n*258,Y(1)+46,248,52,
-                        ()=>TryDisplay(width,width*9/16,false),!Screen.fullScreen && Screen.width==width);
-                }
+                int[] widths={1280,1600,1920};
+                view.Options(size,T("창 크기","Window size"),widths.Select(w=>$"{w} × {w*9/16}").ToArray(),
+                    ()=>Screen.fullScreen ? -1 : Array.IndexOf(widths,Screen.width),
+                    i=>TryDisplay(widths[i],widths[i]*9/16,false));
             }
-            switch (tab)
+            void Sound(RangeRow[] volume,Choice mute)
             {
-                case 0:
-                    Display(); Speed(2); Delay(3); Skip(4);
-                    for(int i=0;i<4;i++) SoundRange(sheet,i,1013,Y(i),753);
-                    Pair(1,4,T("모든 소리 끄기","Mute"),v.Muted,HandleMuteChanged);
+                for(int i=0;i<volume.Length;i++)
+                {
+                    int index=i;
+                    var channel=SoundChannel(i);
+                    view.Range(volume[i],channel.name,()=>SoundChannel(index).value,v=>HandleVolumeChanged(channel.channel,v));
+                }
+                Mute(mute);
+            }
+
+            switch (view)
+            {
+                case YuzuBasicPage p:
+                    Display(p.mode,p.size);
+                    Speed(p.speed);
+                    Delay(p.delay);
+                    Skip(p.skip);
+                    Sound(p.volume,p.mute);
                     break;
-                case 1:
-                    Display();
-                    Pref(0,2,T("장 제목 표시","Chapter display"),"chapter");
-                    Pref(0,3,T("화자 표시","Speaker portrait"),"portrait");
-                    Pref(0,4,T("포인터로 빠른 설정 열기","Hover popups"),"hover");
-                    sheet.Label(T("화면 미리보기","Preview"),1013,Y(0),768,55);
-                    sheet.Picture(SettingsArt(true),1013,265,765,430);
-                    sheet.Label($"{Screen.width} × {Screen.height}",1013,720,765,68);
-                    break;
-                case 2:
-                    Skip(0);
-                    Pair(0,1,T("선택 후 자동 재개","Resume auto after choice"),v.ResumeAutoAfterChoice,SetResumeAuto);
-                    Pair(0,2,T("음성이 끝날 때까지 대기","Wait for voice"),v.WaitForVoice,SetWaitForVoice);
-                    Pref(1,0,T("분기표에서 미열람 제목 표시","Show unread titles"),"spoilers",false);
-                    Pref(1,1,T("마우스 휠로 기록 열기","Wheel opens backlog"),"wheel");
-                    Pref(1,2,T("포인터로 빠른 설정 열기","Hover popups"),"hover");
-                    break;
-                case 3:
-                    Delay(0);
-                    sheet.Label(T("고속 재생 배율","Fast forward rate"),122,Y(1),740,48,25,TextAlignmentOptions.Left);
-                    int count = _settings.SpeedChoices.Count;
-                    for (int i=0;i<count;i++)
+                case YuzuDisplayPage p:
+                    Display(p.mode,p.size);
+                    Pref(p.chapter,T("장 제목 표시","Chapter display"),"chapter");
+                    Pref(p.portrait,T("화자 표시","Speaker portrait"),"portrait");
+                    Pref(p.hover,T("포인터로 빠른 설정 열기","Hover popups"),"hover");
+                    p.heading.text=T("화면 미리보기","Preview");
+                    view.Watch(()=>
                     {
-                        var rate = _settings.SpeedChoices[i];
-                        sheet.Key($"{rate:0}×",122+i*765/count,Y(1)+52,758/count,52,()=>{
-                            if (_settings.SetSpeedUp(rate)) {ApplyPlaybackSettings(); SettingsValues.Store();}
-                            DrawSheet();
-                        },Mathf.Approximately(rate,v.SpeedUpMultiplier));
-                    }
-                    Pair(0,2,T("글자 즉시 표시","Instant text"),v.InstantText,SetInstant);
-                    Pair(1,0,T("음소거","Mute"),v.Muted,HandleMuteChanged);
-                    Pref(1,1,T("음악실 반복 재생","Loop music room"),"loop");
-                    Pref(1,2,T("화자 표시","Speaker portrait"),"portrait");
+                        p.preview.sprite=SettingsArt(true);
+                        p.preview.enabled=p.preview.sprite;
+                        p.resolution.text=$"{Screen.width} × {Screen.height}";
+                    });
                     break;
-                case 4:
-                    Speed(0); Delay(1); Skip(2);
-                    Pair(0,3,T("글자 외곽선","Outline"),v.Outline,SetOutline);
-                    Pair(0,4,T("글자 즉시 표시","Instant text"),v.InstantText,SetInstant);
-                    sheet.Stamp("inset",1013,192,764,204);
-                    var preview=sheet.Label(T("여기, 등대 방송실입니다.\n오늘은 두 사람이 함께합니다.","This is the lighthouse.\nTwo of us are here tonight."),1048,209,697,165,32*v.TextScale);
-                    sheet.Range(T("글자 크기","Text scale"),1013,Y(2),765,v.TextScale,.8f,1.3f,a=>{HandleTextScaleChanged(a);preview.fontSize=32*a;});
-                    sheet.Range(T("대화창 불투명도","Opacity"),1013,Y(3),765,v.BoxOpacity,0,1,HandleBoxOpacityChanged);
-                    sheet.Range(T("서술 배경","Narration shade"),1013,Y(4),765,v.NarrationShade,0,1,SetNarrationShade);
+                case YuzuGeneralOnePage p:
+                    Skip(p.skip);
+                    Pair(p.resume,T("선택 후 자동 재개","Resume auto after choice"),()=>SettingsValues.ResumeAutoAfterChoice,SetResumeAuto);
+                    Pair(p.voice,T("음성이 끝날 때까지 대기","Wait for voice"),()=>SettingsValues.WaitForVoice,SetWaitForVoice);
+                    Pref(p.spoilers,T("분기표에서 미열람 제목 표시","Show unread titles"),"spoilers",false);
+                    Pref(p.wheel,T("마우스 휠로 기록 열기","Wheel opens backlog"),"wheel");
+                    Pref(p.hover,T("포인터로 빠른 설정 열기","Hover popups"),"hover");
                     break;
-                case 5:
-                    for(int i=0;i<4;i++) SoundRange(sheet,i,122,Y(i),765);
-                    Pair(0,4,T("음소거","Mute"),v.Muted,HandleMuteChanged);
-                    var people=Voices();
-                    sheet.Label(T("화자별 음량","Character volumes"),1013,Y(0),730,48,30,TextAlignmentOptions.Left);
-                    if (people.Count==0) sheet.Label(T("음성이 있는 대사를 읽으면 여기에 표시됩니다.","Voiced characters appear here after reading."),1013,Y(1),758,120,23);
-                    int row=1;
-                    foreach(var person in people.Skip(page*4).Take(4))
-                    {
-                        sheet.Range(person.Name,1013,Y(row++),752,VoiceGain(person.Id),0,1,a=>{
-                            _settings.SetCharacterVoiceOn(person.Id,true); _settings.SetCharacterVolume(person.Id,a);
-                            _audio.Voice.RefreshVolume(); SettingsValues.Store();
+                case YuzuGeneralTwoPage p:
+                    Delay(p.delay);
+                    var rates=_settings.SpeedChoices.ToArray();
+                    view.Options(p.rate,T("고속 재생 배율","Fast forward rate"),rates.Select(r=>$"{r:0}×").ToArray(),
+                        ()=>Array.IndexOf(rates,SettingsValues.SpeedUpMultiplier),i=>
+                        {
+                            if (!_settings.SetSpeedUp(rates[i])) return;
+                            ApplyPlaybackSettings();
+                            SettingsValues.Store();
                         });
-                    }
-                    Pager(people.Count,4,1430,188);
+                    Instant(p.instant);
+                    Mute(p.mute);
+                    Pref(p.loop,T("음악실 반복 재생","Loop music room"),"loop");
+                    Pref(p.portrait,T("화자 표시","Speaker portrait"),"portrait");
                     break;
-                case 6:
-                    Pref(0,0,T("타이틀로 돌아가기","Return to title"),"confirmTitle");
-                    Pref(0,1,T("다음 장면으로 이동","Next scene"),"confirmScene");
-                    Pref(0,2,T("다음 선택까지 이동","Next choice"),"confirmChoice");
-                    Pref(1,0,T("이전 대사로 이동","Jump into history"),"confirmJump");
-                    Pref(1,1,T("후일담 닫기","Close after story"),"confirmAfter");
-                    Pref(1,2,T("게임 종료","Exit game"),"confirmExit");
+                case YuzuTextPage p:
+                    Speed(p.speed);
+                    Delay(p.delay);
+                    Skip(p.skip);
+                    Pair(p.outline,T("글자 외곽선","Outline"),()=>SettingsValues.Outline,SetOutline);
+                    Instant(p.instant);
+                    p.preview.text=T("여기, 등대 방송실입니다.\n오늘은 두 사람이 함께합니다.","This is the lighthouse.\nTwo of us are here tonight.");
+                    view.Watch(()=>p.preview.fontSize=32*SettingsValues.TextScale);
+                    view.Range(p.scale,T("글자 크기","Text scale"),()=>SettingsValues.TextScale,a=>{HandleTextScaleChanged(a);p.preview.fontSize=32*a;});
+                    view.Range(p.opacity,T("대화창 불투명도","Opacity"),()=>SettingsValues.BoxOpacity,HandleBoxOpacityChanged);
+                    view.Range(p.shade,T("서술 배경","Narration shade"),()=>SettingsValues.NarrationShade,SetNarrationShade);
                     break;
-                case 7:
-                    MousePage();
+                case YuzuSoundPage p:
+                    Sound(p.volume,p.mute);
+                    CharacterVolumes(p);
                     break;
-                case 9:
-                    sheet.Box(956,197,2,704,Mist,0);
-                    Pref(0,0,T("패드 단축키","Gamepad shortcuts"),"pad");
-                    var actions = Commands;
-                    for(int i=0;i<PadKeys.Length;i++)
-                    {
-                        int index=i+1;
-                        var key=sheet.Key(PadLabels[i]+"    /    "+actions[Binding(index)],132,352+i*143,700,98,
-                            ()=>{binding=index; DrawSheet();},binding==index,26);
-                        if (binding==index) inputFocus=key;
-                    }
-                    sheet.Label(T("패드 버튼을 직접 누르거나 위에서 선택하세요.","Press a gamepad button or select one above."),
-                        122,789,764,65,22,TextAlignmentOptions.Left,Muted);
-                    InputHeading(PadLabels[binding-1]+"    /    "+T("기능 선택","Assign a command"),994);
-                    sheet.Stamp("inset",975,246,852,672);
-                    for (int i=0;i<Palette.Length;i++)
-                    {
-                        int command=Palette[i];
-                        CommandTile(command,actions[command],1000+i%6*134,273+i/6*156,128,144,()=>{
-                            PlayerPrefs.SetInt(YuzuKey+"button"+binding,command); DrawSheet();
-                        },Binding(binding)==command);
-                    }
+                case YuzuDialogsPage p:
+                    Pref(p.title,T("타이틀로 돌아가기","Return to title"),"confirmTitle");
+                    Pref(p.scene,T("다음 장면으로 이동","Next scene"),"confirmScene");
+                    Pref(p.choice,T("다음 선택까지 이동","Next choice"),"confirmChoice");
+                    Pref(p.jump,T("이전 대사로 이동","Jump into history"),"confirmJump");
+                    Pref(p.after,T("후일담 닫기","Close after story"),"confirmAfter");
+                    Pref(p.exit,T("게임 종료","Exit game"),"confirmExit");
                     break;
-                case 8:
-                    KeyboardPage();
+                case YuzuMousePage p:
+                    MousePage(p);
+                    break;
+                case YuzuKeyboardPage p:
+                    BindKeyboard(p);
+                    break;
+                case YuzuGamepadPage p:
+                    Pref(p.enabledPad,T("패드 단축키","Gamepad shortcuts"),"pad");
+                    GamepadPage(p);
                     break;
             }
         }
+
+        void CharacterVolumes(YuzuSoundPage view)
+        {
+            view.heading.text=T("화자별 음량","Character volumes");
+            view.empty.text=T("음성이 있는 대사를 읽으면 여기에 표시됩니다.","Voiced characters appear here after reading.");
+            view.Click(view.previous,()=>{voicePage--;view.Refresh();});
+            view.Click(view.next,()=>{voicePage++;view.Refresh();});
+            var people=Voices();
+            int count=view.voices.Length;
+            int pages=Mathf.Max(1,(people.Count+count-1)/count);
+            view.Watch(() =>
+            {
+                voicePage=Mathf.Clamp(voicePage,0,pages-1);
+                view.previous.gameObject.SetActive(pages>1);
+                view.next.gameObject.SetActive(pages>1);
+                view.previous.interactable=voicePage>0;
+                view.next.interactable=voicePage+1<pages;
+                view.pageNumber.text=pages>1 ? $"{voicePage+1} / {pages}" : "";
+                view.empty.gameObject.SetActive(people.Count==0);
+            });
+            for(int i=0;i<count;i++)
+            {
+                int slot=i;
+                var row=view.voices[i];
+                string speaker=null;
+                view.Watch(()=>
+                {
+                    int index=voicePage*count+slot;
+                    row.slider.transform.parent.gameObject.SetActive(index<people.Count);
+                    if (index>=people.Count) return;
+                    speaker=people[index].Id;
+                    row.title.text=people[index].Name;
+                    row.Present(VoiceGain(speaker));
+                });
+                view.Change(row,value=>
+                {
+                    _settings.SetCharacterVoiceOn(speaker,true);
+                    _settings.SetCharacterVolume(speaker,value);
+                    row.output.text=value.ToString("P0");
+                    _audio.Voice.RefreshVolume();
+                    SettingsValues.Store();
+                });
+            }
+        }
+
+        (string name,float value,AudioSettingsPage.Channel channel) SoundChannel(int channel) => channel switch
+        {
+            0 => (T("전체 음량","Master"),SettingsValues.MasterVolume,AudioSettingsPage.Channel.Master),
+            1 => (T("배경 음악","Music"),Volume?.BgmVolume ?? .8f,AudioSettingsPage.Channel.Bgm),
+            2 => (T("음성","Voice"),Volume?.VoiceVolume ?? .8f,AudioSettingsPage.Channel.Voice),
+            _ => (T("효과음","Effects"),Volume?.SfxVolume ?? .8f,AudioSettingsPage.Channel.Sfx)
+        };
 
         void ResetDevice(int device)
         {
             if (device==8)
             {
-                foreach (var key in Keys) PlayerPrefs.DeleteKey(YuzuKey+"key."+key);
-                editShortcut=-1;
+                CancelKeyEdit();
+                keymap.ClearOverrides();
                 LoadShortcuts();
+                if (settingsPage is YuzuKeyboardPage keyboard) RefreshKeyboard(keyboard);
                 return;
             }
             for(int i=0;i<Defaults.Length;i++)
@@ -215,7 +326,7 @@ namespace Ked.Samples.UI
             Volume?.SetBgmVolume(.8f); Volume?.SetVoiceVolume(.8f); Volume?.SetSfxVolume(.8f);
             ApplySettings();
             SettingsValues.Store();
-            DrawSheet();
+            settingsPage.Refresh();
         }
     }
 }

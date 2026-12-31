@@ -49,59 +49,74 @@ namespace Ked.Samples.UI
             yield return Shot("title", () => HomeVisible);
             bool summer = _story.StartChapterId == "summer_frequency_01";
             Require(summer && ClassicLibrary.BackgroundArt("cover") != null, "sample");
-            home.Root.GetComponentsInChildren<UnityEngine.UI.Button>().Single(b=>b.name=="환경 설정" || b.name=="SETTINGS").onClick.Invoke();
-            yield return Shot("settings", () => _ui.TopPanel is StoryPanel);
-            foreach (var slider in sheet.Root.GetComponentsInChildren<UnityEngine.UI.Slider>())
+            var settingsKey=home.Root.GetComponentsInChildren<UnityEngine.UI.Button>().Single(b=>b.name=="환경 설정" || b.name=="SETTINGS");
+            long bytesBefore=UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+            var elapsed=System.Diagnostics.Stopwatch.StartNew();
+            settingsKey.onClick.Invoke();
+            double openMs=elapsed.Elapsed.TotalMilliseconds;
+            long openBytes=UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong()-bytesBefore;
+            YuzuCommand Assigned(KeyCode key) => keymap.Resolve(new YuzuBindings.Chord(key));
+            yield return Shot("settings", () => _ui.TopPanel is YuzuSettingsPanel);
+            foreach (var slider in settingsPage.Content.GetComponentsInChildren<UnityEngine.UI.Slider>())
             {
                 var track = (RectTransform)slider.fillRect.parent;
                 Require(Mathf.Abs(slider.fillRect.rect.width - track.rect.width*slider.normalizedValue)<.5f, "slider fill width");
             }
-            for (tab=1;tab<10;tab++)
+            for (int tab=1;tab<10;tab++)
             {
-                DrawSheet();
-                yield return Shot("settings-"+tab, () => _ui.TopPanel is StoryPanel);
+                settingsPanel.tabs[tab].onClick.Invoke();
+                yield return Shot("settings-"+tab, () => _ui.TopPanel is YuzuSettingsPanel);
                 if(tab==7)
                 {
-                    var cmd=sheet.Root.Find("Command 16").gameObject;
-                    var dest=sheet.Root.Find("Mouse Slot 6").gameObject;
+                    var cmd=settingsPage.Content.Find("Command 16").gameObject;
+                    var dest=settingsPage.Content.Find("Mouse Slot 6").gameObject;
                     var drag=new PointerEventData(EventSystem.current){pointerDrag=cmd};
                     int original=Binding(6);
                     ExecuteEvents.Execute(cmd,drag,ExecuteEvents.beginDragHandler);
                     ExecuteEvents.Execute(dest,drag,ExecuteEvents.dropHandler);
                     ExecuteEvents.Execute(cmd,drag,ExecuteEvents.endDragHandler);
                     Require(Binding(6)==16,"drag to assign flowchart");
-                    sheet.Root.GetComponentsInChildren<YuzuButton>().Single(k=>k.name=="Command "+original).onClick.Invoke();
+                    settingsPage.Content.GetComponentsInChildren<YuzuButton>().Single(k=>k.name=="Command "+original).onClick.Invoke();
                     Require(Binding(6)==original,"restore mouse shortcut");
                     Require(GestureSlot(Vector2.left*100,1080)==4 && GestureSlot(Vector2.up*100,1080)==6 &&
                         GestureSlot(Vector2.down*100,1080)==7 && GestureSlot(Vector2.right*100,1080)==5 &&
                         GestureSlot(Vector2.one,1080)==-1,"mouse directions");
-                    Require(KeyDefaults[Array.IndexOf(Keys,KeyCode.S)]==4 && KeyDefaults[Array.IndexOf(Keys,KeyCode.W)]==16,
+                    Require(Assigned(KeyCode.S)==YuzuCommand.QuickSave && Assigned(KeyCode.W)==YuzuCommand.Flowchart,
                         "save and flow shortcuts");
                 }
                 if(tab==8)
                 {
-                    YuzuButton Button(string name) => sheet.Root.GetComponentsInChildren<YuzuButton>().Single(b=>b.name==name);
-                    int key=Array.IndexOf(Keys,KeyCode.F7);
-                    Button("Key F7").onClick.Invoke();
-                    yield return Shot("keyboard-assign",()=>editShortcut==key);
-                    Require(sheet.Root.GetComponentsInChildren<YuzuButton>().Count(b=>b.name.StartsWith("Command "))==24,
-                        "all keyboard commands");
-                    Button("Command 23").onClick.Invoke();
+                    var keyboard=(YuzuKeyboardPage)settingsPage;
+                    var key=keyboard.KeyButton(YuzuCommand.Skip,0);
+                    var other=keyboard.KeyButton(YuzuCommand.Load,0);
+                    int instances=keyboard.GetComponentsInChildren<YuzuButton>(true).Length;
+                    key.onClick.Invoke();
+                    yield return Shot("keyboard-assign",()=>editingKey!=null && _ui.HasInputCapture);
+                    Require(!AssignKey(new YuzuBindings.Chord(KeyCode.F2)) && editingKey!=null,
+                        "existing assignment protected");
+                    bytesBefore=UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
+                    elapsed.Restart();
+                    bool cleared=AssignKey(default);
+                    double editMs=elapsed.Elapsed.TotalMilliseconds;
+                    long editBytes=UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong()-bytesBefore;
+                    Require(cleared,"clear F7");
+                    Debug.Log($"YUZU_PROFILE openMs={openMs:0.###} editMs={editMs:0.###} heapDeltaOpen={openBytes} heapDeltaEdit={editBytes} keyboardButtons={instances}");
                     LoadShortcuts();
-                    Require(shortcuts[key]==DisabledCommand && !ShortcutHint(13).Contains("F7") &&
-                        KedUIUtil.CurrentFocus()==Button("Key F7").gameObject,"disable, reload and restore focus");
-                    Button("Key F7").onClick.Invoke();
-                    Require(BackInYuzu() && shortcuts[key]==DisabledCommand && editShortcut<0,"cancel reassignment");
-                    Button("Key F7").onClick.Invoke();
-                    Button("Command 20").onClick.Invoke();
-                    Require(ShortcutHint(20).Contains("F7"),"live binding hint");
+                    Require(Assigned(KeyCode.F7)==YuzuCommand.Disabled && !ShortcutHint(YuzuCommand.Skip).Contains("F7") &&
+                        KedUIUtil.CurrentFocus()==key.gameObject,"disable, reload and restore focus");
+                    key.onClick.Invoke();
+                    Require(BackInYuzu() && Assigned(KeyCode.F7)==YuzuCommand.Disabled && editingKey==null,"cancel reassignment");
+                    keyboard.KeyButton(YuzuCommand.HideWindow,0).onClick.Invoke();
+                    Require(AssignKey(new YuzuBindings.Chord(KeyCode.F7)) && ShortcutHint(YuzuCommand.HideWindow).Contains("F7"),"live binding hint");
+                    Require(other==keyboard.KeyButton(YuzuCommand.Load,0) &&
+                        instances==keyboard.GetComponentsInChildren<YuzuButton>(true).Length,"stable keyboard controls");
                 }
                 if(tab==9)
                 {
-                    sheet.Root.GetComponentsInChildren<YuzuButton>().Single(b=>b.name=="Command 23").onClick.Invoke();
+                    settingsPage.Content.GetComponentsInChildren<YuzuButton>().Single(b=>b.name=="Command 23").onClick.Invoke();
                     Require(Binding(1)==DisabledCommand,"disable gamepad button");
                     ResetDevice(9);
-                    Require(Binding(1)==Defaults[1] && shortcuts[Array.IndexOf(Keys,KeyCode.F7)]==20,"pad reset is isolated");
+                    Require(Binding(1)==Defaults[1] && Assigned(KeyCode.F7)==YuzuCommand.HideWindow,"pad reset is isolated");
                 }
             }
             ClosePanel();
@@ -136,7 +151,7 @@ namespace Ked.Samples.UI
                         yield return new WaitForSecondsRealtime(.16f);
                     }
                     yield return Shot("dialogue", () => InLine() && _projectDialogue.IsShowing);
-                    RunHud(9);
+                    RunHud(YuzuCommand.Backlog);
                     yield return Shot("backlog-live",()=>_ui.TopPanel is BacklogPanel);
                     var logPanel=(BacklogPanel)_ui.TopPanel;
                     var rows=logPanel.GetComponentsInChildren<BacklogRow>();
@@ -168,40 +183,83 @@ namespace Ked.Samples.UI
                     Require(_runtime.LineFlow.DisplayedLine.Line.Id==dialogue && Features.Backlogs.Count==5,"preview preserves progress");
                     ToggleSceneOnly();
                     Require(_playScreen.IsHudHidden,"hidden HUD");
-                    RunHud(6);
+                    RunHud(YuzuCommand.Settings);
                     Require(!_ui.HasPanel,"settings blocked while hidden");
-                    RunHud(shortcuts[Array.IndexOf(Keys,KeyCode.F7)]);
+                    RunHud(Assigned(KeyCode.F7));
                     Require(!_playScreen.IsHudHidden,"restore HUD via reassigned key");
                     ResetDevice(8);
-                    Require(ShortcutHint(13).Contains("F7"),"restore keyboard defaults");
+                    Require(ShortcutHint(YuzuCommand.Skip).Contains("F7"),"restore keyboard defaults");
                     yield return Wait(InLine,"HUD ready");
-                    var skipKey=dockKeys[13];
+                    var skipKey=hud.ButtonFor(YuzuCommand.Skip);
                     ExecuteEvents.Execute(skipKey.gameObject,pointer,ExecuteEvents.pointerEnterHandler);
-                    yield return Shot("shortcut-hover",()=>hint.text.Contains("Ctrl") && hint.text.Contains("F7"));
+                    yield return Shot("shortcut-hover",()=>hud.hint.text.Contains("Ctrl") && hud.hint.text.Contains("F7"));
                     ExecuteEvents.Execute(skipKey.gameObject,pointer,ExecuteEvents.pointerExitHandler);
                     skipKey.Pulse();
                     Require(skipKey.image.sprite==YuzuUI.Asset("navy"),"instant shortcut press");
                     yield return new WaitForSecondsRealtime(.35f);
                     Require(skipKey.image.canvasRenderer.GetAlpha()<.01f,"shortcut release fade");
-                    var system=dockKeys[6].gameObject;
+                    var system=hud.ButtonFor(YuzuCommand.Settings).gameObject;
                     ExecuteEvents.Execute(system,pointer,ExecuteEvents.pointerEnterHandler);
-                    Require(popupId<0 && pendingPopup==6,"hover does not open immediately");
+                    Require(quickPopup.Current==null && quickPopup.Pending==YuzuCommand.Settings,"hover does not open immediately");
                     ExecuteEvents.Execute(system,pointer,ExecuteEvents.pointerExitHandler);
-                    Require(pendingPopup<0,"passing over a popup button cancels the request");
-                    RunHud(17);
-                    yield return Shot("volume",()=>popupId==17);
-                    RunHud(17);
-                    Require(popupId<0,"volume shortcut closes its own panel");
-                    ShowPopup(6);
-                    yield return Shot("popup", InLine);
-                    HidePopup();
+                    Require(quickPopup.Pending==null,"passing over a popup button cancels the request");
+                    RunHud(YuzuCommand.Volume);
+                    yield return Shot("volume",()=>quickPopup.Current==YuzuCommand.Volume);
+                    RunHud(YuzuCommand.Volume);
+                    Require(quickPopup.Current==null,"volume shortcut closes its own panel");
+                    var quickView=hud.popup;
+                    var fixedSlider=quickView.speed.slider;
+                    ShowPopup(YuzuCommand.QuickLoad);
+                    Require(quickView.load.frame.gameObject.activeInHierarchy && quickView.slots.Length==12,"quick load layout");
+                    quickView.load.close.onClick.Invoke();
+                    Require(!_ui.HasInputCapture && !quickView.gameObject.activeSelf,"close popup and release input");
+                    bool readBefore=OnlyRead;
+                    for(int attempt=0;attempt<3;attempt++)
+                    {
+                        ShowPopup(YuzuCommand.Settings);
+                        Require(quickView.speed.slider==fixedSlider && _ui.HasInputCapture,"persistent popup controls");
+                        quickView.skip.onClick.Invoke();
+                        Require(OnlyRead!=readBefore,"one click, one toggle");
+                        quickView.skip.onClick.Invoke();
+                        Require(OnlyRead==readBefore,"restore read policy");
+                        if (attempt<2) HidePopup();
+                    }
+                    yield return Shot("popup", () => InLine() && quickPopup.Current==YuzuCommand.Settings);
+                    KedUIUtil.Focus(quickView.skip);
+                    Require(BackInYuzu() && KedUIUtil.CurrentFocus()==system && !_ui.HasInputCapture,"dismiss popup and restore focus");
+                    KedUIUtil.ClearFocus();
+                    yield return null;
+                    hud.ButtonFor(YuzuCommand.Settings).onClick.Invoke();
+                    yield return Wait(() => _ui.TopPanel is YuzuSettingsPanel,"open settings from HUD");
+                    settingsPanel.tabs[8].onClick.Invoke();
+                    var keyPage=(YuzuKeyboardPage)settingsPage;
+                    var held=keyPage.KeyButton(YuzuCommand.Skip,0);
+                    for(int repeat=0;repeat<3;repeat++)
+                    {
+                        settingsPanel.tabs[0].onClick.Invoke();
+                        settingsPanel.tabs[8].onClick.Invoke();
+                        Require(held==keyPage.KeyButton(YuzuCommand.Skip,0),"keyboard object identity");
+                        held.onClick.Invoke();
+                        Require(AssignKey(new YuzuBindings.Chord(KeyCode.F1)),"set F1");
+                        held.onClick.Invoke();
+                        Require(AssignKey(new YuzuBindings.Chord(KeyCode.F7)),"restore F7");
+                    }
+                    held.onClick.Invoke();
+                    settingsPanel.back.onClick.Invoke();
+                    Require(_ui.TopPanel==settingsPanel && !_ui.HasInputCapture,"first Back cancels edit");
+                    yield return null;
+                    settingsPanel.back.onClick.Invoke();
+                    yield return Wait(InLine,"return from HUD settings");
+                    Require(_runtime.LineFlow.DisplayedLine.Line.Id==dialogue && !_ui.HasInputCapture &&
+                        Assigned(KeyCode.F7)==YuzuCommand.Skip,"HUD settings preserve playback and bindings");
+                    Debug.Log("YUZU_HUD_SETTINGS_OK");
                     HandleTitleClicked();
                     yield return Shot("confirm",()=>_dialog!=null);
                     CloseDialog();
                     string line = _runtime.LineFlow.DisplayedLine.Line.Id;
                     // 검수용 저장을 먼저 만들고 같은 대사에서 수정·거절·복구 후 실제 슬롯을 다시 읽는다.
                     yield return Wait(() => _saves.CanSave && InLine(), "ready to save");
-                    RunHud(shortcuts[Array.IndexOf(Keys,KeyCode.S)]);
+                    RunHud(Assigned(KeyCode.S));
                     Require(_dialog is SaveManagerDialog,"S invokes quick save");
                     CloseDialog();
                     yield return Wait(InLine,"dismiss quick save");
@@ -213,8 +271,8 @@ namespace Ked.Samples.UI
                     Require(_runtime.LineFlow.DisplayedLine.Line.Id == line, "unchanged line");
                     Require(before.SequenceEqual(SlotDigests(folder)) && _saves.TryReadSlots(out slots) &&
                         slots.Count == 1 && slots[0].Id == slotId, "unchanged slot");
-                    ShowPopup(5);
-                    yield return Shot("slots",()=>popupId==5);
+                    ShowPopup(YuzuCommand.QuickLoad);
+                    yield return Shot("slots",()=>quickPopup.Current==YuzuCommand.QuickLoad);
                     HidePopup();
                     OpenSave();
                     yield return Shot("save", () => _ui.TopPanel is RecordPanel);
@@ -269,12 +327,12 @@ namespace Ked.Samples.UI
                             if (choices.Length == 2)
                             {
                                 Require(ctrl && !Skipping,"Ctrl pauses at choice");
-                                RunHud(13);
+                                RunHud(YuzuCommand.Skip);
                                 Require(!Skipping && _playScreen.Options.IsShowing,"skip command ignored at choice");
                                 if (route == 0)
                                 {
                                     yield return Shot("choice", () => _playScreen.Options.IsShowing);
-                                    RunHud(shortcuts[Array.IndexOf(Keys,KeyCode.W)]);
+                                    RunHud(Assigned(KeyCode.W));
                                     yield return Shot("flow-at-choice",()=>_ui.TopPanel is StoryPanel);
                                     Require(_playScreen.Options.IsShowing && sheet.Root.GetComponentsInChildren<YuzuButton>()
                                         .Count(k=>_story.Chapters[0].StartNode.NextOptions.Any(e=>e.ChoiceLabel==k.name))==2,"choices in flow");
@@ -359,7 +417,7 @@ namespace Ked.Samples.UI
             yield return Wait(InLine,"toggle run");
             bool restoreReadOnly=OnlyRead;
             SettingsValues.ReadOnlySkip=false;
-            RunHud(13);
+            RunHud(YuzuCommand.Skip);
             Require(Skipping,"toggle starts skipping");
             yield return Wait(()=>_playScreen.Options.IsShowing,"toggle reaches choice");
             Require(!Skipping,"toggle stops at choice");

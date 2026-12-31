@@ -4,6 +4,8 @@ namespace Ked.Samples.UI
 {
     public sealed partial class KedUIFlow
     {
+        private Vector2Int _observedSize;
+        private bool _observedFullscreen;
         private double _displayDeadline;
         private FullScreenMode _oldMode;
         private int _oldWidth, _oldHeight;
@@ -54,6 +56,14 @@ namespace Ked.Samples.UI
             {
                 if (_dialog == _displayConfirmation) CloseDialog();
                 CancelDisplayChange();
+            }
+
+            if (settingsPage is YuzuDisplayPage or YuzuBasicPage &&
+                _dialog == null && (_observedSize != new Vector2Int(Screen.width,Screen.height) || _observedFullscreen!=Screen.fullScreen))
+            {
+                _observedSize = new Vector2Int(Screen.width,Screen.height);
+                _observedFullscreen = Screen.fullScreen;
+                settingsPage.Refresh();
             }
 
             if (_displayPage != null && _displayPage.isActiveAndEnabled && _displayPage.ScreenChanged)
