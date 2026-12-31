@@ -76,7 +76,8 @@ public sealed partial class UIManager
 
         bool usable = selection != null
                       && selection.activeInHierarchy
-                      && (!selection.TryGetComponent(out Selectable selectable) || selectable.IsInteractable());
+                      && (!selection.TryGetComponent(out Selectable selectable) ||
+                          selectable.isActiveAndEnabled && selectable.IsInteractable());
 
         if (usable)
         {

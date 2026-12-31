@@ -50,8 +50,9 @@ namespace Ked.Samples.UI
                 var command = control.command;
                 var key = control.button;
                 buttons.Add(command, key);
+                var interaction = ButtonInteraction.Of(key);
+                interaction.HoverChanged += over => Hovered?.Invoke(command, over);
                 key.onClick.AddListener(() => Pressed?.Invoke(command));
-                key.gameObject.AddComponent<YuzuHover>().Changed = over => Hovered?.Invoke(command, over);
             }
             ShowControls(false);
         }

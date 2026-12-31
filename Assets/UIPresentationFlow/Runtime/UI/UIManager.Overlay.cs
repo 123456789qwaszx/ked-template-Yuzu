@@ -29,8 +29,9 @@ public sealed partial class UIManager
 
         T overlay = Require<T>();
 
-        if (!_shownOverlays.Contains(overlay))
-            _shownOverlays.Add(overlay);
+        // Mount가 이미 보이는 뷰도 맨 위로 올린다. 입력 캡처와 닫는 순서도 맞춘다.
+        _shownOverlays.Remove(overlay);
+        _shownOverlays.Add(overlay);
 
         _overlayPresentations[overlay] = presentation;
 

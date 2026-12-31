@@ -2290,6 +2290,19 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0f47b4152606cec4a8989ebe094efd48, type: 2}
   - {fileID: 11400000, guid: 0cc374ce13d12d84689f41437e062c4f, type: 2}
   - {fileID: 11400000, guid: 9cf48e664f64daf45ba0df03b5d6b4c2, type: 2}
+  uiSounds:
+    output: {fileID: -4553586221933084693, guid: 75bd2ab034bbdae46b44812573c5887b, type: 2}
+    repeatInterval: 0.05
+    hover: {fileID: 8300000, guid: 26e6d40f3dd04373ac133da3b754457a, type: 3}
+    navigate: {fileID: 8300000, guid: 26e6d40f3dd04373ac133da3b754457a, type: 3}
+    press: {fileID: 0}
+    confirm: {fileID: 8300000, guid: 19cd3dbebe9c4384853fbd25f4b5c910, type: 3}
+    cancel: {fileID: 8300000, guid: 0a62cabf85ef4ab6a81bca550158c111, type: 3}
+    toggle: {fileID: 8300000, guid: 19cd3dbebe9c4384853fbd25f4b5c910, type: 3}
+    valueChanged: {fileID: 0}
+    denied: {fileID: 0}
+    open: {fileID: 0}
+    close: {fileID: 0}
   optionItemTemplate: {fileID: 5345404951755296598}
   surfaceLayoutDb: {fileID: 11400000, guid: 7cc46f9021f47f64ab8e62c771ca57bb, type: 2}
 --- !u!114 &7162059254825163401

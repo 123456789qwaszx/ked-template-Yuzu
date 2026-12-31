@@ -1,19 +1,11 @@
 using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Ked.Samples.UI
 {
-    public sealed class YuzuHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
-    {
-        public Action<bool> Changed;
-        public void OnPointerEnter(PointerEventData e) => Changed?.Invoke(true);
-        public void OnPointerExit(PointerEventData e) => Changed?.Invoke(false);
-    }
-
     // Reference space in physical 16:9 design pixels, separate from UIPF's text scale.
     public sealed class YuzuUI
     {

@@ -24,6 +24,10 @@ namespace Ked.Samples.UI
         public RangeRow[] volume;
         public RangeRow speed, delay, opacity;
         readonly YuzuControlBindings bindings = new();
+        readonly PopupPlacement placement = new();
+        RectTransform activeFrame, anchorButton;
+        Quaternion pointerRotation;
+        bool above = true;
 
         public RectTransform Show(YuzuCommand command, Action close, YuzuButton trigger)
         {
@@ -40,25 +44,38 @@ namespace Ked.Samples.UI
             sound.frame.gameObject.SetActive(body == sound);
             settings.frame.gameObject.SetActive(body == settings);
             secondary.frame.gameObject.SetActive(body == secondary);
+            ButtonInteraction.Of(body.close).ConfirmSound = UISound.Cancel;
             bindings.Click(body.close, () => close());
-            var button=(RectTransform)trigger.transform;
-            float center=button.anchoredPosition.x+button.sizeDelta.x*button.localScale.x*.5f;
-            float width=body.frame.sizeDelta.x;
-            float left=Mathf.Clamp(center-width*.5f,12,1920-width-12);
-            body.frame.anchoredPosition=new Vector2(left,body.frame.sizeDelta.y+button.anchoredPosition.y+35);
-            pointer.anchoredPosition=new Vector2(center,button.anchoredPosition.y+29);
+            activeFrame = body.frame;
+            anchorButton = (RectTransform)trigger.transform;
             gameObject.SetActive(true);
+            PlacePopup();
             StopAllCoroutines();
             if (YuzuButton.MotionEnabled) StartCoroutine(Reveal());
             else group.alpha=1;
             return body.frame;
         }
 
+        void LateUpdate()
+        {
+            if (activeFrame && anchorButton) PlacePopup();
+        }
+
+        void PlacePopup()
+        {
+            bool placeAbove = placement.Place(activeFrame, anchorButton, gap: 35, margin: 12,
+                pointer: pointer, pointerOffset: 6);
+            if (!pointer || above == placeAbove) return;
+            if (above) pointerRotation = pointer.localRotation;
+            above = placeAbove;
+            pointer.localRotation = above ? pointerRotation : pointerRotation * Quaternion.Euler(0, 0, 180);
+        }
+
         IEnumerator Reveal()
         {
-            for(float t=0;t<1;t+=Time.unscaledDeltaTime/.09f)
+            for(float t=0; YuzuButton.MotionEnabled && t<1; t+=Time.unscaledDeltaTime/.09f)
             {
-                group.alpha=1-(1-t)*(1-t);
+                group.alpha=UIMotion.EaseOut(t);
                 yield return null;
             }
             group.alpha=1;
@@ -67,6 +84,7 @@ namespace Ked.Samples.UI
         public void Hide()
         {
             bindings.Release();
+            activeFrame = anchorButton = null;
             gameObject.SetActive(false);
         }
 

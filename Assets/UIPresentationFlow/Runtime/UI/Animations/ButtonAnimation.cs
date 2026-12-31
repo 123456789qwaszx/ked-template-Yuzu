@@ -2,17 +2,59 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 버튼 하나의 크기 연출: 손을 올리면(PC) 살짝 커지고, 누르면 줄었다가, 떼면 튀어오르며 돌아온다. 모바일은 누름·뗌만 온다.
-// 크기는 이 컴포넌트가, 색·그림은 같은 버튼의 Button 전환(Color Tint·Sprite Swap)이 상태에 맞춰 바꾼다. 소리는 ButtonFeedback이 낸다.
-// 입력을 스스로 받지 않는다 — ButtonFeedback(또는 화면)이 받은 사건에서 Hover·Leave·Press·Release를 부른다.
-//
-// 움직이는 동안만 코루틴이 돈다. Update가 없어서 가만히 있는 버튼에는 매 프레임 비용이 없다.
-// 꺼지면(화면이 닫히면) ResetAll로 크기·색을 되돌리고 상태를 비운다 — 다시 켜질 때 이전 상태가 남지 않는다.
-// localScale을 쓰므로 다른 코드가 크기를 움직이는 버튼(카드를 넘기는 목록의 카드 등)에는 붙이지 않는다.
-// 레이아웃 그룹과 Presentation은 크기를 건드리지 않는다.
+// 기본은 스프링. 트랙을 지정하면 버튼 루트를 고정하고 자식만 프리셋으로 연출한다.
 [DisallowMultipleComponent]
 public sealed class ButtonAnimation : MonoBehaviour
 {
+    public static bool MotionEnabled { get; set; } = true;
+
+    [Tooltip("트랙이 있으면 아래 스프링 대신 각 자식에 프리셋을 적용한다.")]
+    [SerializeField] private ButtonMotionTrack[] _tracks = System.Array.Empty<ButtonMotionTrack>();
+    [Tooltip("비워 두면 기존처럼 버튼 자체를 확대한다. 클릭 영역을 고정하려면 자식만 지정한다.")]
+    [SerializeField] private RectTransform _visual;
+    private Transform Target => _visual != null && _visual.IsChildOf(transform) ? _visual : transform;
+    private UIButtonState _state;
+    private bool _motionEnabled;
+
+    internal void ApplyState(UIButtonState state)
+    {
+        EnsureInitialized();
+        _motionEnabled = MotionEnabled;
+        _state = state;
+        if (!isActiveAndEnabled) return;
+        if (_tracks.Length == 0)
+        {
+            _hovered = (state & (UIButtonState.Hovered | UIButtonState.Focused)) != 0;
+            _pressed = (state & UIButtonState.Pressed) != 0;
+            Play();
+            return;
+        }
+
+        if (_routine != null) StopCoroutine(_routine);
+        _routine = null;
+        foreach (var track in _tracks) track?.Begin(transform, state);
+        if (StepTracks(0)) _routine = StartCoroutine(AnimateTracks());
+    }
+
+    internal void SyncMotion()
+    {
+        if (_motionEnabled != MotionEnabled) ApplyState(_state);
+    }
+
+    private bool StepTracks(float delta)
+    {
+        bool moving = false;
+        foreach (var track in _tracks)
+            moving |= track?.Step(delta, !MotionEnabled || !Application.isPlaying) == true;
+        return moving;
+    }
+
+    private IEnumerator AnimateTracks()
+    {
+        do { yield return null; } while (StepTracks(Time.unscaledDeltaTime));
+        _routine = null;
+    }
+
     // 한 프레임에 나아가는 최대 시간. 프레임이 끊겨도 스프링이 튀어 나가지 않게 한다.
     private const float MaxStep = 1f / 30;
     private const float RestEpsilon = 0.0005f;
@@ -101,8 +143,12 @@ public sealed class ButtonAnimation : MonoBehaviour
         _pressed = false;
         _scale = 1;
         _velocity = 0;
-        transform.localScale = _rest;
-        RestoreColor();
+        if (_tracks.Length == 0)
+        {
+            Target.localScale = _rest;
+            RestoreColor();
+        }
+        else foreach (var track in _tracks) track?.Reset();
     }
 
     private void Awake() => EnsureInitialized();
@@ -117,7 +163,7 @@ public sealed class ButtonAnimation : MonoBehaviour
 
         _initialized = true;
         _selectable = GetComponent<Selectable>();
-        _rest = transform.localScale;
+        _rest = Target.localScale;
     }
 
     // 목표로 움직이기 시작한다. 이미 움직이는 중이면 코루틴이 새 목표를 따라가므로 할 일이 없다.
@@ -126,6 +172,16 @@ public sealed class ButtonAnimation : MonoBehaviour
     {
         EnsureInitialized();
 
+        if (_tracks.Length != 0) return;
+        if (!MotionEnabled || !Application.isPlaying)
+        {
+            if (_routine != null) StopCoroutine(_routine);
+            _routine = null;
+            _velocity = 0;
+            _scale = 1;
+            Apply();
+            return;
+        }
         if (!isActiveAndEnabled)
         {
             ResetAll();
@@ -145,6 +201,13 @@ public sealed class ButtonAnimation : MonoBehaviour
         while (true)
         {
             yield return null;
+            if (!MotionEnabled)
+            {
+                _velocity = 0;
+                _scale = 1;
+                Apply();
+                break;
+            }
 
             float goal = Goal();
             if (Mathf.Abs(goal - _scale) < RestEpsilon && Mathf.Abs(_velocity) < RestEpsilon)
@@ -177,7 +240,7 @@ public sealed class ButtonAnimation : MonoBehaviour
         return _hovered ? _hoverScale : 1;
     }
 
-    private void Apply() => transform.localScale = _rest * _scale;
+    private void Apply() => Target.localScale = _rest * _scale;
 
     // 색은 Color Tint가 맡는다. 되돌릴 때는 지금 상태(켜짐·막힘)의 기본 색으로 곧바로 맞춘다.
     // Sprite Swap은 Selectable이 꺼질 때 스스로 기본 그림으로 돌려 놓으므로 할 일이 없다.

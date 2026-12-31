@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -32,11 +33,32 @@ namespace Ked.Samples.UI
             label.text = value;
         }
 
-        private static Button Bind(Button button, string caption, Action click)
+        // 같은 Page를 갱신할 때는 이 화면이 연결한 동작만 바꾼다.
+        private readonly Dictionary<Button, UnityAction> _buttonClicks = new();
+
+        private void SetButtonClick(Button button, UnityAction click)
         {
-            button.onClick.RemoveAllListeners();
+            if (_buttonClicks.TryGetValue(button, out var previous))
+            {
+                if (previous != null) button.onClick.RemoveListener(previous);
+            }
+            else
+            {
+                if (click == null) return;
+                AddCleanup(button.GetComponentInParent<UIBase>(true), () =>
+                {
+                    if (_buttonClicks.Remove(button, out var last) && button && last != null)
+                        button.onClick.RemoveListener(last);
+                });
+            }
+            _buttonClicks[button] = click;
+            if (click != null) button.onClick.AddListener(click);
+        }
+
+        private Button Bind(Button button, string caption, UnityAction click)
+        {
             button.GetComponentInChildren<TMP_Text>(true).text = caption;
-            button.onClick.AddListener(() => click());
+            SetButtonClick(button, click);
             button.gameObject.SetActive(true);
             return button;
         }
@@ -46,15 +68,18 @@ namespace Ked.Samples.UI
             prev.gameObject.SetActive(start > 0);
             next.gameObject.SetActive(start + size < total);
             if (start > 0) Bind(prev, T("이전", "Previous"), () => turn(start - size));
+            else SetButtonClick(prev, null);
             if (start + size < total) Bind(next, T("다음", "Next"), () => turn(start + size));
+            else SetButtonClick(next, null);
         }
 
         private TView Dialog<TView>(string title, Action cancel) where TView : ClassicDialog
         {
+            if (DisplayConfirmationOnTop)
+                _modals.TryCancel();
             if (_dialog != null)
             {
                 if (_dialog is RetryDialog) _retry?.TrySetCanceled();
-                if (_dialog == _displayConfirmation) CancelDisplayChange();
                 CloseDialog();
             }
             var window = (TView)Overlays[typeof(TView)];
@@ -88,14 +113,16 @@ namespace Ked.Samples.UI
                 EventSystem.current?.SetSelectedGameObject(previous);
         }
 
-        private void Ask(string title, string body, string accept, Action action, Action cancel = null)
+        private ConfirmPanel.Model Ask(string title, string body, string accept, Action action, Action cancel = null)
         {
-            void Back() { CloseDialog(); cancel?.Invoke(); }
-            Dialog<ConfirmDialog>(title, Back).Present(body, accept, Back, () =>
+            if (_dialog != null)
             {
+                if (_dialog is RetryDialog) _retry?.TrySetCanceled();
                 CloseDialog();
-                action();
-            });
+            }
+            var model = new ConfirmPanel.Model { Title = title, Body = body, Accept = accept };
+            _modals.Confirm(model, action, cancel);
+            return model;
         }
 
         public async Task WaitForSaveRetry(CancellationToken token)

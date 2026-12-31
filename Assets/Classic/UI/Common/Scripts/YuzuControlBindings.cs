@@ -11,6 +11,7 @@ namespace Ked.Samples.UI
 
         public void Click(YuzuButton button, UnityAction handler)
         {
+            ButtonInteraction.Of(button);
             var signal = button.onClick;
             signal.AddListener(handler);
             listeners.Add(() => signal.RemoveListener(handler));
@@ -19,8 +20,13 @@ namespace Ked.Samples.UI
         public void Change(YuzuUI.RangeRow row, UnityAction<float> handler)
         {
             var signal = row.slider.onValueChanged;
-            signal.AddListener(handler);
-            listeners.Add(() => signal.RemoveListener(handler));
+            void Changed(float value)
+            {
+                UIAudio.Play(UISound.ValueChanged);
+                handler(value);
+            }
+            signal.AddListener(Changed);
+            listeners.Add(() => signal.RemoveListener(Changed));
         }
 
         public void Release()

@@ -81,7 +81,7 @@ namespace Ked.Samples.UI
             // 외부 미리보기로 바로 전환해도 타이틀의 확인창과 음악이 남지 않게 한다.
             if (_ui.CurrentRoot is TitleScreen title)
             {
-                if (_dialog is ConfirmDialog) CloseDialog();
+                if (_ui.TopPanel is ConfirmPanel) ClosePanel();
                 title.GetComponent<TitleMusic>().Stop();
             }
             OpenPlay();

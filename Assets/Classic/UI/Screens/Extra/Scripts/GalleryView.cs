@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -19,6 +20,7 @@ namespace Ked.Samples.UI
         [SerializeField] private TMP_Text replay;
 
         private Action<GalleryView> _select;
+        private UnityAction _openEntry, _likeEntry;
         public ArchiveEntry Entry { get; private set; }
         public Button Button => open;
         public string Number => number.text;
@@ -28,6 +30,7 @@ namespace Ked.Samples.UI
         public void Render(ArchiveEntry entry, int index, bool english, bool isNew, bool liked,
             Sprite sprite, Action<ArchiveEntry> show, Action<ArchiveEntry> like, Action<GalleryView> select)
         {
+            ClearClicks();
             Entry = entry;
             _select = select;
             bool visible = entry.Unlocked;
@@ -37,8 +40,11 @@ namespace Ked.Samples.UI
             locked.SetActive(!visible);
             fresh.SetActive(isNew && visible);
             open.interactable = visible;
-            open.onClick.RemoveAllListeners();
-            if (visible) open.onClick.AddListener(() => show(entry));
+            if (visible)
+            {
+                _openEntry = () => show(entry);
+                open.onClick.AddListener(_openEntry);
+            }
             if (replay != null)
                 replay.text = visible ? (english ? "Read again" : "다시 읽기") : "";
             if (picture != null)
@@ -49,9 +55,12 @@ namespace Ked.Samples.UI
             }
             if (favorite != null)
             {
-                favorite.onClick.RemoveAllListeners();
                 favorite.gameObject.SetActive(visible && like != null);
-                if (visible && like != null) favorite.onClick.AddListener(() => like(entry));
+                if (visible && like != null)
+                {
+                    _likeEntry = () => like(entry);
+                    favorite.onClick.AddListener(_likeEntry);
+                }
                 heart.color = liked ? new Color32(255, 111, 114, 255) : Color.white;
             }
         }
@@ -70,12 +79,19 @@ namespace Ked.Samples.UI
         }
 
         public void SetViewed() => fresh.SetActive(false);
+
+        private void ClearClicks()
+        {
+            if (open && _openEntry != null) open.onClick.RemoveListener(_openEntry);
+            if (favorite && _likeEntry != null) favorite.onClick.RemoveListener(_likeEntry);
+            _openEntry = _likeEntry = null;
+        }
+
         public void Clear()
         {
             _select = null;
             Entry = null;
-            open.onClick.RemoveAllListeners();
-            if (favorite != null) favorite.onClick.RemoveAllListeners();
+            ClearClicks();
             if (picture != null) picture.sprite = null;
         }
     }

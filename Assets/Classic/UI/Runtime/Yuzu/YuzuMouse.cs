@@ -84,9 +84,10 @@ namespace Ked.Samples.UI
                 key.TryGetComponent<TComponent>(out var handler) ? handler : key.gameObject.AddComponent<TComponent>();
             void Hint(YuzuButton key,Func<string> hint)
             {
-                var hover=Handler<YuzuHover>(key);
-                hover.Changed=over=>view.help.text=over ? hint() : instructions;
-                AddCleanup(view,()=>hover.Changed=null);
+                var interaction = ButtonInteraction.Of(key);
+                void ShowHint(bool over) => view.help.text = over ? hint() : instructions;
+                interaction.HoverChanged += ShowHint;
+                AddCleanup(view, () => interaction.HoverChanged -= ShowHint);
             }
 
             foreach(var slot in view.slots)

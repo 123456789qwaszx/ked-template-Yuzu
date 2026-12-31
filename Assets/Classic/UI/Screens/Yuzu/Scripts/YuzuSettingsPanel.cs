@@ -22,6 +22,7 @@ namespace Ked.Samples.UI
                 int index = i;
                 tabs[i].onClick.AddListener(() => Tab?.Invoke(index));
             }
+            ButtonInteraction.Of(back).ConfirmSound = UISound.Cancel;
             back.onClick.AddListener(() => Back?.Invoke());
             resetAll.onClick.AddListener(() => ResetAll?.Invoke());
             resetDevice.onClick.AddListener(() => ResetDevice?.Invoke());

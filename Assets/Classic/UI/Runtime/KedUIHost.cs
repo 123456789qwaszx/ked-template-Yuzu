@@ -26,6 +26,10 @@ namespace Ked.Samples.UI
         [Tooltip("화면별 Presentation. presentationId = 화면 키(UIViewKey — 묶음은 Ked.{타입}). 없는 화면은 빈 Presentation으로 연다.")]
         [SerializeField] private UIPresentationSpec[] presentations = Array.Empty<UIPresentationSpec>();
 
+        [Header("UI 효과음")]
+        [Tooltip("게임 효과음 믹서와 UI 전용 클립을 연결한다. 비워 둔 동작은 소리가 나지 않는다.")]
+        [SerializeField] private UISoundBank uiSounds = new();
+
         [Header("재생 쪽에 넘기는 것")]
         [Tooltip("선택지마다 복제하는 씬의 비활성 KedOptionItem입니다.")]
         [SerializeField] private CustomOptionItem optionItemTemplate;
@@ -34,7 +38,7 @@ namespace Ked.Samples.UI
 
         private static readonly Type[] RequiredOverlays =
         {
-            typeof(ConfirmDialog), typeof(RetryDialog), typeof(ResolutionDialog), typeof(ArtworkDialog),
+            typeof(RetryDialog), typeof(ResolutionDialog), typeof(ArtworkDialog),
             typeof(EpilogueDialog), typeof(SaveManagerDialog), typeof(RenameDialog), typeof(VoiceDialog),
             typeof(AutoSaveWarning)
         };
@@ -108,6 +112,8 @@ namespace Ked.Samples.UI
 
             if (TryGetComponent(out UIDisplayRefreshDriver driver))
                 driver.Initialize(_ui);
+
+            uiSounds.Attach(gameObject);
         }
 
         // Unity 입력은 여기서 읽고 흐름에는 이벤트로 넘긴다. 무엇을 닫을지는 흐름이 정한다.
@@ -121,6 +127,7 @@ namespace Ked.Samples.UI
 
         private void OnDestroy()
         {
+            uiSounds.Detach();
             Flow?.Dispose();
             _viewTexts?.Dispose();
         }

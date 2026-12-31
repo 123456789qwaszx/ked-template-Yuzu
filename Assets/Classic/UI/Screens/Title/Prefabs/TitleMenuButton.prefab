@@ -226,6 +226,7 @@ GameObject:
   - component: {fileID: 7236424905093584752}
   - component: {fileID: 1875685925679777140}
   - component: {fileID: 7293189792475374316}
+  - component: {fileID: 1859135136842039012}
   m_Layer: 5
   m_Name: TitleMenuButton
   m_TagString: Untagged
@@ -233,6 +234,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1859135136842039012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6199242047734627664}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c519a3761f1d4e71bb6c99d4993ed8e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UIPresentationFlow.Runtime::ButtonAnimation
+  _tracks: []
+  _visual: {fileID: 5539885258961326346}
+  _hoverScale: 1.06
+  _pressScale: 0.93
+  _stiffness: 500
+  _damping: 18
 --- !u!224 &3595708956871035649
 RectTransform:
   m_ObjectHideFlags: 0

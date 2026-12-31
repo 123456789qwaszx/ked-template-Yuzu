@@ -61,6 +61,7 @@ namespace Ked.Samples.UI
                 var button = row.buttons[index];
                 button.gameObject.SetActive(i < labels.Length);
                 if (i >= labels.Length) continue;
+                ButtonInteraction.Of(button).ConfirmSound = UISound.Toggle;
                 Click(button, () => { set(index); Refresh(); });
             }
             Watch(() =>

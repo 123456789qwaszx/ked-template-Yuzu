@@ -305,8 +305,8 @@ namespace Ked.Samples.UI
                         Assigned(KeyCode.F7)==YuzuCommand.Skip,"HUD settings preserve playback and bindings");
                     Debug.Log("YUZU_HUD_SETTINGS_OK");
                     HandleTitleClicked();
-                    yield return Shot("confirm",()=>_dialog!=null);
-                    CloseDialog();
+                    yield return Shot("confirm",()=>_ui.TopPanel is ConfirmPanel);
+                    _modals.TryCancel();
                     string line = _runtime.LineFlow.DisplayedLine.Line.Id;
                     // 검수용 저장을 먼저 만들고 같은 대사에서 수정·거절·복구 후 실제 슬롯을 다시 읽는다.
                     yield return Wait(() => _saves.CanSave && InLine(), "ready to save");

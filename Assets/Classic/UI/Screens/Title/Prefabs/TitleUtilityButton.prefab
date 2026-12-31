@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 3003566428437207956}
   - component: {fileID: 3946491932570103728}
   - component: {fileID: 5591388106838387348}
+  - component: {fileID: 1859135136842039012}
   m_Layer: 5
   m_Name: TitleUtilityButton
   m_TagString: Untagged
@@ -21,6 +22,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1859135136842039012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2253845635660864817}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c519a3761f1d4e71bb6c99d4993ed8e8, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UIPresentationFlow.Runtime::ButtonAnimation
+  _tracks: []
+  _visual: {fileID: 4207064835461865687}
+  _hoverScale: 1.06
+  _pressScale: 0.93
+  _stiffness: 500
+  _damping: 18
 --- !u!224 &4406362575456098822
 RectTransform:
   m_ObjectHideFlags: 0

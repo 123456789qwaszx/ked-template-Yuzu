@@ -33,7 +33,6 @@ namespace Ked.Samples.UI
 
         private void Highlight(bool selected)
         {
-            look.SetSelectedLook(selected);
             KedUIUtil.SetActive(rest, !selected);
             KedUIUtil.SetActive(focus, selected);
         }

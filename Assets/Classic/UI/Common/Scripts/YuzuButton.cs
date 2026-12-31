@@ -18,12 +18,29 @@ namespace Ked.Samples.UI
         [SerializeField] Vector2 captionRest, glyphRest;
         float lift;
         bool flashing, unavailable;
-        public static bool MotionEnabled { get; set; } = true;
+        public static bool MotionEnabled
+        {
+            get => ButtonAnimation.MotionEnabled;
+            set => ButtonAnimation.MotionEnabled = value;
+        }
+
+        private ButtonInteraction _interaction;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            if (!Application.isPlaying) return;
+            ButtonFeedback.Bind(this, animate: false);
+            _interaction = ButtonInteraction.Of(this);
+            _interaction.Denied = unavailable;
+            _interaction.SetSelected(latched);
+        }
 
         public void SetAvailable(bool value)
         {
             if (unavailable==!value) return;
             unavailable=!value;
+            if (_interaction) _interaction.Denied = unavailable;
             Paint(currentSelectionState);
         }
 
@@ -35,6 +52,7 @@ namespace Ked.Samples.UI
             dock = normal == "dock";
             ink = text;
             latched = selected;
+            if (_interaction) _interaction.SetSelected(latched);
             transition = Transition.None;
             Paint(currentSelectionState);
         }
@@ -61,6 +79,7 @@ namespace Ked.Samples.UI
             normal = face;
             ink = color;
             latched = selected;
+            if (_interaction) _interaction.SetSelected(latched);
             Paint(currentSelectionState);
         }
 
@@ -68,6 +87,7 @@ namespace Ked.Samples.UI
         {
             if (latched==value) return;
             latched=value;
+            if (_interaction) _interaction.SetSelected(latched);
             Paint(currentSelectionState,false);
         }
 
@@ -109,9 +129,9 @@ namespace Ked.Samples.UI
         IEnumerator Ease(float target,float seconds)
         {
             float start=lift;
-            for(float t=0;t<1;t+=Time.unscaledDeltaTime/seconds)
+            for(float t=0; MotionEnabled && t<1; t+=Time.unscaledDeltaTime/seconds)
             {
-                Lift(Mathf.Lerp(start,target,1-(1-t)*(1-t)));
+                Lift(Mathf.Lerp(start,target,UIMotion.EaseOut(t)));
                 yield return null;
             }
             Lift(target);

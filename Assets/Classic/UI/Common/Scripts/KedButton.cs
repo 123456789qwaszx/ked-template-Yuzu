@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Ked.Samples.UI
@@ -13,11 +12,7 @@ namespace Ked.Samples.UI
     /// 누름 크기 연출은 UIPF의 ButtonFeedback/ButtonAnimation을 그대로 쓴다(빌더가 크기 값을 시안에 맞춰 둔다).
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class KedButton : MonoBehaviour,
-        IPointerEnterHandler,
-        IPointerExitHandler,
-        ISelectHandler,
-        IDeselectHandler
+    public sealed class KedButton : MonoBehaviour
     {
         [SerializeField] private Button button;
         [SerializeField] private Image background;
@@ -40,66 +35,34 @@ namespace Ked.Samples.UI
         [SerializeField] private Color labelSelected = Color.white;
         [SerializeField] private Color labelDisabled = Color.gray;
 
-        private bool _hovered;
-        private bool _focused;
+        private ButtonInteraction _interaction;
         private bool _selectedLook;
-        private bool _lastInteractable = true;
-        private bool _lastReachable = true;
-        private bool _feedbackBound;
 
         public Button Button => button;
         public TMP_Text Label => label;
-        public bool IsSelectedLook => _selectedLook;
+        public bool IsSelectedLook => _interaction ? (_interaction.State & UIButtonState.Selected) != 0 : _selectedLook;
 
         private void Awake()
         {
-            if (button == null)
-                TryGetComponent(out button);
-
-            if (background && label)
-            {
-                bool primary = labelNormal.grayscale > .7f;
-                normalSprite = YuzuSkin.Asset(primary ? "lagoon" : "pearl");
-                hoverSprite = YuzuSkin.Asset(primary ? "navy" : "focus");
-                disabledSprite = YuzuSkin.Asset("disabled");
-                selectedSprite = YuzuSkin.Asset("coral");
-                background.type = Image.Type.Sliced;
-                backgroundNormal = backgroundSelected = Color.white;
-                labelNormal = primary ? Color.white : YuzuSkin.Ink;
-                labelSelected = Color.white;
-                labelDisabled = new Color32(85,111,134,255);
-                if (focusRing && focusRing.TryGetComponent<Image>(out var focus))
-                {
-                    YuzuSkin.Paint(focus, "ring");
-                }
-            }
-            BindFeedback();
-            Refresh();
+            if (button == null) TryGetComponent(out button);
+            if (!button) return;
+            ButtonFeedback.Bind(button);
+            _interaction = ButtonInteraction.Of(button);
+            _interaction.SetSelected(_selectedLook);
         }
 
         private void OnEnable()
         {
-            Refresh();
+            if (!_interaction) return;
+            _interaction.Changed += Refresh;
+            _interaction.Refresh();
+            Refresh(_interaction.State);
         }
 
         private void OnDisable()
         {
-            _hovered = false;
-            _focused = false;
-
-            if (focusRing != null)
-                focusRing.SetActive(false);
-        }
-
-        // 막힘 모양은 버튼 자신의 값(interactable)으로 본다. 부모 CanvasGroup이 막은 경우(가려진 Panel · Panel 아래 Root)는
-        // 반투명하게 만들지 않는다 — 그건 "이 버튼을 쓸 수 없다"가 아니라 "지금 위에 다른 화면이 있다"다.
-        private void LateUpdate()
-        {
-            bool own = button == null || button.interactable;
-            bool reachable = button == null || button.IsInteractable();
-
-            if (own != _lastInteractable || reachable != _lastReachable)
-                Refresh();
+            if (_interaction) _interaction.Changed -= Refresh;
+            if (focusRing) focusRing.SetActive(false);
         }
 
         public void SetLabel(string text)
@@ -110,10 +73,8 @@ namespace Ked.Samples.UI
 
         public void SetInteractable(bool interactable)
         {
-            if (button != null)
-                button.interactable = interactable;
-
-            Refresh();
+            if (_interaction) _interaction.SetInteractable(interactable);
+            else if (button) button.interactable = interactable;
         }
 
         public void SetVisible(bool visible)
@@ -125,53 +86,20 @@ namespace Ked.Samples.UI
         /// <summary>선택됨 그림(탭 선택·고른 배속·켜진 자동 진행).</summary>
         public void SetSelectedLook(bool selected)
         {
-            if (_selectedLook == selected)
+            if (IsSelectedLook == selected)
                 return;
 
             _selectedLook = selected;
-            Refresh();
+            if (_interaction) _interaction.SetSelected(selected);
         }
 
-        public void OnPointerEnter(PointerEventData eventData)
+        private void Refresh(UIButtonState state)
         {
-            _hovered = true;
-            Refresh();
-        }
-
-        public void OnPointerExit(PointerEventData eventData)
-        {
-            _hovered = false;
-            Refresh();
-        }
-
-        public void OnSelect(BaseEventData eventData)
-        {
-            _focused = true;
-            Refresh();
-        }
-
-        public void OnDeselect(BaseEventData eventData)
-        {
-            _focused = false;
-            Refresh();
-        }
-
-        private void BindFeedback()
-        {
-            if (_feedbackBound || button == null)
-                return;
-
-            _feedbackBound = true;
-            // 누름 크기·소리는 UIPF가 정한 길로. 클릭 처리는 화면이 onClick에 따로 묶는다.
-            ButtonFeedback.Bind(button);
-        }
-
-        private void Refresh()
-        {
-            bool interactable = button == null || button.interactable;
-            bool reachable = button == null || button.IsInteractable();
-            _lastInteractable = interactable;
-            _lastReachable = reachable;
+            bool interactable = (state & (UIButtonState.Disabled | UIButtonState.Locked)) == 0;
+            bool reachable = interactable && (state & UIButtonState.Blocked) == 0;
+            bool focused = (state & UIButtonState.Focused) != 0;
+            bool hovered = (state & UIButtonState.Hovered) != 0;
+            _selectedLook = (state & UIButtonState.Selected) != 0;
 
             bool showDisabled = !interactable && disabledSprite != null;
             if (canvasGroup != null)
@@ -179,15 +107,15 @@ namespace Ked.Samples.UI
 
             if (focusRing != null)
                 focusRing.SetActive(reachable && (separateFocus
-                    ? _focused
-                    : (_hovered || _focused) && !_selectedLook));
+                    ? focused
+                    : (hovered || focused) && !_selectedLook));
 
             if (background != null)
             {
                 Sprite sprite = normalSprite;
                 if (showDisabled) sprite = disabledSprite;
                 else if (_selectedLook && selectedSprite != null) sprite = selectedSprite;
-                else if (reachable && _hovered && hoverSprite != null) sprite = hoverSprite;
+                else if (reachable && hovered && hoverSprite != null) sprite = hoverSprite;
 
                 if (sprite != null)
                     background.sprite = sprite;

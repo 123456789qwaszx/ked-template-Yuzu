@@ -211,11 +211,11 @@ namespace Ked.Samples.UI
                 canLoad ? () => ConfirmQuickLoad(entry.DataKey) : null);
         }
 
-        private static void SpecialButton(Button button, string caption, Action action)
+        private void SpecialButton(Button button, string caption, Action action)
         {
             KedUIUtil.SetButton(button, action != null, action != null);
-            if (action != null) KedUIUtil.Focus(Bind(button, caption, action));
-            else button.onClick.RemoveAllListeners();
+            if (action != null) KedUIUtil.Focus(Bind(button, caption, action.Invoke));
+            else SetButtonClick(button, null);
         }
 
         private bool PresentRun(LoadPage page, bool previous)

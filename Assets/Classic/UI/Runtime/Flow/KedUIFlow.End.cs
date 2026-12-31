@@ -124,13 +124,6 @@ namespace Ked.Samples.UI
 
         private void BindEnd(EpisodeEndPanel panel)
         {
-            // 외부 미리보기로 곧바로 넘어가면 이 패널에서 연 질문도 함께 닫는다.
-            Action skipCancel = null;
-            AddCleanup(panel, () =>
-            {
-                if (skipCancel != null && _cancelDialog == skipCancel) CloseDialog();
-            });
-
             void ConfirmSkip()
             {
                 if (_dialog != null || _exiting || _ui.TopPanel != panel) return;
@@ -140,7 +133,6 @@ namespace Ked.Samples.UI
                     T("타이틀로 돌아갑니다. 완독 기록과 열린 감상 자료는 유지됩니다.",
                         "Return to the title. Your completion and unlocks will be kept."),
                     T("건너뛰기", "Skip"), ReturnToTitle, () => panel.SetPaused(alreadyPaused || !Application.isFocused));
-                skipCancel = _cancelDialog;
             }
             AddBinding(panel, p => p.TitleClicked += ReturnToTitle, p => p.TitleClicked -= ReturnToTitle);
             AddBinding(panel, p => p.SkipClicked += ConfirmSkip, p => p.SkipClicked -= ConfirmSkip);

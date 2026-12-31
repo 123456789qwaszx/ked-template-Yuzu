@@ -86,9 +86,6 @@ namespace Ked.Samples.UI
                     sheet.Box(x,y+h-48,w,48,Hex("084575D9"),0);
                     sheet.Label(item.Title,x+7,y+h-48,w-14,45,21,TextAlignmentOptions.Center,Color.white,true);
                 }
-                button.gameObject.AddComponent<YuzuHover>().Changed = over => {
-                    if (button.interactable) button.transform.localScale = Vector3.one*(over ? 1.018f : 1);
-                };
             }
             if(!after) DrawMusic();
         }

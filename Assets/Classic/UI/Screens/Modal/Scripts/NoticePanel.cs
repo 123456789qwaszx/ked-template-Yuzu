@@ -9,7 +9,7 @@ namespace Ked.Samples.UI
     /// 성공 표시(체크)는 실제로 끝난 일에만 쓴다(저장 완료). 실패는 체크 대신 경고 표시와 실제 이유.
     /// </summary>
     [UIViewKey("Ked.NoticePanel")]
-    public sealed class NoticePanel : UIPanel<NoticePanel.Refs>, ILocalizedView
+    public sealed class NoticePanel : UIPanel<NoticePanel.Refs>, ILocalizedView, IUIModal<bool>
     {
         public enum Refs
         {
@@ -40,14 +40,15 @@ namespace Ked.Samples.UI
             public int SlotNumber;      // 저장 완료 본문의 번호(1부터)
         }
 
-        public event Action Resolved;
+        public event Action<bool> Resolved;
+        public void Cancel() => Resolved?.Invoke(false);
 
         private Model _model;
         private Localizer _texts;
 
         protected override void OnInitialize()
         {
-            KedUIUtil.OnClick(View.Button(Refs.NoticeAccept), () => Resolved?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.NoticeAccept), () => Resolved?.Invoke(true));
 
             Styled.AddText(View.Text(Refs.NoticeBody), UITextRole.Body, UITextSizePolicy.Prefab);
         }

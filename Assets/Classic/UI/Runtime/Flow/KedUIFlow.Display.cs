@@ -10,7 +10,9 @@ namespace Ked.Samples.UI
         private FullScreenMode _oldMode;
         private int _oldWidth, _oldHeight;
         private DisplaySettingsPage _displayPage;
-        private ClassicDialog _displayConfirmation;
+        private ConfirmPanel.Model _displayConfirmation;
+        private bool DisplayConfirmationOnTop => _displayConfirmation != null &&
+            _modals.PendingConfirmation == _displayConfirmation && _ui.TopPanel is ConfirmPanel;
 
         private const string PendingDisplay = "KedUI.PendingDisplay";
 
@@ -52,11 +54,16 @@ namespace Ked.Samples.UI
 
         private void WatchDisplay()
         {
-            if (_displayDeadline > 0 && Time.realtimeSinceStartupAsDouble >= _displayDeadline)
+            // 같은 프리팹을 새 질문이 재사용해도 이전 타이머로 새 질문을 닫지 않는다.
+            if (_displayConfirmation != null && _modals.PendingConfirmation != _displayConfirmation)
             {
-                if (_dialog == _displayConfirmation) CloseDialog();
+                _displayConfirmation = null;
                 CancelDisplayChange();
             }
+            // 안내창에 덮인 채 만료돼도 해상도는 즉시 복원한다. 질문은 다시 맨 위가 될 때 닫는다.
+            if (_displayDeadline > 0 && Time.realtimeSinceStartupAsDouble >= _displayDeadline)
+                CancelDisplayChange();
+            if (_displayDeadline == 0 && DisplayConfirmationOnTop) ClosePanel();
 
             if (settingsPage is YuzuDisplayPage or YuzuBasicPage &&
                 _dialog == null && (_observedSize != new Vector2Int(Screen.width,Screen.height) || _observedFullscreen!=Screen.fullScreen))
@@ -80,7 +87,7 @@ namespace Ked.Samples.UI
             PlayerPrefs.Save();
             Screen.SetResolution(width, height, fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed);
             _displayDeadline = Time.realtimeSinceStartupAsDouble + 15;
-            Ask(T("변경한 화면을 유지할까요?", "Keep these display settings?"),
+            _displayConfirmation = Ask(T("변경한 화면을 유지할까요?", "Keep these display settings?"),
                 $"{width} × {height}\n" +
                 T("15초 안에 확인하지 않으면 원래 화면으로 돌아갑니다.", "The previous display will return in 15 seconds."),
                 T("변경 유지", "Keep changes"), () =>
@@ -92,17 +99,14 @@ namespace Ked.Samples.UI
                         return;
                     }
                     _displayDeadline = 0;
-                    _displayConfirmation = null;
                     ClearDisplayTrial();
                 }, CancelDisplayChange);
-            _displayConfirmation = _dialog;
         }
 
         private void CancelDisplayChange()
         {
             if (_displayDeadline <= 0) return;
             _displayDeadline = 0;
-            _displayConfirmation = null;
             Screen.SetResolution(_oldWidth, _oldHeight, _oldMode);
             ClearDisplayTrial();
             // 엔진이 변경 요청을 거부한 경우에도 미리보기 후보를 버린다.

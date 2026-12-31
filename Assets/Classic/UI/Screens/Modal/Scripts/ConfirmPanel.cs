@@ -8,13 +8,12 @@ namespace Ked.Samples.UI
     /// 딤이 화면 전체의 포인터를 막는다. 그래서 "모달"의 입력 차단은 UIPF의 Panel 규칙으로 얻는다.
     /// (UIPF의 Overlay는 아래 화면을 막지 않는 층이라 모달에 쓰지 않는다.)
     ///
-    /// 무엇을 묻는지(Question)와 번호만 받는다. 글자는 이 창이 제 글자 표 키로 고른다(ILocalizedView).
-    /// 수락하면 무엇을 할지는 부른 쪽(흐름)이 든다. 버튼은 누른 쪽을 Resolved로 알리기만 한다 —
-    /// 한 번만 처리하는 것과 Esc의 뜻은 ModalControls가 처리한다.
+    /// 공통 질문은 글자 표에서, 동적 질문은 호출 화면에서 문구를 받는다.
+    /// 수락 후 동작은 호출자가, 결과 전달과 화면 복귀는 UIManager가 맡는다.
     /// 버튼은 OnInitialize에서 한 번만 묶는다. 다시 열어도 리스너가 늘지 않는다.
     /// </summary>
     [UIViewKey("Ked.ConfirmPanel")]
-    public sealed class ConfirmPanel : UIPanel<ConfirmPanel.Refs>, ILocalizedView
+    public sealed class ConfirmPanel : UIPanel<ConfirmPanel.Refs>, ILocalizedView, IUIModal<bool>
     {
         public enum Refs
         {
@@ -43,11 +42,13 @@ namespace Ked.Samples.UI
         public sealed class Model
         {
             public Question Question;
+            public string Title, Body, Accept;
             public int SlotNumber;      // 저장 · 덮어쓰기 · 불러오기 본문의 번호(1부터)
         }
 
         /// <summary>요청이 끝났다(수락이면 true). 흐름이 이 Panel을 닫고 부른 쪽의 일을 한다.</summary>
         public event Action<bool> Resolved;
+        public void Cancel() => Resolved?.Invoke(false);
 
         private Model _model;
         private Localizer _texts;
@@ -55,7 +56,9 @@ namespace Ked.Samples.UI
         protected override void OnInitialize()
         {
             KedUIUtil.OnClick(View.Button(Refs.ConfirmAccept), () => Resolved?.Invoke(true));
-            KedUIUtil.OnClick(View.Button(Refs.ConfirmCancel), () => Resolved?.Invoke(false));
+            var cancel = View.Button(Refs.ConfirmCancel);
+            ButtonInteraction.Of(cancel).ConfirmSound = UISound.Cancel;
+            KedUIUtil.OnClick(cancel, Cancel);
 
             Styled.AddText(View.Text(Refs.ConfirmBody), UITextRole.Body, UITextSizePolicy.Prefab);
         }
@@ -78,6 +81,15 @@ namespace Ked.Samples.UI
         {
             if (_model == null)
                 return;
+
+            if (_model.Title != null)
+            {
+                KedUIUtil.SetText(View.Text(Refs.ConfirmTitle), _model.Title);
+                KedUIUtil.SetText(View.Text(Refs.ConfirmBody), _model.Body);
+                KedUIUtil.SetText(View.Text(Refs.ConfirmAcceptLabel), _model.Accept);
+                KedUIUtil.SetText(View.Text(Refs.ConfirmCancelLabel), Text("common.cancel"));
+                return;
+            }
 
             string key = KeyOf(_model.Question);
             bool numbered = _model.Question is Question.Save or Question.Overwrite or Question.Load;

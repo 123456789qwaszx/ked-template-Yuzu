@@ -133,6 +133,8 @@ public sealed class UI_EventHandler : MonoBehaviour,
         _isDragging = true;
         _isDragConfirmed = true;
         _cachedEventData = eventData;
+        // Button.onClick도 소비한다. 부모가 없거나 여기에서 드래그를 직접 처리해도 마찬가지다.
+        eventData.eligibleForClick = false;
 
         StopLongPressCheck();
 
@@ -140,16 +142,7 @@ public sealed class UI_EventHandler : MonoBehaviour,
 
         _dragForwardTarget = ForwardsDrag ? ParentHandler<IBeginDragHandler>() : null;
         if (_dragForwardTarget != null)
-        {
             ExecuteEvents.Execute(_dragForwardTarget, eventData, ExecuteEvents.beginDragHandler);
-
-            // The drag went to the parent (a list being scrolled), so this press is no longer a click — also for
-            // other click handlers on this object (a Button's onClick), which do not go through OnPointerClick above.
-            // Without this component the EventSystem would do the same: the drag would land on the parent directly,
-            // and a press whose drag belongs to another object loses its click. Releasing inside the button after
-            // scrolling must not press it.
-            eventData.eligibleForClick = false;
-        }
     }
 
     public void OnDrag(PointerEventData eventData)
@@ -214,6 +207,8 @@ public sealed class UI_EventHandler : MonoBehaviour,
             !_isLongPressTriggered &&
             !_isDragConfirmed)
         {
+            // Button.onClick도 같은 포인터를 받으므로 긴 누름을 확정할 때 클릭을 소비한다.
+            _cachedEventData.eligibleForClick = false;
             _isLongPressTriggered = true;
             OnLongPressHandler?.Invoke(_cachedEventData);
         }

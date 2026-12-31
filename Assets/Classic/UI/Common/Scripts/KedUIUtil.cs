@@ -38,6 +38,9 @@ namespace Ked.Samples.UI
             if (button == null || action == null)
                 return;
 
+            // 비활성 프리팹은 Awake보다 화면 등록이 앞선다. 닫는 동작보다 피드백을 먼저 묶는다.
+            if (button.TryGetComponent<KedButton>(out _) || button is YuzuButton)
+                ButtonInteraction.Of(button);
             button.onClick.AddListener(() => action());
         }
 

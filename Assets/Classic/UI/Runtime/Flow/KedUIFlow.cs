@@ -187,9 +187,8 @@ namespace Ked.Samples.UI
         // 설정 → 저장하고 닫기, 그 밖 → 한 층 닫기. Panel이 없고 UI를 숨겼으면 다시 보인다.
         private void HandleCancel()
         {
+            if (_modals.TryCancel()) return;
             if (BackInYuzu()) return;
-            if (_modals.TryCancel())
-                return;
 
             switch (_ui.TopPanel)
             {
