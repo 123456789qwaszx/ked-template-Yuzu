@@ -1572,8 +1572,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VnRawInputPoller
   _bindings:
     advance: 32
-    rapidSkipLeft: 306
-    rapidSkipRight: 305
+    rapidSkipLeft: 0
+    rapidSkipRight: 0
     speedUpHold: 0
     speedUpToggle: 0
     slowToggle: 100

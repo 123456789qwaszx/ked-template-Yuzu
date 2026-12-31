@@ -10,9 +10,8 @@ namespace Ked.Samples.UI
     {
         static readonly string[] Tabs = { "BASIC","DISPLAY","GENERAL 1","GENERAL 2","TEXT","SOUND","DIALOG","MOUSE","KEYBOARD","GAMEPAD" };
         static readonly int[] Defaults = { 6,9,12,13,10,13,12,2 };
-        int Binding(int i) => Mathf.Clamp(PlayerPrefs.GetInt(YuzuKey+"button"+i,Defaults[i]),
-            i is 1 or 2 or 3 ? 2 : 0, i is 1 or 2 or 3 ? 21 : 23);
-        int binding;
+        int Binding(int i) => ReadCommand("button"+i,Defaults[i]);
+        int binding=1;
         void SoundRange(YuzuUI ui,int channel,float x,float y,float w)
         {
             var row = channel switch {
@@ -32,12 +31,20 @@ namespace Ked.Samples.UI
                 sheet.Key(Tabs[i],439+i*143,62,139,80,()=>{ tab=t; page=0; DrawSheet(); },
                     t==tab,19,t==tab ? "tabOn" : "tab");
             }
-            sheet.Label(T("Tab  다음 탭     Esc  돌아가기","Tab  Next tab     Esc  Back"),70,992,670,65,22,TextAlignmentOptions.Left,Ink);
-            sheet.Key(T("기본값","Defaults"),812,996,287,60,()=>Ask(T("설정을 초기화할까요?","Restore defaults?"),
+            sheet.Label(T("Tab / Shift+Tab  탭 이동     Esc  돌아가기","Tab / Shift+Tab  Change tab     Esc  Back"),78,992,670,65,22,TextAlignmentOptions.Left,Ink);
+            sheet.Key(T("전체 초기화","Reset all"),812,996,287,60,()=>Ask(T("설정을 초기화할까요?","Restore defaults?"),
                 T("이 작품의 감상 설정과 입력 배정을 초기화합니다.","Reset reading preferences and input bindings."),
                 T("초기화","Reset"),ResetYuzu));
+            if (tab>=7)
+            {
+                string device=tab==7?T("마우스","Mouse"):tab==8?T("키보드","Keyboard"):T("패드","Gamepad");
+                sheet.Key(device+T(" 초기화"," defaults"),1115,996,354,60,()=>Ask(
+                    device+T(" 설정을 초기화할까요?"," defaults?"),
+                    T("다른 장치와 감상 설정은 유지합니다.","Other devices and reading preferences are kept."),
+                    T("초기화","Reset"),()=>{ ResetDevice(tab); DrawSheet(); }));
+            }
             float Y(int row) => 192+row*147;
-            if (tab is not (7 or 8)) sheet.Box(956,197,2,704,Hex("CDE6F2"),0);
+            if (tab<7) sheet.Box(956,197,2,704,Hex("CDE6F2"),0);
             if (tab is 0 or 5 or 6)
                 for(int i=1;i<5;i++)
                 {
@@ -150,26 +157,26 @@ namespace Ked.Samples.UI
                     MousePage();
                     break;
                 case 9:
+                    sheet.Box(956,197,2,704,Mist,0);
                     Pref(0,0,T("패드 단축키","Gamepad shortcuts"),"pad");
-                    var available=new[]{1,2,3};
-                    if (!available.Contains(binding)) binding=available[0];
-                    var names = new[]{T("가운데 클릭","Middle click"),"X / 3","Y / 4","RB / 6","←","→","↑","↓"};
                     var actions = Commands;
-                    int rank = 0;
-                    foreach (int index in available)
+                    for(int i=0;i<PadKeys.Length;i++)
                     {
-                        float pos = 352+rank*143;
-                        sheet.Key(names[index]+"    /    "+actions[Binding(index)],132,pos,700,98,
+                        int index=i+1;
+                        var key=sheet.Key(PadLabels[i]+"    /    "+actions[Binding(index)],132,352+i*143,700,98,
                             ()=>{binding=index; DrawSheet();},binding==index,26);
-                        rank++;
+                        if (binding==index) inputFocus=key;
                     }
-                    sheet.Label(T("선택한 버튼에 배정","Assign a command"),1013,Y(0),744,56);
-                    for (int i=0;i<20;i++)
+                    sheet.Label(T("패드 버튼을 직접 누르거나 위에서 선택하세요.","Press a gamepad button or select one above."),
+                        122,789,764,65,22,TextAlignmentOptions.Left,Muted);
+                    InputHeading(PadLabels[binding-1]+"    /    "+T("기능 선택","Assign a command"),994);
+                    sheet.Stamp("inset",975,246,852,672);
+                    for (int i=0;i<Palette.Length;i++)
                     {
-                        int command=i+2;
-                        sheet.Key(actions[command],1013+i%4*192,293+i/4*115,182,97,()=>{
+                        int command=Palette[i];
+                        CommandTile(command,actions[command],1000+i%6*134,273+i/6*156,128,144,()=>{
                             PlayerPrefs.SetInt(YuzuKey+"button"+binding,command); DrawSheet();
-                        },Binding(binding)==command,21);
+                        },Binding(binding)==command);
                     }
                     break;
                 case 8:
@@ -178,16 +185,32 @@ namespace Ked.Samples.UI
             }
         }
 
+        void ResetDevice(int device)
+        {
+            if (device==8)
+            {
+                foreach (var key in Keys) PlayerPrefs.DeleteKey(YuzuKey+"key."+key);
+                editShortcut=-1;
+                LoadShortcuts();
+                return;
+            }
+            for(int i=0;i<Defaults.Length;i++)
+                if ((i is 1 or 2 or 3)==(device==9)) PlayerPrefs.DeleteKey(YuzuKey+"button"+i);
+            if (device==9) { PlayerPrefs.DeleteKey(YuzuKey+"pad"); binding=1; }
+            else
+            {
+                PlayerPrefs.DeleteKey(YuzuKey+"gestures");
+                PlayerPrefs.DeleteKey(YuzuKey+"wheel");
+                mouseSlot=6;
+            }
+        }
+
         void ResetYuzu()
         {
-            foreach(var key in new[]{"chapter","portrait","wheel","hover","spoilers","loop","pad","confirmTitle","confirmScene","confirmChoice","confirmJump","confirmAfter","confirmExit","button0","button1","button2","button3"})
+            foreach(var key in new[]{"chapter","portrait","hover","spoilers","loop","confirmTitle","confirmScene","confirmChoice","confirmJump","confirmAfter","confirmExit","pinned"})
                 PlayerPrefs.DeleteKey(YuzuKey+key);
-            foreach (var key in Keys) PlayerPrefs.DeleteKey(YuzuKey+"key."+key);
-            foreach (var key in new[]{"button4","button5","button6","button7","gestures","pinned"}) PlayerPrefs.DeleteKey(YuzuKey+key);
-            editShortcut=-1;
-            mouseSlot=6;
+            for(int i=7;i<=9;i++) ResetDevice(i);
             pinned=false;
-            LoadShortcuts();
             _settings.Adopt(_settings.Defaults.Clone());
             Volume?.SetBgmVolume(.8f); Volume?.SetVoiceVolume(.8f); Volume?.SetSfxVolume(.8f);
             ApplySettings();

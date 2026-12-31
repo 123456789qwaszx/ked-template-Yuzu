@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Ked.Samples.UI
 {
     public sealed partial class KedUIFlow
@@ -17,7 +19,9 @@ namespace Ked.Samples.UI
                 OnlyRead = () => OnlyRead,
                 ResumeAutoAfterChoice = () => SettingsValues.ResumeAutoAfterChoice,
                 CanSave = () => ReadingReady,
-                BlockLocalInput = () => !UnityEngine.Application.isFocused,
+                BlockLocalInput = () => !Application.isFocused,
+                SkipHeld = () => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl),
+                SkipBlocked = () => QuickFeedback(T("읽은 대사만 건너뜁니다.", "Skipping read lines only.")),
                 IsTransitioning = () => _exiting || Blocked || _launcher.IsTransitioning,
             };
         }

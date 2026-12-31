@@ -78,10 +78,40 @@ namespace Ked.Samples.UI
                     Require(KeyDefaults[Array.IndexOf(Keys,KeyCode.S)]==4 && KeyDefaults[Array.IndexOf(Keys,KeyCode.W)]==16,
                         "save and flow shortcuts");
                 }
+                if(tab==8)
+                {
+                    YuzuButton Button(string name) => sheet.Root.GetComponentsInChildren<YuzuButton>().Single(b=>b.name==name);
+                    int key=Array.IndexOf(Keys,KeyCode.F7);
+                    Button("Key F7").onClick.Invoke();
+                    yield return Shot("keyboard-assign",()=>editShortcut==key);
+                    Require(sheet.Root.GetComponentsInChildren<YuzuButton>().Count(b=>b.name.StartsWith("Command "))==24,
+                        "all keyboard commands");
+                    Button("Command 23").onClick.Invoke();
+                    LoadShortcuts();
+                    Require(shortcuts[key]==DisabledCommand && !ShortcutHint(13).Contains("F7") &&
+                        KedUIUtil.CurrentFocus()==Button("Key F7").gameObject,"disable, reload and restore focus");
+                    Button("Key F7").onClick.Invoke();
+                    Require(BackInYuzu() && shortcuts[key]==DisabledCommand && editShortcut<0,"cancel reassignment");
+                    Button("Key F7").onClick.Invoke();
+                    Button("Command 20").onClick.Invoke();
+                    Require(ShortcutHint(20).Contains("F7"),"live binding hint");
+                }
+                if(tab==9)
+                {
+                    sheet.Root.GetComponentsInChildren<YuzuButton>().Single(b=>b.name=="Command 23").onClick.Invoke();
+                    Require(Binding(1)==DisabledCommand,"disable gamepad button");
+                    ResetDevice(9);
+                    Require(Binding(1)==Defaults[1] && shortcuts[Array.IndexOf(Keys,KeyCode.F7)]==20,"pad reset is isolated");
+                }
             }
             ClosePanel();
             yield return Wait(() => HomeVisible, "home");
 
+            var physicalSkip = _controls.SkipHeld;
+            var focusBlock = _controls.BlockLocalInput;
+            bool ctrl = false;
+            _controls.SkipHeld = () => ctrl;
+            _controls.BlockLocalInput = () => false; // The capture player may be in the background.
             for (int route = 0; route < 2; route++)
             {
                 OpenSheet(Sheet.Flow);
@@ -138,10 +168,30 @@ namespace Ked.Samples.UI
                     Require(_runtime.LineFlow.DisplayedLine.Line.Id==dialogue && Features.Backlogs.Count==5,"preview preserves progress");
                     ToggleSceneOnly();
                     Require(_playScreen.IsHudHidden,"hidden HUD");
-                    ToggleSceneOnly();
-                    Require(!_playScreen.IsHudHidden,"restored HUD");
+                    RunHud(6);
+                    Require(!_ui.HasPanel,"settings blocked while hidden");
+                    RunHud(shortcuts[Array.IndexOf(Keys,KeyCode.F7)]);
+                    Require(!_playScreen.IsHudHidden,"restore HUD via reassigned key");
+                    ResetDevice(8);
+                    Require(ShortcutHint(13).Contains("F7"),"restore keyboard defaults");
+                    yield return Wait(InLine,"HUD ready");
+                    var skipKey=dockKeys[13];
+                    ExecuteEvents.Execute(skipKey.gameObject,pointer,ExecuteEvents.pointerEnterHandler);
+                    yield return Shot("shortcut-hover",()=>hint.text.Contains("Ctrl") && hint.text.Contains("F7"));
+                    ExecuteEvents.Execute(skipKey.gameObject,pointer,ExecuteEvents.pointerExitHandler);
+                    skipKey.Pulse();
+                    Require(skipKey.image.sprite==YuzuUI.Asset("navy"),"instant shortcut press");
+                    yield return new WaitForSecondsRealtime(.35f);
+                    Require(skipKey.image.canvasRenderer.GetAlpha()<.01f,"shortcut release fade");
+                    var system=dockKeys[6].gameObject;
+                    ExecuteEvents.Execute(system,pointer,ExecuteEvents.pointerEnterHandler);
+                    Require(popupId<0 && pendingPopup==6,"hover does not open immediately");
+                    ExecuteEvents.Execute(system,pointer,ExecuteEvents.pointerExitHandler);
+                    Require(pendingPopup<0,"passing over a popup button cancels the request");
                     RunHud(17);
                     yield return Shot("volume",()=>popupId==17);
+                    RunHud(17);
+                    Require(popupId<0,"volume shortcut closes its own panel");
                     ShowPopup(6);
                     yield return Shot("popup", InLine);
                     HidePopup();
@@ -193,6 +243,7 @@ namespace Ked.Samples.UI
                 yield return Wait(InLine, "playing");
                 double deadline = Time.realtimeSinceStartupAsDouble + 160;
                 bool submitted = false;
+                bool onlyRead = OnlyRead;
                 var lines = new System.Collections.Generic.List<string>();
                 while (!(_ui.TopPanel is EpisodeEndPanel))
                 {
@@ -201,6 +252,13 @@ namespace Ked.Samples.UI
                     {
                         string id = _runtime.LineFlow.DisplayedLine.Line.Id;
                         if (lines.LastOrDefault() != id) lines.Add(id);
+                        if (!submitted && id == "line:sf01_006" && !_playScreen.Options.IsShowing)
+                        {
+                            SettingsValues.ReadOnlySkip = false;
+                            ctrl = true;
+                            yield return null;
+                            continue;
+                        }
                     }
                     if (_playScreen.Options.IsShowing)
                     {
@@ -210,6 +268,9 @@ namespace Ked.Samples.UI
                                 .Where(i => i.IsBound && i.IsInteractable()).ToArray();
                             if (choices.Length == 2)
                             {
+                                Require(ctrl && !Skipping,"Ctrl pauses at choice");
+                                RunHud(13);
+                                Require(!Skipping && _playScreen.Options.IsShowing,"skip command ignored at choice");
                                 if (route == 0)
                                 {
                                     yield return Shot("choice", () => _playScreen.Options.IsShowing);
@@ -220,8 +281,30 @@ namespace Ked.Samples.UI
                                     ClosePanel();
                                     yield return Wait(()=>!_ui.HasPanel && _playScreen.Options.IsShowing,"choice remains pending");
                                 }
+                                else ctrl = false;
+                                yield return new WaitForSecondsRealtime(.2f);
+                                Require(!Skipping && _playScreen.Options.IsShowing,"choice waits for submit");
                                 choices[route].OnSubmit(new BaseEventData(EventSystem.current));
                                 submitted = true;
+                                string first = route == 0 ? "line:sf01_007" : "line:sf01_010";
+                                while (!InLine() || _runtime.LineFlow.DisplayedLine.Line.Id != first)
+                                {
+                                    Require(Time.realtimeSinceStartupAsDouble < deadline,"branch entry");
+                                    yield return null;
+                                }
+                                yield return new WaitForEndOfFrame();
+                                Require(Skipping == ctrl,"resume only while Ctrl is held, route "+route);
+                                ctrl = false;
+                                yield return new WaitForSecondsRealtime(.12f);
+                                Require(!Skipping, "release Ctrl");
+                                SettingsValues.ReadOnlySkip = true;
+                                ctrl = true;
+                                yield return new WaitForSecondsRealtime(.55f);
+                                Require(!Skipping && !Library.WasRead && _runtime.LineFlow.DisplayedLine.Line.Id == first,
+                                    "unread branch protected");
+                                ctrl = false;
+                                SettingsValues.ReadOnlySkip = onlyRead;
+                                Debug.Log("YUZU_CTRL_CHOICE_OK route="+route);
                             }
                         }
                     }
@@ -271,7 +354,24 @@ namespace Ked.Samples.UI
                 ClosePanel();
                 yield return Wait(()=>HomeVisible,"back from sheet");
             }
-            File.WriteAllText(Path.Combine(folder, "passed.txt"), Library.Title + " · 104/36, reject, repair, reset, unchanged slot, restore, both routes and extras");
+            // A toggle has no physical hold to resume after the choice.
+            _launcher.StartChapter(_story.StartChapterId);
+            yield return Wait(InLine,"toggle run");
+            bool restoreReadOnly=OnlyRead;
+            SettingsValues.ReadOnlySkip=false;
+            RunHud(13);
+            Require(Skipping,"toggle starts skipping");
+            yield return Wait(()=>_playScreen.Options.IsShowing,"toggle reaches choice");
+            Require(!Skipping,"toggle stops at choice");
+            _playScreen.GetComponentsInChildren<CustomOptionItem>().First(i=>i.IsBound && i.IsInteractable())
+                .OnSubmit(new BaseEventData(EventSystem.current));
+            yield return Wait(()=>InLine() && _runtime.LineFlow.DisplayedLine.Line.Id=="line:sf01_007","toggle branch");
+            Require(!Skipping,"toggle stays off after choice");
+            SettingsValues.ReadOnlySkip=restoreReadOnly;
+            _controls.SkipHeld = physicalSkip;
+            _controls.BlockLocalInput = focusBlock;
+            Debug.Log("YUZU_TOGGLE_CHOICE_OK");
+            File.WriteAllText(Path.Combine(folder, "passed.txt"), Library.Title + " · 104/36, reject, repair, reset, unchanged slot, restore, both routes, extras, shortcuts and held / released / toggle skip");
             Application.Quit(0);
         }
 

@@ -23,6 +23,7 @@ namespace Ked.Samples.UI
         private bool _pinned;
         private int _uiInputFrame = -1;
         private int _readFrame = -1;
+        private bool _skipHeld;
         private readonly EllipsisBreathTypewriter _typewriter;
         private LinePresentationContext _typing;
         private PlayLineScroll _pages;
@@ -57,10 +58,31 @@ namespace Ked.Samples.UI
 
         // 툴 시크는 현재 UI 상태만 본다. 폴러의 한 프레임 유예는 키 입력에만 적용한다.
         public Func<bool> BlockLocalInput { get; set; }
+        public Func<bool> SkipHeld { get; set; }
+        public Action SkipBlocked { get; set; }
         public bool UiOwnsInput => _ui.CurrentRoot != _screen || _ui.HasPanel ||
                                    _screen.IsHudHidden || IsTransitioning?.Invoke() == true;
 
         private bool IsInputBlocked()
+        {
+            // Yuzu 씬은 Ctrl만 직접 처리한다. 공통 폴러는 차단 중에 이전 키 상태를 유지한다.
+            // 선택지를 경계로 눌림을 다시 판정하고, 일반 UI 차단이나 미독 정지 때는 재시작하지 않는다.
+            bool blocked = BlocksPlayback();
+            bool held = _bound && !_screen.Options.IsShowing && SkipHeld?.Invoke() == true;
+            if (_skipHeld && !held)
+            {
+                _skipHeld = false;
+                if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
+            }
+            else if (!_skipHeld && held && !blocked)
+            {
+                _skipHeld = true;
+                BeginSkip();
+            }
+            return blocked;
+        }
+
+        private bool BlocksPlayback()
         {
             if (UiOwnsInput || BlockLocalInput?.Invoke() == true || _previousBlock?.Invoke() == true)
                 _uiInputFrame = Time.frameCount;
@@ -219,11 +241,14 @@ namespace Ked.Samples.UI
         {
             if (UiOwnsInput || _screen.Options.IsShowing || _state.IsTimePreview) return;
             if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
-            else
-            {
-                _runtime.Features.BeginRapidSkip();
-                if (_state.IsRapidSkipMode && _state.IsAutoMode) _runtime.Features.ToggleAuto();
-            }
+            else BeginSkip();
+        }
+
+        private void BeginSkip()
+        {
+            _runtime.Features.BeginRapidSkip();
+            if (!_state.IsRapidSkipMode) SkipBlocked?.Invoke();
+            else if (_state.IsAutoMode) _runtime.Features.ToggleAuto();
         }
 
         public void StopPlaybackModes()

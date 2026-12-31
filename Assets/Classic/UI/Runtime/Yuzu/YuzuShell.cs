@@ -115,6 +115,7 @@ namespace Ked.Samples.UI
         void DrawSheet()
         {
             sheet.Clear();
+            inputFocus = null;
             readerBack = readerNext = null;
             bool flow = section == Sheet.Flow;
             sheet.Box(-1800,-1080,5520,3240,Hex("ABDFFA"),0).raycastTarget = true;
@@ -125,7 +126,7 @@ namespace Ked.Samples.UI
                 if (section == Sheet.Settings)
                 {
                     sheet.Stamp("inset",50,993,710,66);
-                    if (tab!=7) sheet.Stamp("citrus",1780,862,134,134);
+                    if (tab<7) sheet.Stamp("citrus",1780,862,134,134);
                 }
 
             }
@@ -145,7 +146,7 @@ namespace Ked.Samples.UI
             else if (flow) DrawFlow();
             else DrawGallery();
             if (section == Sheet.Extra) sheet.Stamp("citrus",1804,883,111,111);
-            KedUIUtil.Focus(back);
+            KedUIUtil.Focus(inputFocus ? inputFocus : back);
         }
 
         bool BackInYuzu()
@@ -175,25 +176,28 @@ namespace Ked.Samples.UI
             sheet?.Fit();
             popup?.Fit();
             if (_dialog != null || _exiting || Blocked || !Application.isFocused || _ui.HasPanel ||
-                !IsPlayRoot || _launcher.IsTransitioning || _loadingQuick) gesture=null;
+                !IsPlayRoot || _launcher.IsTransitioning || _loadingQuick)
+            {
+                gesture=null;
+                pendingPopup=-1;
+            }
             if (_dialog != null || _exiting || Blocked || !Application.isFocused) return false;
             if (_ui.TopPanel is StoryPanel)
             {
-                if (section==Sheet.Settings && Input.GetMouseButtonDown(1))
-                {
-                    ClosePanel();
-                    if (IsPlayRoot && !_playScreen.IsHudHidden) ToggleSceneOnly();
-                    _lastInputFrame=Time.frameCount;
-                    return true;
-                }
                 if (readerBack != null)
                 {
                     if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.RightArrow)) readerNext?.Invoke();
                 }
-                else if (section == Sheet.Settings && Input.GetKeyDown(KeyCode.Tab))
+                else if (section == Sheet.Settings)
                 {
-                    tab = (tab+1)%10;
-                    DrawSheet();
+                    if (Input.GetKeyDown(KeyCode.Tab))
+                    {
+                        tab = (tab+(ShiftHeld?-1:1)+Tabs.Length)%Tabs.Length;
+                        page=0;
+                        DrawSheet();
+                        return true;
+                    }
+                    if (InputSettingsKey()) return true;
                 }
                 else if (section == Sheet.Flow && Input.mouseScrollDelta.y != 0)
                     MoveFlow(Input.mouseScrollDelta.y > 0 ? -1 : 1);

@@ -184,7 +184,6 @@ namespace Ked.Samples.UI
             if (!IsPlayRoot || _ui.HasPanel || _launcher.IsTransitioning) return;
             if (_playScreen.Options.IsShowing)
             {
-                if (Skipping) Features.EndRapidSkip();
                 // 선택지 바깥을 눌러 포커스가 빠진 뒤에도 방향키로 다시 고를 수 있다.
                 if (_playScreen.Options.Group.interactable && KedUIUtil.CurrentFocus() == null &&
                     (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)))
@@ -193,7 +192,7 @@ namespace Ked.Samples.UI
             }
             if (_playScreen.IsHudHidden)
             {
-                if (Input.GetKeyDown(KeyCode.H) || Input.GetKeyDown(KeyCode.Space))
+                if (Input.GetKeyDown(KeyCode.Space))
                 {
                     _controls.RestoreHud();
                     _lastInputFrame = Time.frameCount;

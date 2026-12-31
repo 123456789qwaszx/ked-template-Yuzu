@@ -49,23 +49,33 @@ namespace Ked.Samples.UI
     {
         int mouseSlot=6;
         static readonly int[] Palette={2,4,3,5,6,17,7,8,10,9,11,12,13,14,15,16,18,19,21,20,0,1,22,23};
-        static readonly string[] MouseIcons={"pin","adjust","save","load","save","load","settings","prev3","prev2",
+        static readonly string[] CommandIcons={"pin","adjust","save","load","save","load","settings","prev3","prev2",
             "book","prev1","next1","play","next2","next2","next3","flow","volume","voice","star","eye","home","art","unbind"};
+
+        YuzuButton CommandTile(int cmd,string title,float x,float y,float w,float h,Action onPress,bool selected)
+        {
+            float icon=h>=120?48:39;
+            var key=sheet.Key(title,x,y,w,h,onPress,selected,20,selected?"coral":"tile");
+            var label=key.GetComponentInChildren<TMP_Text>();
+            label.margin=new Vector4(6,icon+5,6,0);
+            label.enableAutoSizing=true;
+            label.fontSizeMin=15;
+            label.fontSizeMax=w>200?24:20;
+            var glyph=sheet.Stamp("icon-"+CommandIcons[cmd],x+(w-icon)/2,y+10,icon,icon);
+            glyph.transform.SetParent(key.transform,true);
+            key.Decorate(glyph);
+            key.name="Command "+cmd;
+            return key;
+        }
 
         void MousePage()
         {
             var names=Commands;
-            string Caption(int id)=>id==23 ? T("사용 안 함","Disabled") : id==22 ? T("전체 화면","Fullscreen") : names[id];
             var slots=new[]{T("가운데 클릭","Middle click"),"","","",T("왼쪽","Left"),T("오른쪽","Right"),T("위","Up"),T("아래","Down")};
             var instructions=T("명령을 왼쪽 칸에 끌어 놓거나, 칸을 선택한 다음 명령을 누르세요.",
                 "Drag a command to a slot, or select a slot and click a command.");
-            void Title(string text,float x)
-            {
-                sheet.Stamp("icon-next1",x,184,28,28,Blue);
-                sheet.Label(text,x+44,167,665,58,29,TextAlignmentOptions.Left,Ink,true);
-            }
-            Title(T("마우스 제스처","Mouse gestures"),112);
-            Title(T("명령 팔레트","Command palette"),994);
+            InputHeading(T("마우스 제스처","Mouse gestures"),112);
+            InputHeading(T("명령 팔레트","Command palette"),994);
             sheet.Box(948,185,2,727,Mist,0);
             void Toggle(string pref,string caption,float x,float w)
             {
@@ -98,26 +108,14 @@ namespace Ked.Samples.UI
                 PlayerPrefs.SetInt(YuzuKey+"button"+slot,command);
                 DrawSheet();
             }
-            YuzuButton Tile(int cmd,float x,float y,float w,float h,Action onPress,bool selected,bool slot)
-            {
-                var key=sheet.Key(Caption(cmd),x,y,w,h,onPress,selected,20,selected?"coral":"tile");
-                var label=key.GetComponentInChildren<TMP_Text>();
-                label.margin=new Vector4(6,51,6,0);
-                label.enableAutoSizing=true;
-                label.fontSizeMin=15;
-                label.fontSizeMax=20;
-                var glyph=sheet.Stamp("icon-"+MouseIcons[cmd],x+w*.5f-24,y+10,48,48,selected?Color.white:Blue);
-                glyph.transform.SetParent(key.transform,true);
-                key.name=(slot?"Slot ":"Command ")+cmd;
-                return key;
-            }
             void Slot(int id,float x,float y)
             {
-                var key=Tile(Binding(id),x,y,156,103,()=>{mouseSlot=id;DrawSheet();},id==mouseSlot,true);
+                var key=CommandTile(Binding(id),names[Binding(id)],x,y,156,103,()=>{mouseSlot=id;DrawSheet();},id==mouseSlot);
                 key.name="Mouse Slot "+id;
+                if(id==mouseSlot) inputFocus=key;
                 key.gameObject.AddComponent<YuzuCommandDrop>().Assign=command=>Assign(id,command);
                 key.gameObject.AddComponent<YuzuHover>().Changed=over=>{
-                    if(help) help.text=over?slots[id]+"    /    "+Caption(Binding(id)):instructions;
+                    if(help) help.text=over?slots[id]+"    /    "+names[Binding(id)]:instructions;
                 };
             }
             Slot(6,321,357); Slot(7,321,735); Slot(4,89,535); Slot(5,539,535); Slot(0,716,436);
@@ -129,14 +127,14 @@ namespace Ked.Samples.UI
             for(int i=0;i<Palette.Length;i++)
             {
                 int cmd=Palette[i];
-                var tile=Tile(cmd,1000+(i%6)*134,322+i/6*145,128,126,()=>Assign(mouseSlot,cmd),cmd==Binding(mouseSlot),false);
+                var tile=CommandTile(cmd,names[cmd],1000+(i%6)*134,322+i/6*145,128,126,()=>Assign(mouseSlot,cmd),cmd==Binding(mouseSlot));
                 var drag=tile.gameObject.AddComponent<YuzuCommandDrag>();
                 drag.Command=cmd;
                 drag.Ghost=ghost.rectTransform;
-                drag.Begin=id=>{text.text=Caption(id);ghost.transform.SetAsLastSibling();};
+                drag.Begin=id=>{text.text=names[id];ghost.transform.SetAsLastSibling();};
                 drag.End=()=>{if(help)help.text=instructions;};
                 tile.gameObject.AddComponent<YuzuHover>().Changed=over=>{
-                    if(help) help.text=over?slots[mouseSlot]+"    /    "+Caption(cmd):instructions;
+                    if(help) help.text=over?slots[mouseSlot]+"    /    "+names[cmd]:instructions;
                 };
             }
         }

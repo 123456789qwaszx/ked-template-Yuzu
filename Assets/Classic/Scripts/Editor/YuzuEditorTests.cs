@@ -29,6 +29,14 @@ namespace Ked.Yuzu.Tests
         }
 
         [Test]
+        public void OnlyPlayScreenControlsPollsHeldSkip()
+        {
+            var scene=System.IO.File.ReadAllText(ClassicSceneUI.ScenePath);
+            StringAssert.Contains("rapidSkipLeft: 0",scene);
+            StringAssert.Contains("rapidSkipRight: 0",scene);
+        }
+
+        [Test]
         public void QuickSaveKeyDoesNotAlsoToggleSpeed()
         {
             var scene=System.IO.File.ReadAllText(ClassicSceneUI.ScenePath);
