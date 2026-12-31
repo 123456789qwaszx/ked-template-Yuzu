@@ -58,6 +58,8 @@
 
 ## Hierarchy에서 실제 화면 찾기
 
+[UI 구조 조사와 화면 흐름](../UI-ARCHITECTURE.ko.md) · [49장 대조표와 단축키 배정](../UI-REFERENCE.ko.md)
+
 Play 모드에서 `KedUICanvas`를 펼친다. [KedUIHost](../../Assets/Classic/UI/Runtime/KedUIHost.cs)가 씬에 배치된 화면을 UIPresentationFlow에 등록한다. `RootLayer`에는 타이틀과 본편이 번갈아 표시되고, `PanelLayer`에는 메뉴가 쌓인다. `OverlayLayer`에는 확인창과 알림이 있다.
 
 | 찾는 화면 | 실행 중 살펴볼 곳 | 화면을 만드는 코드 |
