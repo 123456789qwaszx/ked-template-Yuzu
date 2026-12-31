@@ -80,12 +80,12 @@
 Unity 6000.3.16f1의 Windows 빌드 모듈, Python 3.12, Git과 Git Bash를 사용합니다. 저장소를 같은 부모 폴더에 두고 Unity를 닫은 상태에서 실행합니다. 다음 명령은 저장소 루트 기준입니다.
 
 ```sh
-bash scripts/setup-local-packages.sh
+bash scripts/setup-local-packages.sh --build-tools
 python -X utf8 scripts/build-windows.py --check
 python -X utf8 scripts/build-windows.py --output Builds/1.2.0
 ```
 
-- 준비 스크립트는 없는 `ked-command-executor`, `ked-progression-runtime`, `UIPresentationFlow`, `ked-presentation-runtime`을 고정 커밋으로 가져옵니다. 기존 체크아웃은 그대로 둡니다. Unity에서 열 때는 `Assets/Classic/Scenes/Classic.unity`를 사용합니다.
+- Unity Play는 `bash scripts/setup-local-packages.sh`로 `ked-command-executor`와 `ked-progression-runtime`만 준비합니다. `Assets/UIPresentationFlow`와 `Assets/Ked.Presentation`은 이 저장소에서 직접 수정합니다. Windows 빌드 시 `--build-tools`를 붙이면 Python 도구를 위해 `ked-presentation-runtime`도 가져옵니다. 기존 체크아웃은 그대로 둡니다. Unity에서 열 때는 `Assets/Classic/Scenes/Classic.unity`를 사용합니다.
 - Unity 경로가 다르면 `--unity`로 지정합니다. 새 출력 경로를 사용하세요. 공통 런타임이 Git에 등록된 에셋과 견본 자료를 검사하므로 새 파일과 .meta를 먼저 등록합니다.
 - 검수용 Player가 화면과 해금 조건을 검사한 뒤 배포용 Player를 따로 빌드합니다. 검수 코드와 저장 위치 재지정은 배포 빌드에서 제외됩니다. 검증을 마친 동일 소스의 캡처를 재사용하려면 `--captures Builds/1.2.0/qa/captures`를 지정합니다.
 - 출력의 `template-feed/ked-template-yuzu` 폴더 전체를 Launcher 실행 파일 옆 `template-feed/`에 넣거나, Launcher를 빌드하기 전에 `ked-launcher/artifacts/template-feed/`에 넣습니다. 폴더에는 목록 정보, 8장 미리보기, 버전별 release.json, 지문, 설치 ZIP이 들어갑니다. 바이너리와 로컬 설치본은 Git에서 제외합니다.

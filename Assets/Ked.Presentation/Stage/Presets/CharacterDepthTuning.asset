@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0eb7388701df5fe46b03c2a443ce1e76, type: 3}
+  m_Name: CharacterDepthTuning
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterDepthTuningSO
+  anchors:
+  - depth: 0
+    scale: 0.50351
+    y: 784
+  - depth: 10
+    scale: 0.80796
+    y: 224
+  - depth: 14
+    scale: 1
+    y: 0
+  - depth: 16
+    scale: 1.09602
+    y: -112
+  - depth: 20
+    scale: 1.28806
+    y: -336

@@ -58,7 +58,8 @@ public static class ClassicSceneUI
             }
             const string units = "Assets/Classic/UI/Screens";
             // 타이틀·설정·감상은 프로젝트의 GameAudioMixer를 함께 사용한다.
-            var rules = new UIScreenUnits(units, "Assets/Classic/UI/Common", "Assets/Classic/UI/Fonts", "Assets/Classic/Settings");
+            var rules = new UIScreenUnits(units, "Assets/Classic/UI/Common", "Assets/Classic/UI/Fonts",
+                "Assets/Classic/Settings", "Assets/UIPresentationFlow/Runtime");
             rules.Audit(problems);
             UIScreenValidation.Run(new[] { units }, problems,
                 UIScreenChecks.WidgetRefs | UIScreenChecks.PresentationIds);

@@ -1,0 +1,17 @@
+{
+    "name": "Ked.Presentation.Stage",
+    "rootNamespace": "",
+    "references": [
+        "Ked.Presentation.Core",
+        "Ked.CommandExecutor"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

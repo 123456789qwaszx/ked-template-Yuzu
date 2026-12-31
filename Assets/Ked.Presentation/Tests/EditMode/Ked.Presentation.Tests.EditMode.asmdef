@@ -1,0 +1,29 @@
+{
+    "name": "Ked.Presentation.Tests.EditMode",
+    "rootNamespace": "",
+    "references": [
+        "Ked.Presentation.Core",
+        "Ked.Presentation.Tests.PlayMode",
+        "Ked.Presentation.Stage",
+        "Ked.Presentation.Playback",
+        "Ked.CommandExecutor",
+        "Ked.Presentation.Editor",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

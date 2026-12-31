@@ -1,0 +1,20 @@
+{
+    "name": "Ked.Presentation.Playback",
+    "rootNamespace": "",
+    "references": [
+        "Ked.Presentation.Core",
+        "Ked.Presentation.Stage",
+        "Ked.CommandExecutor",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

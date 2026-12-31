@@ -7,7 +7,7 @@ if not exist "%UNITY_EDITOR%" (
     pause
     exit /b 1
 )
-for %%R in (ked-command-executor ked-progression-runtime UIPresentationFlow ked-presentation-runtime) do (
+for %%R in (ked-command-executor ked-progression-runtime) do (
     if not exist "..\%%R\Assets" (
         echo Missing %%R. Run bash scripts/setup-local-packages.sh in Git Bash first.
         pause

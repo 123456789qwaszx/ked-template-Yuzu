@@ -1,0 +1,504 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using TMPro;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+// typewriter only controls TMP's maxVisibleCharacters.
+public sealed class EllipsisBreathTypewriter : MonoBehaviour
+{
+    // ---- Inspector / Tuning ----
+    [Header("Speed")]
+    [Min(0f)] public float unitsPerSecond = 30f;
+
+    [Header("Breath Multipliers")]
+    [Min(0f)] public float multWhitespace      = 0.35f;
+    [Min(0f)] public float multComma           = 1.7f;
+    [Min(0f)] public float multColonSemicolon  = 2.0f;
+    [Min(0f)] public float multPeriod          = 3.2f;
+    [Min(0f)] public float multQuestionExclaim = 3.6f;
+    [Min(0f)] public float multEllipsisChar    = 5.2f;
+    [Min(0f)] public float multTripleDotToken  = 0.8f; // "..." token as a whole
+
+    [Tooltip("Small random jitter factor (0~0.2). 0.08 is usually enough.")]
+    [Range(0f, 0.2f)] public float jitterRatio = 0.08f;
+
+    [Tooltip("Slightly slower ramp at the beginning of the line (0 disables).")]
+    [Range(0, 40)] public int startRampUnits = 10;
+
+    [Tooltip("Extra delay multiplier at the beginning (1 = no extra delay). Higher = slower start.")]
+    [Range(1f, 2f)] public float startSlowdownMultiplier = 1.25f;
+
+    [Header("Delay Cap")]
+    [Min(0f)] [SerializeField] private float normalDelayCap = 0.35f;
+    [Min(0f)] [SerializeField] private float speedupDelayCap = 0.08f;
+
+    // 글을 보이는 동안 부르는 쪽 — 조립 루트가 꽂는다(글자 자리의 앵커 · 자동 진행).
+    public List<ILineRevealHandler> RevealHandlers { get; set; } = new();
+
+    // ---- Runtime Binding ----
+    private TMP_Text _typewriterText;
+
+    private float _speedMultiplier = 1f;
+    private int _runId;
+
+    // 같은 줄을 거듭 검토할 때는 글자마다 기다리는 시간의 무작위 편차를 끌 수 있다.
+    public Func<bool> SuppressJitter { private get; set; }
+
+    public float SpeedMultiplier => _speedMultiplier;
+
+    public void SetSpeedMultiplier(float multiplier) =>
+        _speedMultiplier = Mathf.Clamp(multiplier, 0.05f, 32f);
+
+    public void SetTextView(TMP_Text textView) => _typewriterText = textView;
+
+    // 글자 사이의 기다림을 재는 시계 — 연출과 같은 배율로 흐른다(느린 배속). 조립 루트가 꽂는다.
+    private PlaybackClock _clock;
+
+    public void UseClock(PlaybackClock clock) => _clock = clock;
+
+    public void PrepareForContent(string text)
+    {
+        if (_typewriterText == null)
+        {
+            Debug.LogError("[Typewriter] PrepareForContent: no text view is available.");
+            return;
+        }
+
+        _typewriterText.maxVisibleCharacters = 0;
+        _typewriterText.SetText(text);
+        _typewriterText.ForceMeshUpdate(true, true);
+    }
+
+    // 실시간 재생과 같은 TMP 글자 단위, 문장 부호와 첫 글자 감속을 사용한다.
+    // 프레임을 기다리는 대신 각 글자 뒤에 흐를 시간을 넘긴다. ...는 마지막 점 뒤에서만 기다린다.
+    internal Action<LineTimePreview> PrepareTimePreview()
+    {
+        ++_runId;
+        TMP_TextInfo info = _typewriterText.textInfo;
+        List<int> counts = BuildRevealCountsFromTMP(info, info.characterCount);
+        var delays = new double[info.characterCount];
+        double seconds = CalculateSecondPerChar();
+        for (int unit = 0; unit < counts.Count; unit++)
+        {
+            double delay = CalculateDelayForRevealUnit(unit, counts[unit], counts,
+                info, info.characterCount, seconds, 0f);
+            delays[counts[unit] - 1] = Math.Max(0.0, Math.Min(delay, GetCurrentDelayCap()));
+        }
+        // 글자 수와 대기는 이 줄을 여는 한 번만 계산하고, 표시는 요청마다 한 번만 쓴다.
+        TMP_Text target = _typewriterText;
+        int visible = 0;
+        Action<int> reveal = count => visible = count;
+        return preview =>
+        {
+            visible = 0;
+            preview.RunText(delays, reveal);
+            target.maxVisibleCharacters = visible;
+        };
+    }
+
+    // 줄 하나의 글을 한 글자씩 보인다.
+    // hurryToken — 첫 클릭. 남은 글을 줄 끝까지 빠르게 찍는다(그때 onHurryStarted를 한 번 부른다).
+    // hardCancelToken — 이 줄의 표시가 무효가 됐다. 남은 글을 보이지 않고 바로 멈춘다.
+    public async Awaitable RunTypewriter(
+        CancellationToken hurryToken,
+        CancellationToken hardCancelToken,
+        Action onHurryStarted,
+        LinePlaybackTrace trace = null)
+    {
+        if (_typewriterText == null)
+            return;
+
+        int myRunId = ++_runId;
+        float lineJitter = SuppressJitter?.Invoke() == true ? 0f : jitterRatio;
+        int totalLineCharacterCount = 0;
+
+        bool hurryActive = false;
+        CancellationTokenRegistration hurryRegistration = default;
+
+        void ActivateHurry()
+        {
+            if (hurryActive)
+                return;
+
+            hurryActive = true;
+
+            try
+            {
+                onHurryStarted.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+        }
+
+        if (hurryToken.CanBeCanceled)
+            hurryRegistration = hurryToken.Register(ActivateHurry);
+
+        try
+        {
+            InvokeHandlers(h => h.OnLineDisplayBegin());
+
+            TMP_TextInfo textInfo = _typewriterText.textInfo;
+            totalLineCharacterCount = textInfo.characterCount;
+
+            List<int> revealCounts =
+                BuildRevealCountsFromTMP(textInfo, totalLineCharacterCount);
+
+            int prevVisibleCount = 0;
+
+            for (int unit = 0; unit < revealCounts.Count; unit++)
+            {
+                if (myRunId != _runId)
+                    return;
+
+                if (hardCancelToken.IsCancellationRequested)
+                    return;
+
+                if (hurryToken.IsCancellationRequested)
+                    ActivateHurry();
+
+                int targetVisibleCount =
+                    Mathf.Clamp(revealCounts[unit], 0, totalLineCharacterCount);
+
+                for (int visibleCount = prevVisibleCount;
+                     visibleCount < targetVisibleCount;
+                     visibleCount++)
+                {
+                    if (myRunId != _runId)
+                        return;
+
+                    if (hardCancelToken.IsCancellationRequested)
+                        return;
+
+                    if (hurryToken.IsCancellationRequested)
+                        ActivateHurry();
+
+                    if ((uint)visibleCount >= (uint)totalLineCharacterCount)
+                        continue;
+
+                    int plainIndex = visibleCount;
+
+                    for (int i = 0; i < RevealHandlers.Count; i++)
+                    {
+                        try
+                        {
+                            await RevealHandlers[i]
+                                .OnCharacterWillAppear(plainIndex, hardCancelToken);
+                        }
+                        catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
+                        {
+                            return;
+                        }
+                        catch (Exception ex)
+                        {
+                            Debug.LogException(ex);
+#if UNITY_EDITOR
+                            throw;
+#endif
+                        }
+
+                        if (myRunId != _runId || _typewriterText == null)
+                            return;
+
+                        if (hardCancelToken.IsCancellationRequested)
+                            return;
+                    }
+
+                    if (myRunId != _runId || _typewriterText == null)
+                        return;
+
+                    if (hardCancelToken.IsCancellationRequested)
+                        return;
+
+                    _typewriterText.maxVisibleCharacters = visibleCount + 1;
+                    trace?.Reveal(visibleCount + 1);
+                }
+
+                prevVisibleCount = targetVisibleCount;
+
+                double secondPerChar = CalculateSecondPerChar();
+
+                if (secondPerChar > 0)
+                {
+                    double delay = CalculateDelayForRevealUnit(
+                        unit,
+                        targetVisibleCount,
+                        revealCounts,
+                        textInfo,
+                        totalLineCharacterCount,
+                        secondPerChar,
+                        lineJitter);
+
+                    double cap = GetCurrentDelayCap();
+                    delay = Math.Max(0.0, Math.Min(delay, cap));
+
+                    double waited = 0;
+
+                    while (myRunId == _runId &&
+                           !hardCancelToken.IsCancellationRequested &&
+                           waited < delay)
+                    {
+                        if (hurryToken.IsCancellationRequested)
+                        {
+                            ActivateHurry();
+                            break;
+                        }
+
+                        double t0 = _clock.Now;
+                        await Awaitable.NextFrameAsync();
+                        double t1 = _clock.Now;
+
+                        waited += t1 - t0;
+                    }
+                }
+            }
+
+            if (hardCancelToken.IsCancellationRequested)
+                return;
+
+            RevealAllAndComplete(totalLineCharacterCount, myRunId);
+        }
+        catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+
+            // 예외로 글을 한꺼번에 보인 실행은 정상적인 시간표로 내보내지 않는다.
+            trace?.Cancel();
+            if (myRunId == _runId && _typewriterText != null)
+            {
+                _typewriterText.maxVisibleCharacters = int.MaxValue;
+                InvokeHandlers(h => h.OnLineDisplayComplete());
+            }
+        }
+        finally
+        {
+            hurryRegistration.Dispose();
+        }
+    }
+
+    private void InvokeHandlers(Action<ILineRevealHandler> action)
+    {
+        for (int i = 0; i < RevealHandlers.Count; i++)
+        {
+            try
+            {
+                action(RevealHandlers[i]);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
+        }
+    }
+
+    private void RevealAllAndComplete(
+        int count,
+        int runId)
+    {
+        if (runId != _runId || _typewriterText == null)
+            return;
+
+        _typewriterText.maxVisibleCharacters = count;
+
+        InvokeHandlers(h => h.OnLineDisplayComplete());
+    }
+
+    private double CalculateDelayForRevealUnit(
+        int unit,
+        int targetVisibleCount,
+        List<int> revealCounts,
+        TMP_TextInfo textInfo,
+        int totalLineCharacterCount,
+        double secondPerChar,
+        float lineJitter)
+    {
+        double delay = secondPerChar;
+
+        if (targetVisibleCount <= 0)
+            return delay;
+
+        int prevUnitTargetCount = unit > 0
+            ? Mathf.Clamp(revealCounts[unit - 1], 0, totalLineCharacterCount)
+            : 0;
+
+        int tokenLength =
+            Mathf.Clamp(targetVisibleCount - prevUnitTargetCount, 1, 8);
+
+        char lastChar = '\0';
+        int lastIndex = targetVisibleCount - 1;
+
+        if ((uint)lastIndex < (uint)textInfo.characterCount)
+            lastChar = textInfo.characterInfo[lastIndex].character;
+
+        double multiplier = GetDelayMultiplier(lastChar);
+
+        if (tokenLength == 3 && lastChar == '.')
+            multiplier = Mathf.Max((float)multiplier, multTripleDotToken);
+
+        if (startRampUnits > 0 &&
+            startSlowdownMultiplier > 1f &&
+            unit < startRampUnits)
+        {
+            float rampProgress = startRampUnits <= 1
+                ? 1f
+                : unit / (float)(startRampUnits - 1);
+
+            float ramp = Mathf.Lerp(
+                startSlowdownMultiplier,
+                1f,
+                rampProgress);
+
+            multiplier *= ramp;
+        }
+
+        if (_speedMultiplier > 1.01f)
+            multiplier = 1.0 + (multiplier - 1.0) * 0.2;
+
+        delay *= multiplier;
+
+        if (lineJitter > 0f)
+        {
+            float jitter = Random.Range(-lineJitter, lineJitter);
+            delay *= 1.0 + jitter;
+        }
+
+        return delay;
+    }
+
+    private double GetCurrentDelayCap()
+    {
+        return _speedMultiplier > 1.01f
+            ? Mathf.Max(0f, speedupDelayCap)
+            : Mathf.Max(0f, normalDelayCap);
+    }
+    
+    private double CalculateSecondPerChar()
+    {
+        float charsPerSecond =
+            Mathf.Max(0f, unitsPerSecond) *
+            Mathf.Max(0.01f, _speedMultiplier);
+
+        return charsPerSecond > 0f
+            ? 1.0 / charsPerSecond
+            : 0.0;
+    }
+
+    private double GetDelayMultiplier(char c)
+    {
+        if (c == ' ' || c == '\t' || c == '\u00A0')
+            return multWhitespace;
+
+        if (c == ',' || c == '，')
+            return multComma;
+
+        if (c == ':' || c == ';')
+            return multColonSemicolon;
+
+        if (c == '.' || c == '。')
+            return multPeriod;
+
+        if (c == '?' || c == '？' || c == '!' || c == '！')
+            return multQuestionExclaim;
+
+        if (c == '…')
+            return multEllipsisChar;
+
+        return 1.0;
+    }
+
+    private static List<int> BuildRevealCountsFromTMP(
+        TMP_TextInfo info,
+        int visibleCharacterCount)
+    {
+        var result = new List<int>(Mathf.Max(8, visibleCharacterCount));
+        int lastAdded = 0;
+
+        void AddCount(int count)
+        {
+            count = Mathf.Clamp(count, 0, visibleCharacterCount);
+            if (count <= lastAdded)
+                return;
+
+            result.Add(count);
+            lastAdded = count;
+        }
+
+        int i = 0;
+        while (i < visibleCharacterCount)
+        {
+            if (lastAdded >= visibleCharacterCount)
+                break;
+
+            int tokenLen = 1;
+
+            char c0 = info.characterInfo[i].character;
+
+            if (c0 == '.' && i + 2 < visibleCharacterCount)
+            {
+                char c1 = info.characterInfo[i + 1].character;
+                char c2 = info.characterInfo[i + 2].character;
+
+                if (c1 == '.' && c2 == '.')
+                    tokenLen = 3;
+            }
+
+            AddCount(i + tokenLen);
+            i += tokenLen;
+        }
+
+        return result;
+    }
+
+    #region ResetSettings
+
+    private const float DefaultUnitsPerSecond = 30f;
+
+    private const float DefaultMultWhitespace = 0.35f;
+    private const float DefaultMultComma = 1.7f;
+    private const float DefaultMultColonSemicolon = 2.0f;
+    private const float DefaultMultPeriod = 3.2f;
+    private const float DefaultMultQuestionExclaim = 3.6f;
+    private const float DefaultMultEllipsisChar = 5.2f;
+    private const float DefaultMultTripleDotToken = 0.8f;
+
+    private const float DefaultJitterRatio = 0.08f;
+    private const int DefaultStartRampUnits = 10;
+    private const float DefaultStartSlowdownMultiplier = 1.25f;
+
+    private const float DefaultNormalDelayCap = 0.35f;
+    private const float DefaultSpeedupDelayCap = 0.08f;
+
+    [ContextMenu("Typewriter/Reset Rhythm Settings To Defaults")]
+    public void ResetRhythmSettingsToDefaults()
+    {
+        unitsPerSecond          = DefaultUnitsPerSecond;
+
+        multWhitespace          = DefaultMultWhitespace;
+        multComma               = DefaultMultComma;
+        multColonSemicolon      = DefaultMultColonSemicolon;
+        multPeriod              = DefaultMultPeriod;
+        multQuestionExclaim     = DefaultMultQuestionExclaim;
+        multEllipsisChar        = DefaultMultEllipsisChar;
+        multTripleDotToken      = DefaultMultTripleDotToken;
+
+        jitterRatio             = DefaultJitterRatio;
+        startRampUnits          = DefaultStartRampUnits;
+        startSlowdownMultiplier = DefaultStartSlowdownMultiplier;
+
+        normalDelayCap          = DefaultNormalDelayCap;
+        speedupDelayCap         = DefaultSpeedupDelayCap;
+
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    #endregion
+}
