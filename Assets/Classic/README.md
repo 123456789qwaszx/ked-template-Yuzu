@@ -4,7 +4,11 @@
 
 [공통 GUI](UI/Common/Resources/Yuzu)는 **Tools → KED → Yuzu → GUI Library**에서 찾는다. **Open Player Scene**으로 씬을 연 뒤 Play를 누른다.
 
-[설정 패널과 10개 탭](UI/Screens/Yuzu/Prefabs) 및 [본편 하단 조작과 빠른 창](UI/Screens/Play/Prefabs/YuzuHudView.prefab)은 Prefab Mode에서 직접 편집한다. 설정 패널의 `SettingsFrame/PageRoot` 아래에서 확인할 탭 하나만 활성화한다. [화면 동작](UI/Runtime/Yuzu)과 [책임 구분](../../docs/UI-OWNERSHIP.ko.md)을 함께 참고한다. 타이틀, 분기표, 감상실과 후일담은 Play 모드에서 생성된다.
+[설정 패널과 10개 탭](UI/Screens/Yuzu/Prefabs) 및 [본편 하단 조작과 빠른 창](UI/Screens/Play/Prefabs/YuzuHudView.prefab)은 Prefab Mode에서 직접 편집한다. 설정 패널의 `SettingsFrame/PageRoot` 아래에서 확인할 탭 하나만 활성화한다. [화면 동작](UI/Runtime/Yuzu)과 [책임 구분](../../docs/UI-OWNERSHIP.ko.md)을 함께 참고한다. 분기표, 감상실과 후일담은 Play 모드에서 생성된다.
+
+## 타이틀 편집
+
+[TitleScreen.prefab](UI/Screens/Title/Prefabs/TitleScreen.prefab)을 열고 `Cover`와 `SafeAreaRoot/Logo`의 Image → Source Image에 각각 배경과 로고 스프라이트를 넣는다. 로고가 없을 때 Unity Play에 표시할 제목은 Logo 아래 TitleFallback에서 수정한다. 하단 버튼은 Menu의 자식이며 RectTransform에서 위치와 크기를 조정한다.
 
 ## 본편 편집
 

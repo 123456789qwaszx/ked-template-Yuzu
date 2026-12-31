@@ -22,29 +22,22 @@ namespace Ked.Samples.UI
 
         private void ApplyBindings(TitleScreen root)
         {
-            AddBinding(root,
-                r => r.StartClicked += HandleStartClicked,
-                r => r.StartClicked -= HandleStartClicked);
-
-            AddBinding(root,
-                r => r.ContinueClicked += HandleContinueClicked,
-                r => r.ContinueClicked -= HandleContinueClicked);
-
-            AddBinding(root,
-                r => r.LoadClicked += OpenLoad,
-                r => r.LoadClicked -= OpenLoad);
-
-            AddBinding(root,
-                r => r.ExtraClicked += OpenExtra,
-                r => r.ExtraClicked -= OpenExtra);
-
-            AddBinding(root,
-                r => r.SettingsClicked += YuzuSettings,
-                r => r.SettingsClicked -= YuzuSettings);
-
-            AddBinding(root,
-                r => r.QuitClicked += HandleQuitClicked,
-                r => r.QuitClicked -= HandleQuitClicked);
+            root.Bind(TitleScreen.Refs.NewGame, HandleStartClicked);
+            root.Bind(TitleScreen.Refs.Load, OpenLoad);
+            root.Bind(TitleScreen.Refs.Continue, HandleContinueClicked);
+            root.Bind(TitleScreen.Refs.Flowchart, () => OpenSheet(Sheet.Flow));
+            root.Bind(TitleScreen.Refs.OpenExtra, () => OpenSheet(Sheet.Extra));
+            root.Bind(TitleScreen.Refs.After, () => OpenSheet(Sheet.After));
+            root.Bind(TitleScreen.Refs.OpenSettings, YuzuSettings);
+            root.Bind(TitleScreen.Refs.Quit, HandleQuitClicked);
+            root.Bind(TitleScreen.Refs.Language, () =>
+            {
+                English = !English;
+                _texts.SetLocale(English ? "en-US" : "ko-KR");
+                FlagSet("en", English);
+                foreach (var overlay in Overlays.Values) overlay.Prepare(English);
+                RefreshTitle(root);
+            });
         }
 
         #region Handlers
@@ -100,6 +93,7 @@ namespace Ked.Samples.UI
         {
             var model = new TitleScreen.Model
             {
+                CanStart = CanStartStory,
                 CanContinue = HasResumePoint(),
                 ShowLoad = _saves != null,
                 ShowExtra = CanOpenArchive(),
@@ -115,7 +109,7 @@ namespace Ked.Samples.UI
                 FillTitleRecords(root, model);
             }
             root.Present(model);
-            DrawTitle(root, model);
+
         }
 
         // 파일 감시에서 표지와 음악을 갱신해도 탐색 중인 버튼과 회차 상태는 유지한다.

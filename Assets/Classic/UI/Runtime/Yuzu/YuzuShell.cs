@@ -10,7 +10,7 @@ namespace Ked.Samples.UI
     public sealed partial class KedUIFlow
     {
         enum Sheet { Flow, Extra, After }
-        YuzuUI home, sheet;
+        YuzuUI sheet;
         Sheet section;
         Action readerBack, readerNext;
         int tab, page, chapter, node, musicPage;
@@ -18,60 +18,6 @@ namespace Ked.Samples.UI
         bool Flag(string key, bool initial = true) => PlayerPrefs.GetInt(YuzuKey+key,initial ? 1 : 0) != 0;
         void FlagSet(string key,bool value) => PlayerPrefs.SetInt(YuzuKey+key,value ? 1 : 0);
         internal TMP_FontAsset ShellFont { get; set; }
-
-        void DrawTitle(TitleScreen root,TitleScreen.Model model)
-        {
-            home ??= new YuzuUI(root,ShellFont,true);
-            home.Clear();
-            home.Box(-1800,-800,5520,2680,Paper,0).raycastTarget = true;
-            if (model.Cover) home.Picture(model.Cover,0,0,1920,1080);
-            if (model.Logo) home.Picture(model.Logo,46,50,600,257,true);
-            else
-            {
-                var title=home.Label(model.WorkTitle,42,150,560,153,64,TextAlignmentOptions.Center,Ink,true);
-                title.enableAutoSizing = true;
-                title.fontSizeMin = 24;
-                title.fontSizeMax = 64;
-            }
-            if (!string.IsNullOrWhiteSpace(model.Status))
-            {
-                home.Stamp("inset",50,366,510,70);
-                home.Label(model.Status,63,370,484,56,19,TextAlignmentOptions.Center,Ink);
-            }
-            string[] icons = {"play","folder","resume","flow","art","book","settings","power"};
-            Button first = null;
-            void Row(int i,string label,Action action)
-            {
-                float y = 445+i*76;
-                var key = home.Key(label,66,y,432,74,action,false,31);
-                var caption = key.GetComponentInChildren<TMP_Text>();
-                caption.alignment = TextAlignmentOptions.Left;
-                caption.margin = new Vector4(120,0,10,0);
-                var icon = home.Stamp("icon-"+icons[i],109,y+14,40,40);
-                icon.transform.SetParent(key.transform,true);
-                key.Decorate(icon);
-                if (action != null && (first == null || i == 2)) first = key;
-            }
-            Row(0,T("처음부터","NEW GAME"),CanStartStory ? HandleStartClicked : null);
-            Row(1,T("불러오기","LOAD"),model.ShowLoad ? OpenLoad : null);
-            Row(2,model.Recover != null ? T("기록 복구","RECOVER") : T("이어하기","CONTINUE"),
-                model.Recover ?? (model.CanContinue ? HandleContinueClicked : (Action)null));
-            Row(3,T("분기표","FLOWCHART"),()=>OpenSheet(Sheet.Flow));
-            Row(4,T("감상실","EXTRA"),()=>OpenSheet(Sheet.Extra));
-            Row(5,T("후일담","AFTER"),()=>OpenSheet(Sheet.After));
-            Row(6,T("환경 설정","SETTINGS"),YuzuSettings);
-            Row(7,T("종료","EXIT"),HandleQuitClicked);
-            home.Key(English ? "한국어" : "English",1652,18,244,51,() => {
-                English = !English;
-                _texts.SetLocale(English ? "en-US" : "ko-KR");
-                FlagSet("en",English);
-                foreach (var overlay in Overlays.Values) overlay.Prepare(English);
-                RefreshTitle(root);
-            },false,22);
-            var music = root.GetComponent<TitleMusic>();
-            if (music.Available) home.Key(T("음악","BGM"),1520,18,118,51,music.Toggle,false,21);
-            if (HomeVisible) KedUIUtil.Focus(first);
-        }
 
         void OpenSheet(Sheet target,int initialTab = 0)
         {
@@ -142,7 +88,6 @@ namespace Ked.Samples.UI
             if (!_configured) return false;
             ContinueSkip();
             TickReverse();
-            home?.Fit();
             sheet?.Fit();
             if (_dialog != null || _exiting || Blocked || !Application.isFocused || _ui.HasPanel ||
                 !IsPlayRoot || _launcher.IsTransitioning || _loadingQuick)
