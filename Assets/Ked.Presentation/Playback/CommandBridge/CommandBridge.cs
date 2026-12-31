@@ -58,25 +58,11 @@ public sealed partial class StageCommandBridge
     }
 
     /// <summary>
-    /// 바로 실행하는 명령을 그 자리에서 한다 — 에피소드 재생기가 부른다. 함수는 CommandBridge.Control.cs.
+    /// 줄 경계에서 출력기 상태만 갱신한다. 무대 명령이나 글자 앵커로 쌓지 않는다.
     /// 모르는 이름이면 false. 이름의 목록은 코어 YarnCommandTextExtractor.ImmediateCommands와 같아야 한다.
     /// </summary>
     public bool TryRunImmediate(in StageCommand command)
-    {
-        switch (command.Name)
-        {
-            case "surface_layout":
-                SetSurfaceLayout(command.Arg(0));
-                return true;
-
-            case "surface_reset":
-                ResetSurfaceLayout();
-                return true;
-
-            default:
-                return false;
-        }
-    }
+        => _dialogueBoxPresentation?.TryRunPrinterCommand(command) == true;
 
     /// <summary>표에 있는 커맨드인가.</summary>
     public bool Knows(string commandName)

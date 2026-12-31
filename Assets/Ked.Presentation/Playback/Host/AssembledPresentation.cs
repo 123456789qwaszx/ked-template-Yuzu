@@ -14,6 +14,9 @@ public sealed class AssembledPresentation : IDisposable
     public SlotDepthSystem SlotDepth { get; }
     public PlaybackToolServices Tools { get; }
     public int VisibleCharacters => _dialogueBox.LineTextTarget?.maxVisibleCharacters ?? -1;
+    public System.Collections.Generic.IEnumerable<string> PrinterIds => _dialogueBox.PrinterIds;
+    public bool TryGetPrinter(string id, out PrinterSnapshot snapshot)
+        => _dialogueBox.TryGetPrinter(id, out snapshot);
 
     private readonly LinePresentationHost _lineHost;
     private readonly DialogueBoxPresentationController _dialogueBox;
@@ -70,6 +73,7 @@ public sealed class AssembledPresentation : IDisposable
         if (Runtime.LineFlow.PreviewTimeUs != null)
             CommandTweens.StopAll();
         _lineHost.Dispose();
+        _dialogueBox.Dispose();
         if (_ownedPortraitFrame != null)
             UnityEngine.Object.Destroy(_ownedPortraitFrame);
     }

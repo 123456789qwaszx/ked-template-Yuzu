@@ -21,7 +21,9 @@ public sealed class StackSurface : IPresentationLineSurface
 
     public TMP_Text LineTextTarget => _view.GetLineText();
 
-    public LineSurfaceTraits TraitsOf(DialogueBoxKind kind)
+    public IPresentationLineSurfaceView View => _view;
+    public DialogueBoxKind ResolveKind(in PrinterDirective route) => DialogueBoxKind.Stack;
+    public LineSurfaceTraits TraitsOf(in LineAppearance appearance)
         => new(usesTypewriter: true, accumulates: true, keepsCharacterName: true);
 
     public void ShowLine(in LineSurfaceContent content)

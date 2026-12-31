@@ -8,13 +8,16 @@ using TMPro;
 // 새 표면을 더할 때 컨트롤러를 고치지 않는다.
 public interface IPresentationLineSurface : IPresentationLineSurfaceView
 {
+    IPresentationLineSurfaceView View { get; }
+    DialogueBoxKind ResolveKind(in PrinterDirective route);
+
     /// <summary>이 표면이 그 종류의 줄을 어떻게 다루는가 — 타자기 · 덩이 · 화자 이름.</summary>
-    LineSurfaceTraits TraitsOf(DialogueBoxKind kind);
+    LineSurfaceTraits TraitsOf(in LineAppearance appearance);
 
     /// <summary>이 줄을 얹는다. 보이기 · 감추기는 전환이 한다 — 여기서는 내용만 바꾼다.</summary>
     void ShowLine(in LineSurfaceContent content);
 
-    /// <summary>타자기가 글자를 채울 글상자. 타자기를 쓰지 않는 표면은 null. ShowLine 뒤에 읽는다.</summary>
+    /// <summary>표면이 채운 글상자. 타자기는 ShowLine 뒤에 공개할 범위만 바꾼다.</summary>
     TMP_Text LineTextTarget { get; }
 
     /// <summary>바로 닫는다 — 감추고, 줄과 함께 켠 것(초상 칸 같은 것)을 끈다. 장면을 닫거나 시크가 지나갈 때.</summary>
@@ -41,10 +44,27 @@ public readonly struct LineSurfaceTraits
     }
 }
 
+// 줄을 결정한 시점의 배치와 스타일. 다른 창을 거쳐 돌아와도 같은 모양으로 복원한다.
+public readonly struct LineAppearance
+{
+    public readonly DialogueBoxKind Kind;
+    public readonly string LayoutKey;
+    public readonly bool Thought;
+    public readonly bool Typewriter;
+
+    public LineAppearance(DialogueBoxKind kind, string layoutKey, bool thought, bool typewriter)
+    {
+        Kind = kind;
+        LayoutKey = layoutKey;
+        Thought = thought;
+        Typewriter = typewriter;
+    }
+}
+
 /// <summary>표면에 얹을 줄 하나 — 지금 줄과 그 앞의 덩이.</summary>
 public readonly struct LineSurfaceContent
 {
-    public readonly DialogueBoxKind Kind;
+    public readonly LineAppearance Appearance;
 
     /// <summary>화자 이름을 뗀 글.</summary>
     public readonly string Text;
@@ -70,7 +90,7 @@ public readonly struct LineSurfaceContent
     public readonly bool Animate;
 
     public LineSurfaceContent(
-        DialogueBoxKind kind,
+        LineAppearance appearance,
         string text,
         string fullText,
         string speaker,
@@ -80,7 +100,7 @@ public readonly struct LineSurfaceContent
         IReadOnlyList<SurfaceRunLine> runBefore,
         bool animate)
     {
-        Kind = kind;
+        Appearance = appearance;
         Text = text;
         FullText = fullText;
         Speaker = speaker;

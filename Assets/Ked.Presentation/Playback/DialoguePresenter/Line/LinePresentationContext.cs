@@ -40,7 +40,11 @@ public sealed class LinePresentationContext
     // Visual Run
     public LinePresentationRun Run { get; set; }
 
-    // Box Presentation
+    // 이번 줄을 표시한 출력기. 화면 전환 뒤 다른 창이 선택돼도 이 줄의 대상은 바뀌지 않는다.
+    public IPresentationLineSurface Surface { get; internal set; }
+    public string PrinterId { get; internal set; }
+    internal bool UsesTypewriter { get; set; }
+    internal bool BodyOnly { get; set; }
     public TMP_Text LineText { get; set; }
     public string Text { get; set; }
 

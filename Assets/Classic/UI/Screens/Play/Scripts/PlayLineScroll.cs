@@ -21,6 +21,7 @@ namespace Ked.Samples.UI
         private int _page;
         private int _pageCount = 1;
         private Vector2 _measured;
+        private Vector2 _anchorMin, _anchorMax, _pivot, _offsetMin, _offsetMax;
 
         public bool IsOverflowing => _enabled && _pageCount > 1;
         public bool IsShown => _shown && _enabled;
@@ -39,6 +40,15 @@ namespace Ked.Samples.UI
         {
             _viewport = viewport;
             _line = line;
+            if (_viewport)
+            {
+                var rect = line.rectTransform;
+                _anchorMin = rect.anchorMin;
+                _anchorMax = rect.anchorMax;
+                _pivot = rect.pivot;
+                _offsetMin = rect.offsetMin;
+                _offsetMax = rect.offsetMax;
+            }
             _thumb = thumb;
             _more = more;
             _advance = advance;
@@ -65,14 +75,17 @@ namespace Ked.Samples.UI
             _line.enableAutoSizing = false;
             if (_viewport != null)
             {
-                rect.anchorMin = Vector2.zero;
-                rect.anchorMax = Vector2.one;
-                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                // 별도 배치로 전환했거나 이전 줄에서 스크롤 여백을 사용했다면 원래 본문 칸으로 복귀한다.
+                rect.anchorMin = _anchorMin;
+                rect.anchorMax = _anchorMax;
+                rect.pivot = _pivot;
+                rect.offsetMin = _offsetMin;
+                rect.offsetMax = _offsetMax;
                 // 최대 배율에서 한 줄도 안 들어가면 TMP Page가 원문을 잘라 버린다.
                 // 프리셋의 위쪽 기준선을 유지하고 필요한 만큼 아래 여백을 사용한다.
-                float extra = _line.GetPreferredValues("가").y + 1f - _viewport.rect.height;
+                float extra = _line.GetPreferredValues("가").y + 1f - rect.rect.height;
                 if (extra > 0f)
-                    rect.offsetMin = new Vector2(0f, -extra);
+                    rect.offsetMin = _offsetMin - Vector2.up * extra;
                 var input = (RectTransform)transform;
                 input.anchorMin = _viewport.anchorMin;
                 input.anchorMax = _viewport.anchorMax;
@@ -89,7 +102,7 @@ namespace Ked.Samples.UI
             _line.ForceMeshUpdate(true);
             if (_viewport != null && _line.textInfo.pageCount > 1)
             {
-                rect.offsetMax = new Vector2(-20f, 0f);
+                rect.offsetMax = _offsetMax - Vector2.right * 20f;
                 _line.ForceMeshUpdate(true);
             }
             _pageCount = _line.textInfo.characterCount > 0 ? Mathf.Max(1, _line.textInfo.pageCount) : 1;

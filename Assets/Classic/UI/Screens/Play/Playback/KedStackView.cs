@@ -10,7 +10,7 @@ namespace Ked.Samples.UI
     /// 화면 묶음과 재생 계약은 이 템플릿의 Playback에서 연결한다.
     /// 앞 줄들(덩이)은 본체가 줄마다 넘긴다 — 여기서 모으지 않는다.
     /// </summary>
-    internal sealed class KedStackView : IPresentationStackView
+    internal sealed class KedStackView : IPresentationStackView, IPresentationActorView, IPlayLinePages
     {
         private readonly PlayStackPanel _panel;
 
@@ -20,6 +20,10 @@ namespace Ked.Samples.UI
         }
 
         public TMP_Text GetLineText() => _panel.Line;
+
+        public RectTransform ActorRoot => (RectTransform)_panel.Group.transform;
+        public PlayLineScroll Pages => _panel.Pages;
+        public void SetNextMarkerVisible(bool visible) => Pages.SetCompleted(visible && Pages.IsShown);
 
         public void Render(IReadOnlyList<string> previous, string current) => _panel.Render(previous, current);
 
@@ -33,7 +37,6 @@ namespace Ked.Samples.UI
                 return;
 
             _panel.PrepareHidden();
-            if (_panel.HiddenByAuthor) return;
 
             await KedUIUtil.FadeAlphaAsync(_panel.Group, 0f, 1f, duration, token);
 

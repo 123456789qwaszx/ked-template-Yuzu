@@ -3,9 +3,12 @@
     "rootNamespace": "",
     "references": [
         "Ked.Presentation.Core",
+        "Ked.Presentation.Preview",
         "Ked.Presentation.Tests.PlayMode",
         "Ked.Presentation.Stage",
         "Ked.Presentation.Playback",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
         "Ked.CommandExecutor",
         "Ked.Presentation.Editor",
         "UnityEngine.TestRunner",

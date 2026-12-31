@@ -47,7 +47,7 @@ namespace Ked.Presentation.Core
         private static readonly Regex Marker = new(@"\[beat=([a-z0-9]+)/\]");
         private static readonly Regex Pin = new(@"\[@([a-z0-9]+)\]");
         private static readonly Regex Header = new(@"^@([a-z0-9]+)(?:\s+(.+))?$");
-        private static readonly Regex Signs = new(@"(?m)^[ \t]*(?:@[a-z0-9]+(?:\s|$)|!(?:surface\.(?:layout|reset)|if|endif|detour)(?:\s|$))|\[@[a-z0-9]+\]");
+        private static readonly Regex Signs = new(@"(?m)^[ \t]*(?:@[a-z0-9]+(?:\s|$)|!(?:surface\.(?:layout|reset)|printer(?:\.(?:reset|spawn|release|show|hide|clear|style))?|if|endif|detour)(?:\s|$))|\[@[a-z0-9]+\]");
         public static bool IsSource(string text) => text != null && Signs.IsMatch(text);
         public static string Compile(string text) => IsSource(text) ? Read(text).RequireProgram() : text;
 
@@ -209,7 +209,7 @@ namespace Ked.Presentation.Core
                 string name = KedCommands.Take(ref args);
                 if (KedCommands.Immediate.TryGetValue(name,out string wire))
                 {
-                    if (pending > 0 && !wire.StartsWith("surface_",StringComparison.Ordinal))
+                    if (pending > 0 && !YarnCommandTextExtractor.IsImmediate(wire))
                         errors.Add($"{pending}행 · 분기 앞에서 비트를 끝낼 대사가 필요합니다.");
                     Add(indent+"<<"+KedCommands.Join(wire,args)+">>"+tail);
                     continue;

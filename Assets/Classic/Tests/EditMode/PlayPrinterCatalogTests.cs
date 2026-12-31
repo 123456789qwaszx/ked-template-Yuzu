@@ -1,0 +1,176 @@
+using System.Collections.Generic;
+using Ked.Samples.UI;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Ked.Classic.Tests
+{
+    public sealed class PlayPrinterCatalogTests
+    {
+        private GameObject _parent;
+        private PlayScreen _screen;
+        private DialogueSurfaceLayoutPresetDBSO _layouts;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _parent = new GameObject("Printer test", typeof(RectTransform));
+            _parent.SetActive(false);
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab");
+            _screen = Object.Instantiate(source, _parent.transform, false).GetComponent<PlayScreen>();
+            _layouts = AssetDatabase.LoadAssetAtPath<DialogueSurfaceLayoutPresetDBSO>(
+                "Assets/Classic/Settings/KedSurfaceLayoutPresetDB.asset");
+        }
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(_parent);
+
+        [Test]
+        public void PlayScreenRegistersIndependentWindows()
+        {
+            var errors = new List<string>();
+            _screen.CheckPrinters(errors);
+            Assert.IsEmpty(errors);
+            var adapters = new PlayScreenAdapters(_screen, null);
+            var bindings = new PresentationBindings();
+            adapters.Bind(bindings, null, _layouts);
+            var catalog = bindings.Printers;
+            CollectionAssert.AreEquivalent(new[] { "Subtitle", "Portrait" }, catalog.PlacedIds);
+            Assert.IsTrue(catalog.TryGetPlaced("Subtitle", out var caption));
+            Assert.IsTrue(catalog.TryGetPlaced("Portrait", out var portrait));
+            Assert.IsFalse(catalog.TryGetPlaced("Main", out _));
+            Assert.AreSame(_screen.Dialogue.Line, bindings.DialogueBox.GetLineText());
+            Assert.AreEqual(DialogueBoxKind.Surface, ((IPresentationPrinterLayout)bindings.DialogueBox).DefaultKind);
+            Assert.AreEqual(DialogueBoxKind.Caption, ((IPresentationPrinterLayout)caption).DefaultKind);
+            Assert.AreEqual(DialogueBoxKind.Portrait, ((IPresentationPrinterLayout)portrait).DefaultKind);
+            Assert.AreNotSame(caption.GetLineText(), portrait.GetLineText());
+            Assert.IsNull(caption.GetNameText());
+            Assert.AreEqual(28f, caption.GetLineText().fontSize);
+            Assert.AreEqual(30f, portrait.GetLineText().fontSize);
+            Assert.IsInstanceOf<IPresentationActorView>(bindings.Messenger);
+            Assert.IsInstanceOf<IPresentationActorView>(bindings.Stack);
+        }
+
+        [Test]
+        public void RenamingIdsAndTemplateKeysPreservesThePrefabRole()
+        {
+            var serialized = new SerializedObject(_screen);
+            var templates = serialized.FindProperty("printers.templates");
+            templates.GetArrayElementAtIndex(1).FindPropertyRelative("key").stringValue = "Face";
+            templates.GetArrayElementAtIndex(2).FindPropertyRelative("key").stringValue = "Credit";
+            var placed = serialized.FindProperty("printers.placed");
+            placed.GetArrayElementAtIndex(1).FindPropertyRelative("id").stringValue = "Opening";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var catalog = new PlayScreenAdapters(_screen, null).Printers;
+            Assert.IsTrue(catalog.TryGetPlaced("Opening", out var opening));
+            Assert.IsTrue(catalog.TryCreate("Face", "Aside", out var portrait));
+            Assert.IsTrue(catalog.TryCreate("Credit", "End", out var caption));
+            Assert.AreEqual(DialogueBoxKind.Caption, ((IPresentationPrinterLayout)opening).DefaultKind);
+            Assert.AreEqual(DialogueBoxKind.Portrait, ((IPresentationPrinterLayout)portrait).DefaultKind);
+            Assert.AreEqual(DialogueBoxKind.Caption, ((IPresentationPrinterLayout)caption).DefaultKind);
+        }
+
+        [Test]
+        public void DynamicWindowsHaveIndependentLifetimesAndOnlyInstancesCanBeReleased()
+        {
+            var catalog = new PlayScreenAdapters(_screen, null).Printers;
+            Assert.IsFalse(catalog.TryCreate("missing", "A", out _));
+            Assert.IsFalse(catalog.TryCreate("Subtitle", "Main", out _));
+            Assert.IsFalse(catalog.TryCreate("Subtitle", "Portrait", out _));
+            Assert.IsTrue(catalog.TryCreate("Subtitle", "A", out var first));
+            Assert.IsTrue(catalog.TryCreate("Subtitle", "B", out var second));
+            Assert.IsFalse(catalog.TryCreate("Dialogue", "A", out _));
+            Assert.AreNotSame(first.GetLineText(), second.GetLineText());
+
+            var old = ((IPresentationActorView)first).ActorRoot;
+            Assert.AreSame(_screen.Options.Root.parent, old.parent);
+            Assert.Less(old.GetSiblingIndex(), _screen.Options.Root.GetSiblingIndex());
+            catalog.Release("A");
+            Assert.IsTrue(old == null);
+            Assert.IsTrue(((IPresentationActorView)second).ActorRoot != null);
+            Assert.IsTrue(catalog.TryCreate("Subtitle", "A", out _));
+            catalog.Release("Portrait");
+            Assert.IsTrue(catalog.TryGetPlaced("Portrait", out _));
+        }
+
+        [Test]
+        public void PlacedAndDynamicWindowIdsFollowTheSameScriptRules()
+        {
+            var catalog = new PlayScreenAdapters(_screen, null).Printers;
+            var serialized = new SerializedObject(_screen);
+            var id = serialized.FindProperty("printers.placed").GetArrayElementAtIndex(0).FindPropertyRelative("id");
+            foreach (var invalid in new[] { "", "Window ", "a b", "a\tb", "a#b", "[x]", "a%", "popup.Photo",
+                         "choice.Question", "Main", "Phone", "Novel", "Subtitle" })
+            {
+                id.stringValue = invalid;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var errors = new List<string>();
+                _screen.CheckPrinters(errors);
+                Assert.AreEqual(1, errors.Count, invalid);
+                Assert.IsFalse(catalog.TryCreate("Subtitle", invalid, out _), invalid);
+            }
+            Assert.IsTrue(catalog.TryCreate("Subtitle", "말풍선-A_1", out _));
+            Assert.IsTrue(catalog.TryCreate("Subtitle", "subtitle", out _));
+        }
+
+        [Test]
+        public void PrefabDesignSurvivesAlternateLayoutsAndSubsequentLines()
+        {
+            var view = _screen.transform.Find("SafeAreaRoot/HudRoot/PlayDialogueView");
+            Assert.IsNotNull(view);
+            var root = (RectTransform)view;
+            var viewport = (RectTransform)view.Find("DialogueTextViewport");
+            var mask = (RectTransform)view.Find("PortraitMask");
+            var image = view.Find("DialogueBox").GetComponent<Image>();
+            var name = (RectTransform)view.Find("Speaker");
+            var line = viewport.Find("DialogueText").GetComponent<TMPro.TMP_Text>();
+            root.anchoredPosition = new Vector2(45, 12);
+            viewport.anchoredPosition += Vector2.right * 10;
+            var authoredPosition = viewport.anchoredPosition;
+            name.anchoredPosition = new Vector2(90, -35);
+            mask.anchoredPosition = new Vector2(17, -291);
+            line.color = Color.yellow;
+            line.fontSize = 33;
+            image.color = new Color(1, 1, 1, .6f);
+            root.GetComponent<CanvasGroup>().alpha = .75f;
+
+            var adapter = new PlayScreenAdapters(_screen, null).DialogueBox;
+            _screen.SetDialogueOpacity(.5f);
+            foreach (var kind in new[] { DialogueBoxKind.Bare, DialogueBoxKind.OnlyText, DialogueBoxKind.BlackBook })
+            {
+                var special = _layouts.FindByKind(kind);
+                adapter.ApplySurfaceLayout(special);
+                Assert.AreEqual(special.lineFontSize, line.fontSize);
+                adapter.ResetPresentationTransform();
+                adapter.ApplySurfaceLayout(_layouts.FindByKind(DialogueBoxKind.Surface));
+                adapter.SetVisibleImmediate(true);
+                Assert.AreEqual(.75f, root.GetComponent<CanvasGroup>().alpha);
+                Assert.AreEqual(new Vector2(45, 12), root.anchoredPosition);
+                Assert.AreEqual(authoredPosition, viewport.anchoredPosition);
+                Assert.AreEqual(new Vector2(90, -35), name.anchoredPosition);
+                Assert.AreEqual(new Vector2(17, -291), mask.anchoredPosition);
+                Assert.AreEqual(33, line.fontSize);
+                Assert.AreEqual(Color.yellow, line.color);
+                Assert.AreEqual(.3f, image.color.a, .001f);
+            }
+        }
+
+        [Test]
+        public void DuplicateAndMissingReferencesAreReportedBeforeInitialization()
+        {
+            var serialized = new SerializedObject(_screen);
+            var slots = serialized.FindProperty("printers.placed");
+            var first = slots.GetArrayElementAtIndex(0);
+            first.FindPropertyRelative("id").stringValue = "Subtitle";
+            first.FindPropertyRelative("view").objectReferenceValue = null;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            var errors = new List<string>();
+            _screen.CheckPrinters(errors);
+            Assert.AreEqual(2, errors.Count);
+        }
+    }
+}

@@ -10,8 +10,6 @@ public interface IChapterOptionsBoxView
 {
     RectTransform ItemContainer { get; }
 
-    void ResetPresentationTransform();
-
     void SetVisibleImmediate(bool visible);
     void SetInputEnabled(bool enabled);
 

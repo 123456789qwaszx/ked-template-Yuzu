@@ -35,6 +35,7 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     private readonly PlaybackRuntimeState _playbackState;
     private readonly PlaybackClock _clock;
     private LinePlaybackTrace _trace;
+    internal LineRevealMap RevealMap { private get; set; }
 
     // 현재 줄의 앵커 — 열리는 차례: Pre → Start → 글 표지 → End
     private IReadOnlyList<LineAnchor> _anchors = new List<LineAnchor>();
@@ -84,6 +85,7 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     /// </summary>
     public void Begin(EpisodeLine line, CancellationToken hurryToken, LinePlaybackTrace trace = null)
     {
+        RevealMap = default;
         _trace?.Cancel();
         _trace = trace;
         _lineSerial++;
@@ -400,14 +402,15 @@ public sealed class InlineCommandTrack : ILineRevealHandler
         int currentCharacterIndex,
         CancellationToken cancellationToken)
     {
+        int position = RevealMap.BodyPosition(currentCharacterIndex);
         // 현재 글자 위치에 도달한 앵커가 없으면 기다릴 필요가 없다.
         if (_next >= _anchors.Count ||
-            _anchors[_next].Position > currentCharacterIndex)
+            _anchors[_next].Position > position)
         {
             return AwaitableTasks.Completed;
         }
 
-        return OpenUpToAsync(currentCharacterIndex, cancellationToken);
+        return OpenUpToAsync(position, cancellationToken);
     }
 
     void ILineRevealHandler.OnLineDisplayComplete()

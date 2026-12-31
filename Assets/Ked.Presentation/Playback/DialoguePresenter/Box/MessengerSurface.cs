@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// 메신저의 표면 — 메신저 패널을 감싼다. 메신저 줄(줄 태그 #msg …)이 이어지는 동안이 한 대화이고,
 /// 그 줄들(덩이)을 말풍선으로 풀어 패널에 그린다(MessengerRun). 줄은 말풍선으로 한 번에 선다 — 타자기가 없다.
-/// 구간을 여닫는 명령은 없다: 메신저가 아닌 줄이 오면 대화가 끝난다.
+/// 명시적으로 연 창의 대화는 다른 창으로 옮긴 뒤에도 보관한다.
 /// </summary>
 public sealed class MessengerSurface : IPresentationLineSurface
 {
@@ -25,7 +25,9 @@ public sealed class MessengerSurface : IPresentationLineSurface
     // 말풍선은 타자기를 쓰지 않는다.
     public TMP_Text LineTextTarget => null;
 
-    public LineSurfaceTraits TraitsOf(DialogueBoxKind kind)
+    public IPresentationLineSurfaceView View => _messenger;
+    public DialogueBoxKind ResolveKind(in PrinterDirective route) => DialogueBoxKind.Messenger;
+    public LineSurfaceTraits TraitsOf(in LineAppearance appearance)
         => new(usesTypewriter: false, accumulates: true, keepsCharacterName: false);
 
     // 대화 전체를 그린다 — 마지막 말풍선만 등장을 연출한다.

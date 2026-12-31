@@ -13,6 +13,17 @@ namespace Ked.Presentation.Preview
         public readonly StageCommand Command;
         public readonly float At, Duration;
         public readonly EaseKind Ease;
+
+        // 도구도 재생기와 같은 명령 토큰으로 시간과 이징을 얻는다.
+        public static bool TryCreateActorMotion(StageCommand command, float at, float referenceWidth,
+            out StageCue cue, out string reason)
+        {
+            cue = default;
+            if (!ActorMotion.TryParse(command, referenceWidth, out var motion, out reason)) return false;
+            cue = new StageCue(command, at, motion.Duration, motion.Ease);
+            return true;
+        }
+
         public StageCue(StageCommand command, float at, float duration, EaseKind ease = EaseKind.Linear)
         {
             if (!(at >= 0 && duration >= 0 && at + duration < float.PositiveInfinity))
@@ -154,7 +165,7 @@ namespace Ked.Presentation.Preview
                 }
                 Apply(next, cue.Command, tuning);
                 var writes = changes == null ? null : new List<string>();
-                Bind(point.Goal, source, next, cue, channels[i], writes);
+                Bind(point.Goal, source, next, cue, channels[i], writes, tuning);
                 changes?.Add(new Change(source, next.Goal, writes, point.Images, next.Images));
                 points.Add(point = next);
             }
@@ -183,7 +194,7 @@ namespace Ked.Presentation.Preview
         }
 
         private void Bind(StageState old, StageState from, Checkpoint next, StageCue cue, ChannelId clock,
-            List<string> writes)
+            List<string> writes, StageReducerTuning tuning)
         {
             var end = next.Goal;
             var command = cue.Command;
@@ -198,6 +209,29 @@ namespace Ked.Presentation.Preview
                         ? 1f : EaseFunctions.Evaluate(cue.Ease, phase));
                 };
             }
+            if (ActorMotion.IsMotion(command.Name))
+            {
+                if (end.Unhandled.Count == old.Unhandled.Count &&
+                    ActorMotion.TryParse(command, tuning.ReferenceStageWidth, out var motion, out _))
+                {
+                    var start = from.GetActorMotion(motion.Id);
+                    var stop = end.GetActorMotion(motion.Id);
+                    Write(motion.ChannelKey, (s, t) =>
+                        s.SetActorMotion(motion.Id, s.GetActorMotion(motion.Id).Sample(motion.Channel, start, stop, t)));
+                }
+                return;
+            }
+
+            // 해제 후 같은 ID로 다시 열어도 이전 인스턴스의 트랙은 따라오지 않는다.
+            if (command.Name is "printer_spawn" or "printer_release" or "popup_close")
+            {
+                foreach (string actorId in old.ActorMotions.Keys)
+                    if (!end.ActorMotions.ContainsKey(actorId))
+                        foreach (ActorMotionChannel axis in Enum.GetValues(typeof(ActorMotionChannel)))
+                            next.Writers.Remove(ActorMotion.Key(actorId, axis));
+                return;
+            }
+
             // Shot axes are independent. Pan may run concurrently with zoom, roll and a dolly.
             var a = from.Shot;
             var b = end.Shot;

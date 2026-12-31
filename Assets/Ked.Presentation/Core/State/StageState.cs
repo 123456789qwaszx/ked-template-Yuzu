@@ -70,7 +70,7 @@ namespace Ked.Presentation.Core
     /// 무대 확정 상태 - 커맨드 열을 접은 결과이자 정지 프레임의 데이터.
     ///
     /// 축: 노드 트리(좌표) - 가시성(alpha) - 샷 의도 - 슬롯 부착(구조) - 배역/별칭 - Unhandled.
-    /// 배경/박스/이펙트 축은 아직 없다 - 그 커맨드가 오면 Unhandled에 남음.
+    /// 그림 팝업과 대사창의 연출값은 슬롯 트리와 별개로 보관한다.
     /// </summary>
     public sealed class StageState
     {
@@ -107,6 +107,7 @@ namespace Ked.Presentation.Core
 
         // 그림 팝업 축: 덮는 무대마다 팝업 끝 상태(열림/닫힘 · 그림 · 자리 · 배율). 페이드 도중은 접지 않는다(docs/PLAN_popup.md §7).
         private readonly Dictionary<string, PopupState> _popups;
+        private readonly Dictionary<string, ActorMotionState> _actorMotions;
 
         // 이모지 축: 슬롯마다 서 있는 이모지의 이름(세운 순서). 이모지는 슬롯에 딸린 것이다 —
         // 슬롯이 다시 서면 함께 사라진다. 노드는 접지 않는다(docs/PLAN_emoji.md §4의 2-7): 과제 2의 이모지는
@@ -120,6 +121,13 @@ namespace Ked.Presentation.Core
 
         /// <summary>무대 키 → 그림 팝업 끝 상태. 한 번도 열지 않은 무대는 없다.</summary>
         public IReadOnlyDictionary<string, PopupState> Popups => _popups;
+
+        // 등장 효과와 별도인 저작값. 이력에 연출이 없으면 프리팹 그대로다.
+        public IReadOnlyDictionary<string, ActorMotionState> ActorMotions => _actorMotions;
+        public ActorMotionState GetActorMotion(string id) =>
+            _actorMotions.TryGetValue(id, out var value) ? value : ActorMotionState.Identity;
+        public void SetActorMotion(string id, ActorMotionState value) => _actorMotions[id] = value;
+        public void ResetActorMotion(string id) => _actorMotions.Remove(id);
 
         public IReadOnlyCollection<string> Slots => _slots;
 
@@ -139,6 +147,7 @@ namespace Ked.Presentation.Core
             _variantBySlot = new Dictionary<string, string>(StringComparer.Ordinal);
             _cutIns = new Dictionary<string, CutInState>(StringComparer.Ordinal);
             _popups = new Dictionary<string, PopupState>(StringComparer.Ordinal);
+            _actorMotions = new Dictionary<string, ActorMotionState>(StringComparer.Ordinal);
             _emojisBySlot = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         }
 
@@ -158,6 +167,7 @@ namespace Ked.Presentation.Core
             _variantBySlot = new Dictionary<string, string>(source._variantBySlot, StringComparer.Ordinal);
             _cutIns = new Dictionary<string, CutInState>(source._cutIns, StringComparer.Ordinal);
             _popups = new Dictionary<string, PopupState>(source._popups, StringComparer.Ordinal);
+            _actorMotions = new Dictionary<string, ActorMotionState>(source._actorMotions, StringComparer.Ordinal);
 
             _emojisBySlot = new Dictionary<string, List<string>>(StringComparer.Ordinal);
 

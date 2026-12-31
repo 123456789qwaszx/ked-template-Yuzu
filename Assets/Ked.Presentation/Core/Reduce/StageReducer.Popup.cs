@@ -58,6 +58,7 @@ namespace Ked.Presentation.Core
             }
 
             state.SetPopup(stageKey, popup.Closed());
+            state.ResetActorMotion(ActorMotion.PopupId(stageKey));
             reason = null;
             return true;
         }

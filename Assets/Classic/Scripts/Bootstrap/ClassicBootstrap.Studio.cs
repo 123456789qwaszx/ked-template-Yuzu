@@ -47,10 +47,7 @@ public partial class ClassicBootstrap
             ctx == null || !ctx.Run.IsValid || ctx.IsAbandoned?.Invoke() == true || !ctx.Line.HasAuthoredId)
             ctx = null;
 
-        // 메신저와 화자를 본문에 쌓는 표면은 기존 레이아웃을 지킨다.
-        bool editable = ctx != null && _linePresentationFlow.CanReplaceBody &&
-                        ctx.LineText != null && ctx.LineText.isActiveAndEnabled &&
-                        ctx.Text == ctx.Line.Body && !string.IsNullOrWhiteSpace(ctx.Text);
+        bool editable = _kedUI.Flow.CanReplaceDisplayedBody(ctx);
         if (_launch?.Intent == "studioHome" && _kedUI.Flow.HomeVisible)
             _studio.Display.Surface("home");
         else if (_launch?.Intent == "stand" && launcher.IsStandPreview && _linePresentationFlow.StandReady)
@@ -66,11 +63,6 @@ public partial class ClassicBootstrap
             : null;
         _studio.Display.Report(scene, _kedUI.Flow.DialogueReport(!_studio.Display.HasLine ? null :
             launcher.PreviewTimeUs.HasValue ? (object)_seekDisplay : ctx));
-        _studio.Tick(body =>
-        {
-            if (!editable || !ReferenceEquals(ctx, _linePresentationFlow.DisplayedLine) || !ctx.Run.IsValid)
-                return false;
-            return _kedUI.Flow.TryReplaceDisplayedBody(ctx.LineText, body);
-        });
+        _studio.Tick(body => editable && _kedUI.Flow.TryReplaceDisplayedBody(ctx, body));
     }
 }

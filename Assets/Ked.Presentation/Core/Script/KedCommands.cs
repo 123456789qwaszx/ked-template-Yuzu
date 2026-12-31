@@ -58,6 +58,10 @@ namespace Ked.Presentation.Core
         {
             ["pause"] = "pause",
             ["actor"] = "actor",
+            ["actor.move"] = "actor_move",
+            ["actor.scale"] = "actor_scale",
+            ["actor.rotate"] = "actor_rotate",
+            ["actor.alpha"] = "actor_alpha",
             ["portrait.open"] = "portrait",
             ["portrait.close"] = "portrait_close",
             ["camera.zoom"] = "shot_zoom",
@@ -94,6 +98,10 @@ namespace Ked.Presentation.Core
         public static readonly IReadOnlyDictionary<string, string> Immediate = new Dictionary<string, string>
         {
             ["!surface.layout"] = "surface_layout", ["!surface.reset"] = "surface_reset",
+            ["!printer"] = "printer", ["!printer.reset"] = "printer_reset",
+            ["!printer.spawn"] = "printer_spawn", ["!printer.release"] = "printer_release",
+            ["!printer.show"] = "printer_show", ["!printer.hide"] = "printer_hide",
+            ["!printer.clear"] = "printer_clear", ["!printer.style"] = "printer_style",
             ["!if"] = "if", ["!endif"] = "endif", ["!detour"] = "detour"
         };
 

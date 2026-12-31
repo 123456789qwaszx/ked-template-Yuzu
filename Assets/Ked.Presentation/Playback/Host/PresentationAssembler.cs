@@ -20,6 +20,7 @@ public static class PresentationAssembler
 
         PortraitFramePresetDBSO fallback = null;
         LinePresentationHost lineHost = null;
+        DialogueBoxPresentationController box = null;
         try
         {
             if (bindings.PortraitFrame == null)
@@ -30,11 +31,12 @@ public static class PresentationAssembler
                 fallback = ScriptableObject.CreateInstance<PortraitFramePresetDBSO>();
             }
 
-            return Build(bindings, harness, dialogueFolder, fallback, out lineHost);
+            return Build(bindings, harness, dialogueFolder, fallback, out lineHost, out box);
         }
         catch
         {
             lineHost?.Dispose();
+            box?.Dispose();
             if (fallback != null)
                 UnityEngine.Object.Destroy(fallback);
             throw;
@@ -43,7 +45,8 @@ public static class PresentationAssembler
 
     private static AssembledPresentation Build(
         PresentationBindings b, StageEquivalenceHarness harness, string dialogueFolder,
-        PortraitFramePresetDBSO fallback, out LinePresentationHost lineHost)
+        PortraitFramePresetDBSO fallback, out LinePresentationHost lineHost,
+        out DialogueBoxPresentationController box)
     {
         var state = new PlaybackRuntimeState();
         var clock = new PlaybackClock();
@@ -59,7 +62,7 @@ public static class PresentationAssembler
         var stage = new PresentationStage();
         var rigs = new StageRigRegistry(new StageRigBuilder()) { OverlayMount = b.StageMount };
         rigs.Build(b.StageMount, StageRoles.MainStageKey);
-        var frames = new StageFrameRegistry(rigs);
+        var frames = new StageFrameRegistry(rigs, stage.actorMotion);
         var portrait = PortraitStudio.Build(rigs, stage, b.FocusTuning,
             b.StageMount.GetComponentInParent<Canvas>(), fallback != null ? fallback : b.PortraitFrame);
         var shot = new PresentationShotResponseSystem(rigs, stage.characterRigs,
@@ -91,7 +94,7 @@ public static class PresentationAssembler
         var scope = new PresentationScopeSession(b.Executor, new PlaybackCompressionPolicy(state, seek));
         var playback = new CommandPlaybackDriver(b.Executor, scope);
         var surface = new DialogueSurfaceState();
-        var box = CreateDialogueBox(b, surface, portrait);
+        box = CreateDialogueBox(b, surface, portrait, stage.actorMotion, seek);
         if (b.Popup == null)
             Debug.LogWarning(
                 "[연출 조립] 그림 팝업 프리셋(PopupPresetDBSO)이 연결되지 않았다. 코드 기본값(배율 0.91 · 0.45초 · 0.3초)으로 연다 — " +
@@ -115,7 +118,7 @@ public static class PresentationAssembler
         // 에피소드를 재생한 인스턴스가 줄 넘김과 도구의 줄 찾기도 맡는다.
         var episodes = new EpisodeScriptRunner(b.Scripts, lineHost, bridge);
         var scene = new ScenePresentation(episodes, b.View, history, lineHost, shot, effects, rigs,
-            dim, frames, b.Audio, bgm, stage, surface, box, scope, episodeSkip, seek);
+            dim, frames, b.Audio, bgm, stage, box, scope, episodeSkip, seek);
 
         b.AutoAdvance.Initialize(state, advance, voice, () => Time.unscaledTimeAsDouble);
         var rapidSkip = new RapidSkipController(advance);
@@ -135,15 +138,24 @@ public static class PresentationAssembler
     }
 
     private static DialogueBoxPresentationController CreateDialogueBox(
-        PresentationBindings b, DialogueSurfaceState state, PortraitStudio portrait)
+        PresentationBindings b, DialogueSurfaceState state, PortraitStudio portrait, ActorMotionRegistry motion,
+        SeekState seek)
     {
-        var surfaces = new LineSurfaceTable(new DialogueBoxSurface(b.DialogueBox, state, b.Layouts, portrait));
-        if (b.Stack != null)
-            surfaces.Register(DialogueBoxKind.Stack, new StackSurface(b.Stack));
-        if (b.Messenger != null)
-            surfaces.Register(DialogueBoxKind.Messenger, new MessengerSurface(b.Messenger));
-
-        return new DialogueBoxPresentationController(new DialogueBoxCurrentState(), surfaces, state, b.Speakers);
+        DialogueBoxSurface Make(IPresentationDialogueBoxView view) => new(view, b.Layouts, portrait);
+        var surfaces = new LineSurfaceTable(Make(b.DialogueBox), motion, b.Printers, Make);
+        try
+        {
+            if (b.Stack != null) surfaces.Register(PrinterDirective.Novel, new StackSurface(b.Stack));
+            if (b.Messenger != null) surfaces.Register(PrinterDirective.Phone, new MessengerSurface(b.Messenger));
+            surfaces.RegisterPlaced();
+            return new DialogueBoxPresentationController(surfaces, state, b.Speakers, b.Layouts,
+                b.ChoiceRoot ? motion.Register("choice.Default", b.ChoiceRoot) : null, seek);
+        }
+        catch
+        {
+            surfaces.Dispose();
+            throw;
+        }
     }
 
     private static ScreenEffectRig EnsureScreenEffectRig(RectTransform mount)

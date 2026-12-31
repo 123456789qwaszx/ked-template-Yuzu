@@ -5,6 +5,18 @@ using UnityEngine;
 
 namespace Ked.Samples.UI
 {
+    // 페이지와 본문 편집은 출력기별로 제공한다. 메신저는 둘 다 제공하지 않는다.
+    internal interface IPlayLinePages
+    {
+        PlayLineScroll Pages { get; }
+        void SetNextMarkerVisible(bool visible);
+    }
+
+    internal interface IPlayBodyEditor
+    {
+        bool TryReplaceDisplayedBody(string body);
+    }
+
     /// <summary>
     /// 한 UIManager에 등록한 PlayScreen과 재생 런타임을 잇는다.
     /// 입력 차단은 타이틀에서도 유지하고 버튼과 줄 알림은 화면이 열려 있을 때만 받는다.
@@ -29,6 +41,22 @@ namespace Ked.Samples.UI
         private readonly EllipsisBreathTypewriter _typewriter;
         private LinePresentationContext _typing;
         private PlayLineScroll _pages;
+
+        private IPlayBodyEditor BodyEditor(LinePresentationContext line) =>
+            line != null && ReferenceEquals(line, _runtime.LineFlow.DisplayedLine) &&
+            _runtime.LineFlow.CanReplaceBody && line.Run.IsValid &&
+            line.LineText != null && line.LineText.isActiveAndEnabled && !string.IsNullOrWhiteSpace(line.Text)
+                ? line.Surface?.View as IPlayBodyEditor : null;
+
+        public bool CanReplaceDisplayedBody(LinePresentationContext line) => BodyEditor(line) != null;
+
+        public bool TryReplaceDisplayedBody(LinePresentationContext line, string body)
+        {
+            if (BodyEditor(line)?.TryReplaceDisplayedBody(body) != true)
+                return false;
+            _runtime.LineFlow.RecordDisplayedBody(line, body);
+            return true;
+        }
 
         public Func<bool> IsTransitioning { get; set; }
         public Func<bool> ResumeAutoAfterChoice { get; set; }
@@ -187,16 +215,16 @@ namespace Ked.Samples.UI
         {
             _typing = null;
             _pages = null;
-            _screen.Stack?.ObserveLine(line.Tags);
             _screen.SetNextMarkerVisible(false);
+            _screen.SetReadingTarget(null);
         }
 
         void ILineRevealHandler.OnLineDisplayBegin()
         {
             _typing = _runtime.LineFlow.StudioLine;
-            _pages = _typing?.LineText == null ? null :
-                _typing.LineText == _screen.Dialogue.Line ? _screen.Dialogue.Pages :
-                _typing.LineText == _screen.Stack?.Line ? _screen.Stack.Pages : null;
+            var target = _typing?.Surface?.View as IPlayLinePages;
+            _pages = target?.Pages;
+            _screen.SetReadingTarget(target);
         }
 
         Awaitable ILineRevealHandler.OnCharacterWillAppear(int index, CancellationToken token)
@@ -296,6 +324,8 @@ namespace Ked.Samples.UI
 
         private void OnLineDisplayed()
         {
+            // 즉시 표시하는 줄은 타자기의 OnLineDisplayBegin을 거치지 않는다.
+            _screen.SetReadingTarget(_runtime.LineFlow.VisibleSurface?.View as IPlayLinePages);
             _screen.SetNextMarkerVisible(true);
         }
 
@@ -303,10 +333,7 @@ namespace Ked.Samples.UI
         {
             if (!_bound || _ui.CurrentRoot != _screen) return;
             bool allowInput = !UiOwnsInput && !_screen.Options.IsShowing && BlockLocalInput?.Invoke() != true;
-            _screen.Dialogue.Pages?.AllowInput(allowInput);
-            _screen.Stack?.Pages.AllowInput(allowInput);
-            _screen.Dialogue.Pages?.RefreshSize();
-            _screen.Stack?.RefreshSize();
+            _screen.RefreshReadingPages(allowInput);
             var features = _runtime.Features;
             if (_screen.Options.IsShowing)
             {

@@ -10,37 +10,70 @@ namespace Ked.Samples.UI
     /// 화면 묶음과 재생 계약은 이 템플릿의 Playback에서 연결한다.
     ///
     /// 소유권(PLAN "대사창 소유권"):
-    /// - 줄·이름 글자의 자리·크기·정렬은 연출 DB(DialogueSurfaceLayoutPresetDBSO)가 정한다. 새 UI는 새 박스에 맞춘
-    ///   프리셋 DB를 쓴다(빌더가 만든 KedSurfaceLayoutPresetDB). 대본의 surface_layout이 그대로 동작한다.
+    /// - 프리팹 배치는 이 창이 처음 조립될 때 보관한다. 별도 배치 프리셋은 해당 줄에만 적용한다.
     /// - 그림(박스·이름표)·글꼴·불투명도·글자 배율은 UI가 정한다. 프리셋의 overrideImage는 쓰지 않는다.
     /// - 박스 그림의 색 · 줄 글자의 색은 프리셋이 정할 수 있다(overrideBoxColor · overrideLineColor — 속말). 끄면 UI의 색 그대로다.
     /// - 보이기·감추기(CanvasGroup)는 본체 컨트롤러가 부른다. UI 숨김(퀵메뉴)은 바깥 층(HudRoot)이 맡아 서로 겹치지 않는다.
     /// </summary>
-    internal sealed class KedDialogueBoxView : IPresentationDialogueBoxView
+    internal sealed class KedDialogueBoxView : IPresentationDialogueBoxView, IPresentationActorView, IPresentationPrinterLayout,
+        IPlayLinePages, IPlayBodyEditor, IDisposable
     {
         // 초상 칸의 셰이더 — 촬영소의 텍스처는 알파가 곱해진 색이라 기본 UI 셰이더로는 가장자리가 어두워진다.
         private const string PortraitShaderPath = "KedUI/PortraitCapture";
 
         private readonly PlayDialogueBox _box;
+        private readonly PlayDialogueLayout _prefab;
         private Material _portraitMaterial;
         private bool _portraitMaterialTried;
 
-        public KedDialogueBoxView(PlayDialogueBox box)
+        public KedDialogueBoxView(PlayDialogueBox box, PlayDialogueView.Layout layout)
         {
             _box = box;
+            _prefab = box.ReadPrefabLayout();
+            DefaultKind = layout switch
+            {
+                PlayDialogueView.Layout.Surface => DialogueBoxKind.Surface,
+                PlayDialogueView.Layout.Portrait => DialogueBoxKind.Portrait,
+                PlayDialogueView.Layout.Caption => DialogueBoxKind.Caption,
+                _ => throw new ArgumentOutOfRangeException(nameof(layout))
+            };
         }
 
+        internal PlayDialogueBox Box => _box;
+        public DialogueBoxKind DefaultKind { get; }
+        public RectTransform ActorRoot => _box.Root;
+        public PlayLineScroll Pages => _box.Pages;
+        public void SetNextMarkerVisible(bool visible) => _box.SetNextMarkerVisible(visible);
+        public bool TryReplaceDisplayedBody(string body) => _box.TryReplaceDisplayedBody(body);
         public TMP_Text GetLineText() => _box.Line;
         public TMP_Text GetNameText() => _box.Name;
 
-        public void ApplySurfaceLayout(DialogueSurfaceLayoutPresetDBSO.Entry entry) => _box.ApplyLayout(ToLayout(entry));
+        public void ApplySurfaceLayout(DialogueSurfaceLayoutPresetDBSO.Entry entry)
+        {
+            var layout = entry.usePrefabLayout ? _prefab : ToLayout(entry);
+            layout.frame = (PlayDialogueFrame)(int)entry.frame;
+            layout.overrideBoxColor = entry.overrideBoxColor;
+            layout.boxColor = entry.boxColor;
+            layout.overrideLineColor = entry.overrideLineColor;
+            layout.lineColor = entry.lineColor;
+            _box.ApplyLayout(layout);
+        }
 
         public void ResetPresentationTransform() => _box.ResetTransform();
 
         public void PrimeText(string text, string characterName, bool hasCharacterName) =>
             _box.PrimeText(text, characterName, hasCharacterName);
 
-        public void SetPortrait(Texture portrait, Func<Rect> readCell) => _box.SetPortrait(portrait, readCell, PortraitMaterial());
+        public void SetPortrait(Texture portrait, Func<Rect> readCell) =>
+            _box.SetPortrait(portrait, readCell, portrait ? PortraitMaterial() : null);
+
+        public void Dispose()
+        {
+            if (!_portraitMaterial) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(_portraitMaterial);
+            else UnityEngine.Object.DestroyImmediate(_portraitMaterial);
+            _portraitMaterial = null;
+        }
 
         public void SetVisibleImmediate(bool visible) => _box.SetVisibleImmediate(visible);
 
@@ -58,7 +91,7 @@ namespace Ked.Samples.UI
 
             _box.Group.alpha = 0f;
 
-            await KedUIUtil.FadeAlphaAsync(_box.Group, 0f, 1f, duration, token);
+            await KedUIUtil.FadeAlphaAsync(_box.Group, 0f, _box.VisibleAlpha, duration, token);
 
             if (token.IsCancellationRequested)
                 return;
@@ -109,13 +142,7 @@ namespace Ked.Samples.UI
 
         private static PlayDialogueLayout ToLayout(DialogueSurfaceLayoutPresetDBSO.Entry entry) => new()
         {
-            frame = (PlayDialogueFrame)(int)entry.frame,
             fitLine = entry.fitLineToBox,
-
-            overrideBoxColor = entry.overrideBoxColor,
-            boxColor = entry.boxColor,
-            overrideLineColor = entry.overrideLineColor,
-            lineColor = entry.lineColor,
 
             lineAnchorMin = entry.lineAnchorMin,
             lineAnchorMax = entry.lineAnchorMax,

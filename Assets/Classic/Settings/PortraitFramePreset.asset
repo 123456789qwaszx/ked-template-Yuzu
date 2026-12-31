@@ -17,5 +17,5 @@ MonoBehaviour:
     centerOffset: {x: 0, y: 400}
     size: {x: 800, y: 820}
     textureScale: 1
-    cellOffset: {x: -160, y: 14}
+    cellOffset: {x: 46, y: 0}
     cellScale: 0.8

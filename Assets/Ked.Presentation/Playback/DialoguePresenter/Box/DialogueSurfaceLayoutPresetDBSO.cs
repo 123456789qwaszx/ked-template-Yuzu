@@ -24,6 +24,9 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
         [Header("Identity")]
         public string key;
 
+        [Tooltip("본문·이름의 위치와 글꼴 설정을 창 프리팹에서 읽는다. 끄면 아래 Rect와 Typography를 적용한다.")]
+        public bool usePrefabLayout;
+
         [Header("Box Image")]
         [Tooltip(
             "이 프리셋이 박스 이미지를 정하는가. 끄면 이미지를 건드리지 않는다 — " +
@@ -58,19 +61,13 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
         [Tooltip("대사창의 틀. Box = 대사창 그림과 이름표 판(기본), None = 글만(자막), Rule = 이름 아래 가는 선과 글 뒤 그늘(판 없는 대사).")]
         public DialogueBoxFrame frame;
 
-        [Tooltip(
-            "화자 이름을 이름표 대신 글 앞에 「화자 : 」로 붙이는가(자막). " +
-            "켜면 그 줄은 타자기 없이 한 번에 선다 — 타자기는 줄의 글을 다시 써 넣어 붙인 이름을 지운다.")]
+        [Tooltip("화자 이름을 글 앞에 붙인다(자막). 기본은 즉시 표시하며 #typewriter로 순차 공개할 수 있다.")]
         public bool nameInLine;
 
-        [Tooltip(
-            "줄을 칸에 맞추는가 — 글이 칸보다 길면 글자를 줄이고(하한까지), 그래도 넘치면 칸 안에서 스크롤한다. " +
-            "대사창 그림이 있는 배치에서 켠다. 끄면 넘친 글이 칸 밖에 그려진다(자막 · 전면 글 · 책).")]
+        [Tooltip("본문 칸을 넘는 대사를 페이지로 나눈다. 프리팹 배치에서는 창의 페이지 연결을 따른다.")]
         public bool fitLineToBox;
 
-        [Tooltip(
-            "이 프리셋이 담당하는 박스 종류. 박스가 하나뿐이므로 kind는 '어느 뷰인가'가 아니라 " +
-            "'어느 레이아웃인가'를 뜻한다. 같은 kind가 여러 개면 첫 번째를 쓴다.")]
+        [Tooltip("이 배치를 사용하는 대사 종류. 같은 종류가 여러 개면 첫 번째를 쓴다.")]
         public DialogueBoxKind kind;
 
         [Header("Line Rect")]
@@ -464,7 +461,7 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
     }
 
     /// <summary>
-    /// 박스 종류 → 레이아웃. 박스가 하나뿐이므로 kind는 뷰가 아니라 이 프리셋을 고른다.
+    /// 대사 종류에 해당하는 레이아웃을 찾는다.
     /// 해당 kind가 없으면 기본 프리셋으로 물러선다 — 조용히 아무것도 안 하지 않는다.
     /// </summary>
     public Entry FindByKind(DialogueBoxKind kind)

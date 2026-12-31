@@ -20,6 +20,8 @@ public sealed class PresentationBindings
     public IPresentationDialogueBoxView DialogueBox;
     public IPresentationStackView Stack;
     public IPresentationMessengerView Messenger;
+    public IPresentationPrinterCatalog Printers;
+    public RectTransform ChoiceRoot;
     public DialogueSurfaceLayoutPresetDBSO Layouts;
     public DialogueSpeakerPresentationPolicyDBSO Speakers;
 

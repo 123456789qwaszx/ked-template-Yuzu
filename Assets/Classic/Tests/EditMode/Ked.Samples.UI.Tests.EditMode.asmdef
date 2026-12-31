@@ -1,0 +1,19 @@
+{
+    "name": "Ked.Samples.UI.Tests.EditMode",
+    "rootNamespace": "Ked.Samples.UI.Tests",
+    "references": [
+        "Ked.Samples.UI",
+        "UIPresentationFlow.Runtime",
+        "Ked.Progression",
+        "Ked.Presentation.Playback",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ]
+}

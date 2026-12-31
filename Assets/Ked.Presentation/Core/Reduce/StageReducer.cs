@@ -51,8 +51,7 @@ namespace Ked.Presentation.Core
     /// 커맨드 열 → 확정 무대 상태.
     ///
     /// Apply(state, command, tuning) → state — 순수 함수다: 입력 상태를 바꾸지 않고
-    /// 새 상태를 돌려준다. 시간·랜덤·IO 없음. duration 인자는 정지 프레임에 무의미하므로
-    /// 파싱조차 하지 않는다.
+    /// 새 상태를 돌려준다. 시간·랜덤·IO 없음. 시간 인자는 문법 검증에만 쓰고 목표값을 접는다.
     ///
     /// Unhandled 규율 — 네 갈래를 전부 잡는다. 조용히 버리지 않는다:
     ///   ① 모르는 커맨드   ② 잘못된 인자   ③ 미스폰 슬롯   ④ 폴드 중 예외
@@ -63,7 +62,8 @@ namespace Ked.Presentation.Core
     ///   move/rotate 계열 · shot 계열 ·
     ///   초상 축(pose/face/face_swap) · motion(채널마다 마지막 키) · 시간 커맨드(pause — 접을 것이 없다) ·
     ///   배경 bg_*(캐스팅하지 않은 슬롯 — spawn/sprite/fade/move/scale).
-    /// 명시적 한계: 오버레이/이펙트/오디오/트랜지션 리그, 대사창,
+    ///   표시 객체의 연출값(actor_move · actor_scale · actor_rotate · actor_alpha).
+    /// 명시적 한계: 오버레이/이펙트/오디오/트랜지션 리그, 대사창의 본문과 외형,
     ///   절차적 연기 커맨드(끝값이 정의되지 않음).
     ///
     /// 가정 — 등가성 하네스가 판정한다:
@@ -141,6 +141,15 @@ namespace Ked.Presentation.Core
                 // 브리지: cast(slot, character, variant="a", emotion="1") — 뒤 둘은 초상 축이다.
                 case "cast": return ApplyCast(state, cmd, tuning, out reason);
                 case "actor": return ApplyActor(state, cmd, out reason);
+
+                // 표시 객체는 슬롯 별칭을 거치지 않는다. 저작 ID를 직접 쓴다.
+                case "actor_move":
+                case "actor_scale":
+                case "actor_rotate":
+                case "actor_alpha": return ApplyActorMotion(state, cmd, tuning, out reason);
+
+                case "printer_spawn":
+                case "printer_release": return ResetPrinterMotion(state, cmd, out reason);
 
                 // 초상 축. 브리지: pose(target, variant) / face(target, emotion) /
                 //                  face_swap(target, emotion, duration)

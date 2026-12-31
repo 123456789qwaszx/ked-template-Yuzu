@@ -13,10 +13,10 @@ public sealed class StageFrameRegistry
     /// <summary>그림 팝업 — 화면 위의 그림. 무대의 틀과 같은 수명(조립부터 끝까지)이라 여기 둔다.</summary>
     public PopupLayer Popups { get; }
 
-    public StageFrameRegistry(StageRigRegistry stages)
+    public StageFrameRegistry(StageRigRegistry stages, ActorMotionRegistry actorMotion = null)
     {
         _stages = stages;
-        Popups = new PopupLayer(stages);
+        Popups = new PopupLayer(stages, actorMotion);
 
         foreach (StageRigRefs stage in stages.All)
             _frames[stage.StageKey] = StageFrameBuilder.Build(stage);

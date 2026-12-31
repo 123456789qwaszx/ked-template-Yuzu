@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ked.Progression;
 using UnityEngine;
 
@@ -11,19 +12,28 @@ namespace Ked.Samples.UI
     public sealed class PlayScreenAdapters
     {
         public IPresentationDialogueBoxView DialogueBox { get; }
+        public IPresentationPrinterCatalog Printers { get; }
         public IPresentationStackView Stack { get; }
         public IPresentationMessengerView Messenger { get; }
         public IChapterOptionsBoxView OptionsBox { get; }
-        public IChapterOptionsView Options { get; }
+        private readonly ChapterOptionsView _options;
+        public IChapterOptionsView Options => _options;
+        private readonly RectTransform _choiceRoot;
+
+        // 이미 판정된 항목을 표시만 한다. 실제 선택을 기다리고 있으면 미리보기를 거절한다.
+        public bool ShowChoicePreview(IReadOnlyList<ResolvedOption> options) => _options.ShowPreview(options);
+        public void HideChoicePreview() => _options.HidePreview();
 
         public PlayScreenAdapters(PlayScreen screen, CustomOptionItem optionItemPrefab)
         {
             if (screen == null)
                 throw new ArgumentNullException(nameof(screen));
 
-            DialogueBox = new KedDialogueBoxView(screen.Dialogue);
+            DialogueBox = screen.Printers.Main;
+            Printers = screen.Printers;
             OptionsBox = new KedOptionsBoxView(screen.Options);
-            Options = new ChapterOptionsView(OptionsBox, optionItemPrefab);
+            _options = new ChapterOptionsView(OptionsBox, optionItemPrefab);
+            _choiceRoot = screen.Options.Root;
 
             // 전용 패널이 없는 프리팹은 PresentationAssembler의 기본 대사창 경로를 쓴다.
             if (screen.Stack is PlayStackPanel stack)
@@ -46,6 +56,8 @@ namespace Ked.Samples.UI
             bindings.View = view;
             bindings.Layouts = layouts;
             bindings.DialogueBox = DialogueBox;
+            bindings.Printers = Printers;
+            bindings.ChoiceRoot = _choiceRoot;
             bindings.Stack = Stack;
             bindings.Messenger = Messenger;
         }

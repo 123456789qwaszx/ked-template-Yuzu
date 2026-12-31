@@ -19,6 +19,8 @@ namespace Ked.Samples.UI
 
         internal void Confirm()
         {
+            // 미리보기와 등장 중에는 단축키로도 포커스를 옮기거나 선택할 수 없다.
+            if (!GetComponent<CanvasGroup>().interactable) return;
             var current = KedUIUtil.CurrentFocus();
             if (current && current.transform.IsChildOf(optionsContainer) &&
                 current.TryGetComponent<CustomOptionItem>(out var option))

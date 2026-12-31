@@ -2,7 +2,7 @@ using System.Threading;
 using UnityEngine;
 
 // 타자기가 글을 보이는 동안 부르는 쪽 — 글자 자리의 앵커(InlineCommandTrack) · 자동 진행(AutoAdvanceScheduler).
-// 글은 화자 이름과 자리 표지를 뺀 글이다(EpisodeLine.Body) — 글자 자리가 앵커의 자리와 같다.
+// 글자 번호는 TMP에 표시되는 위치다. 본문 앵커는 InlineCommandTrack에서 원문 위치로 바꾼다.
 public interface ILineRevealHandler
 {
     /// <summary>글자를 보이기 시작한다.</summary>

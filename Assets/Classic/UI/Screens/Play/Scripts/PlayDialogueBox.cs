@@ -10,8 +10,7 @@ namespace Ked.Samples.UI
     /// 불투명도, 다음 표시, 보이기. 재생 런타임은 모른다.
     /// 재생 계약은 이 템플릿의 Playback의 KedDialogueBoxView에서 연결한다.
     ///
-    /// 소유권: 줄 · 이름 글자의 자리 · 크기 · 정렬은 앱이 넘기는 레이아웃(PlayDialogueLayout)이 정한다. 넘기지 않으면 프리팹의 자리다.
-    /// 그림(박스) · 글꼴 · 불투명도 · 글자 배율은 UI가 정한다.
+    /// 프리팹 배치를 처음에 기억한다. 별도 배치와 원래 배치를 오가도 개인 설정과 디자인 기준값은 독립적이다.
     /// </summary>
     public sealed class PlayDialogueBox
     {
@@ -25,6 +24,10 @@ namespace Ked.Samples.UI
         private readonly TMP_Text _line;
         private readonly TMP_Text _name;
         private readonly GameObject _nextMarker;
+        private readonly Vector2 _origin, _boxAnchorMin, _boxAnchorMax;
+        private readonly bool _wideGradient;
+        private readonly bool _boxEnabled;
+        private readonly float _authoredAlpha;
 
         // 판 없는 대사의 가는 선과 글 뒤 그늘 — 프리팹에 없으면 null이다(빌더로 다시 굽기 전).
         private readonly GameObject _rule;
@@ -32,6 +35,7 @@ namespace Ked.Samples.UI
 
         // 초상 칸은 처음 쓰일 때 세운다 — 프리팹에 두지 않는다(초상을 안 쓰는 대본에는 없다).
         private RawImage _portrait;
+        private bool _portraitsEnabled = true;
         private PlayPortraitCell _portraitCell;
 
         // 초상의 창 — 대사창 안쪽 모양의 UI Mask(BindPortraitMask). 프리팹에 없으면 null이다(빌더로 다시 굽기 전):
@@ -84,10 +88,18 @@ namespace Ked.Samples.UI
         {
             _root = root;
             _group = group;
+            VisibleAlpha = group ? group.alpha : 1f;
             _box = box;
             _line = line;
-            if (_line) _line.color = Color.white;
-            if (_box) _box.type = Image.Type.Simple;
+            _origin = root.anchoredPosition;
+            if (box != null)
+            {
+                _boxAnchorMin = box.rectTransform.anchorMin;
+                _boxAnchorMax = box.rectTransform.anchorMax;
+                _boxEnabled = box.enabled;
+                _wideGradient = box.sprite == null && box.TryGetComponent<KedGradient>(out var gradient) && gradient.enabled;
+                _authoredAlpha = _boxAlpha = box.color.a;
+            }
             _name = name;
             _nextMarker = nextMarker;
             _rule = rule;
@@ -97,15 +109,18 @@ namespace Ked.Samples.UI
             _lineBaseSize = line != null ? line.fontSize : 0f;
             _nameBaseSize = name != null ? name.fontSize : 0f;
             _nameBaseOffsetMax = name != null ? name.rectTransform.offsetMax : Vector2.zero;
+            if (name) _nameWrapping = name.textWrappingMode;
         }
 
         public RectTransform Root => _root;
         public bool PortraitVisible => _portrait != null && _portrait.isActiveAndEnabled;
         public void EnablePortrait(bool show)
         {
+            _portraitsEnabled = show;
             if (_portrait) _portrait.canvasRenderer.SetAlpha(show ? 1 : 0);
         }
         public CanvasGroup Group => _group;
+        public float VisibleAlpha { get; }
         public TMP_Text Line => _line;
         public TMP_Text Name => _name;
 
@@ -128,7 +143,7 @@ namespace Ked.Samples.UI
             _projectSprite = sprite;
             _projectBottom = bottom;
             _projectSize = size;
-            if (restorePosition) _root.anchoredPosition = new Vector2(_root.anchoredPosition.x, 0);
+            if (restorePosition) ResetTransform();
             RefreshProjectDialogue();
             if (!Mathf.Approximately(priorSize, BodySize))
             {
@@ -139,20 +154,19 @@ namespace Ked.Samples.UI
 
         internal void FitBackdrop()
         {
-            if (!_box || !_root || _root.parent is not RectTransform screen) return;
+            if (!_wideGradient || !_box || !_root || _root.parent is not RectTransform screen) return;
             // Only the gradient extends into wide-screen margins. Keep authored images at design width.
             var rect = _box.rectTransform;
             float extra = _ownsImage ? 0 : Mathf.Max(0, screen.rect.width - _root.rect.width);
             // Keep the authored offset and size while extending the gradient.
             float margin = _root.rect.width > 0 ? extra * .5f / _root.rect.width : 0;
-            rect.anchorMin = new Vector2(-margin, 1);
-            rect.anchorMax = new Vector2(margin, 1);
+            rect.anchorMin = _boxAnchorMin - Vector2.right * margin;
+            rect.anchorMax = _boxAnchorMax + Vector2.right * margin;
         }
 
         internal void RefreshProjectDialogue()
         {
-            if (_projectBottom.HasValue && _root != null)
-                _root.anchoredPosition = new Vector2(_root.anchoredPosition.x, Shift);
+            if (_projectBottom.HasValue) ResetTransform();
             if (_box == null) return;
             if (_projectSprite != null && _frame == PlayDialogueFrame.Box)
             {
@@ -163,14 +177,14 @@ namespace Ked.Samples.UI
                     _ownsImage = true;
                 }
                 _box.overrideSprite = _projectSprite;
-                if (_box.TryGetComponent<KedGradient>(out var gradient)) gradient.enabled = false;
+                if (_wideGradient) _box.GetComponent<KedGradient>().enabled = false;
                 _box.type = Image.Type.Simple;
                 _box.preserveAspect = false;
             }
             else if (_ownsImage)
             {
                 _box.overrideSprite = null;
-                if (_box.TryGetComponent<KedGradient>(out var gradient)) gradient.enabled = true;
+                if (_wideGradient) _box.GetComponent<KedGradient>().enabled = true;
                 _box.type = _originalType;
                 _box.preserveAspect = _originalAspect;
                 _ownsImage = false;
@@ -184,7 +198,7 @@ namespace Ked.Samples.UI
             (_group == null || _group.alpha > 0) && _line != null && _line.isActiveAndEnabled &&
             !_line.canvasRenderer.cull && _line.canvasRenderer.GetInheritedAlpha() > 0 &&
             _line.maxVisibleCharacters > 0 && _line.textInfo.characterCount > 0 &&
-            Mathf.Approximately(_root.anchoredPosition.y, Shift) &&
+            Mathf.Approximately(_root.anchoredPosition.y, _origin.y + Shift) &&
             _box.overrideSprite == (_projectSprite != null ? _projectSprite : _box.sprite) &&
             (_projectSprite == null || (_box.type == Image.Type.Simple && !_box.preserveAspect && _box.color.a > 0)) &&
             _line.fontSize >= BodySize - .01f &&
@@ -220,6 +234,44 @@ namespace Ked.Samples.UI
 
         #region 글자 · 자리 · 보이기
 
+        // 페이지를 쓰는 창은 본문 칸(viewport)이 크기를 정한다. 다른 창은 TMP 자체가 본문 칸이다.
+        internal PlayDialogueLayout ReadPrefabLayout()
+        {
+            var rect = _lineViewport ? _lineViewport : _line.rectTransform;
+            var layout = new PlayDialogueLayout
+            {
+                fitLine = _lineScroll != null,
+                lineAnchorMin = rect.anchorMin,
+                lineAnchorMax = rect.anchorMax,
+                linePivot = rect.pivot,
+                lineAnchoredPosition = rect.anchoredPosition,
+                lineSizeDelta = rect.sizeDelta,
+                lineAlignment = _line.alignment,
+                lineFontSize = _line.fontSize,
+                lineSpacing = _line.lineSpacing,
+                paragraphSpacing = _line.paragraphSpacing,
+                lineMargin = _line.margin,
+                lineOverflowMode = _line.overflowMode,
+                lineTextWrappingMode = _line.textWrappingMode,
+                useName = _name != null,
+                clearNameWhenHidden = true
+            };
+            if (!_name) return layout;
+
+            rect = _name.rectTransform;
+            layout.nameAnchorMin = rect.anchorMin;
+            layout.nameAnchorMax = rect.anchorMax;
+            layout.namePivot = rect.pivot;
+            layout.nameAnchoredPosition = rect.anchoredPosition;
+            layout.nameSizeDelta = rect.sizeDelta;
+            layout.nameAlignment = _name.alignment;
+            layout.nameFontSize = _name.fontSize;
+            layout.nameMargin = _name.margin;
+            layout.nameOverflowMode = _name.overflowMode;
+            layout.nameTextWrappingMode = _name.textWrappingMode;
+            return layout;
+        }
+
         public void ApplyLayout(in PlayDialogueLayout layout)
         {
             ApplyFrame(layout.frame);
@@ -238,8 +290,7 @@ namespace Ked.Samples.UI
             if (_root == null)
                 return;
 
-            _root.localPosition = Vector3.zero;
-            _root.anchoredPosition = new Vector2(0, Shift);
+            _root.anchoredPosition = _origin + Vector2.up * Shift;
         }
 
         private void SetBody(string text, bool hideCharacters)
@@ -252,9 +303,9 @@ namespace Ked.Samples.UI
         }
 
         // Studio가 표시를 마친 대사의 본문만 바꾼다. 새 문장은 첫 면부터 읽고 화자와 재생 상태는 보존한다.
-        public bool TryReplaceDisplayedBody(TMP_Text target, string body)
+        public bool TryReplaceDisplayedBody(string body)
         {
-            if (target == null || target != _line || string.IsNullOrWhiteSpace(body)) return false;
+            if (!_line || string.IsNullOrWhiteSpace(body)) return false;
             if (_line.text == body) return true;
 
             SetBody(body, hideCharacters: false);
@@ -307,12 +358,9 @@ namespace Ked.Samples.UI
 
             _portrait.texture = texture;
             _portrait.material = material;
-            _portraitCell.Bind(_box != null ? _box.rectTransform : null, () =>
-            {
-                var r = readCell();
-                return new Rect(46, 0, r.width, r.height);
-            });
+            _portraitCell.Bind(_box != null ? _box.rectTransform : null, readCell);
             _portrait.enabled = true;
+            EnablePortrait(_portraitsEnabled);
         }
 
         /// <summary>
@@ -339,7 +387,6 @@ namespace Ked.Samples.UI
         public void BindPortraitMask(RectTransform mask)
         {
             _portraitMask = mask;
-            if (mask) PlaceRect(mask,Vector2.up,Vector2.up,Vector2.up,new Vector2(0,-550),new Vector2(357,350));
             _portraitMaskComponent = mask != null ? mask.GetComponent<Mask>() : null;
             _portraitMaskGraphic = mask != null ? mask.GetComponent<Graphic>() : null;
             ApplyPortraitMask();
@@ -396,7 +443,7 @@ namespace Ked.Samples.UI
             if (_group == null)
                 return;
 
-            _group.alpha = visible ? 1f : 0f;
+            _group.alpha = visible ? VisibleAlpha : 0f;
             _group.interactable = false;
             _group.blocksRaycasts = false;
 
@@ -412,7 +459,7 @@ namespace Ked.Samples.UI
             bool boxed = frame == PlayDialogueFrame.Box;
 
             if (_box != null)
-                _box.enabled = boxed;
+                _box.enabled = boxed && _boxEnabled;
 
             KedUIUtil.SetActive(_rule, frame == PlayDialogueFrame.Rule);
             KedUIUtil.SetActive(_shade, frame == PlayDialogueFrame.Rule);
@@ -612,7 +659,7 @@ namespace Ked.Samples.UI
                 else if (_boxColorOverridden)
                 {
                     _boxColorOverridden = false;
-                    _boxAlpha = 1f;
+                    _boxAlpha = _authoredAlpha;
                     _box.color = _boxColorBefore;
                 }
 

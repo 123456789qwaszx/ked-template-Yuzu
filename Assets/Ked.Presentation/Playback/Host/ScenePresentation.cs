@@ -22,8 +22,6 @@ public sealed class ScenePresentation : IPlaybackStage
     private readonly AudioSystem _audio;
     private readonly SceneBgmController _sceneBgm;
     private readonly PresentationStage _presentationStage;
-    // 대사창 레이아웃(surface_layout)도 무대처럼 단위마다 처음부터 — 리플레이가 다시 건다.
-    private readonly DialogueSurfaceState _dialogueSurfaceState;
     // 대사창도 닫힌 채로 시작한다 — 장면 첫 줄·되감기 표적 줄이 언제나 페이드인한다(표적이 장면 첫 줄이어도).
     private readonly DialogueBoxPresentationController _dialogueBox;
     private readonly PresentationScopeSession _presentationScope;
@@ -43,7 +41,6 @@ public sealed class ScenePresentation : IPlaybackStage
         AudioSystem audio,
         SceneBgmController sceneBgm,
         PresentationStage presentationStage,
-        DialogueSurfaceState dialogueSurfaceState,
         DialogueBoxPresentationController dialogueBox,
         PresentationScopeSession presentationScope,
         EpisodeSkipController episodeSkipController,
@@ -67,7 +64,6 @@ public sealed class ScenePresentation : IPlaybackStage
 
         // 덮는 화면이 사라질 때 그 안에 선 리그를 장부에서 치운다 — 닫으면 판 · 인물이 함께 사라진다.
         _stages.OverlayDestroying += overlay => _presentationStage.characterRigs.RemoveIn(overlay.Space);
-        _dialogueSurfaceState = dialogueSurfaceState;
         _dialogueBox = dialogueBox;
         _presentationScope = presentationScope;
         _episodeSkipController = episodeSkipController;
@@ -85,8 +81,7 @@ public sealed class ScenePresentation : IPlaybackStage
         // 덮는 화면은 장면과 함께 사라진다 — 안의 리그를 장부가 치운 뒤에 부순다.
         _stages.DestroyOverlays();
         _frames.Popups.Clear();
-        _dialogueSurfaceState.Reset();
-        _dialogueBox?.CloseAll();
+        _dialogueBox?.ResetScene();
         _sceneBgm?.BeginScene();
         _presentationScope.Start();
     }
@@ -129,8 +124,7 @@ public sealed class ScenePresentation : IPlaybackStage
         // 덮는 화면은 장면과 함께 사라진다 — 안의 리그를 장부가 치운 뒤에 부순다.
         _stages.DestroyOverlays();
         _frames.Popups.Clear();
-        _dialogueSurfaceState.Reset();
-        _dialogueBox?.CloseAll();
+        _dialogueBox?.ResetScene();
         _sceneBgm?.BeginScene();
         _presentationScope.Start();
     }
@@ -143,6 +137,9 @@ public sealed class ScenePresentation : IPlaybackStage
             await _nodeRunner.StopAsync();
 
         _linePresentationAborter.AbortCurrentLine();
+        _dialogueBox?.ResetScene();
+        _frames.Popups.Clear();
+        _presentationStage.actorMotion.Reset();
         _rollbackHistory.ClearRollbackPoints();
         _shotResponseSystem.Clear();
 

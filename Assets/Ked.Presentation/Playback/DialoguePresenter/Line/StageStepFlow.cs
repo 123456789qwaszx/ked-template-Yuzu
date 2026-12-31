@@ -37,6 +37,8 @@ public sealed class StageStepFlow
     // 시크가 살아 있는 동안 부른다(명령이 압축된다). 장면 BGM은 의도만 쌓는다 — start가 맞춘다.
     public void PlayLinePreludeSnapped()
     {
+        // 실제 재생에서 앞 앵커가 닫은 창은 시크 뒤 #keepOthers로도 다시 나타나지 않는다.
+        if (HasLinePrelude) _boxPresentation.ObserveStageHide();
         while (TryPlayNextPreAnchor(seekPassThrough: true))
         {
         }

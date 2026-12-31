@@ -17,8 +17,10 @@ public sealed class ChapterOptionsView : IChapterOptionsView
 
     private readonly List<CustomOptionItem> _activeItems = new();
 
-    // 현재 ShowAsync transaction에 외부 Cancel/Select가 접근하기 위한 handle.
+    // 실제 선택 요청만 완료 신호와 입력을 가진다. 미리보기는 항목을 화면에 그리기만 한다.
     private TaskCompletionSource<int> _pending;
+    private CancellationTokenSource _fade;
+    private bool _preview;
 
     public ChapterOptionsView(
         IChapterOptionsBoxView box,
@@ -35,23 +37,24 @@ public sealed class ChapterOptionsView : IChapterOptionsView
         if (_pending != null)
             throw new InvalidOperationException("진행 선택지를 이미 기다리고 있다.");
 
+        HidePreview();
         if (hiddenCount > 0)
             Debug.Log($"[진행] 선택지 {options.Count}개 · 숨김 {hiddenCount}개");
 
         var pending = new TaskCompletionSource<int>(
             TaskCreationOptions.RunContinuationsAsynchronously);
 
+        using var fade = new CancellationTokenSource();
         _pending = pending;
+        _fade = fade;
 
         try
         {
-            BuildItems(options);
-
-            _box.ResetPresentationTransform();
             _box.PrepareHidden();
             _box.SetInputEnabled(false);
+            BuildItems(options, pending);
 
-            await _box.FadeInAsync(FadeInDuration, CancellationToken.None);
+            await _box.FadeInAsync(FadeInDuration, fade.Token);
 
             // Fade 도중 Cancel되었다면 UI를 다시 활성화하지 않는다.
             if (pending.Task.IsCompleted)
@@ -64,11 +67,36 @@ public sealed class ChapterOptionsView : IChapterOptionsView
         }
         finally
         {
-            if (ReferenceEquals(_pending, pending))
-                _pending = null;
-
-            Close();
+            CloseRequest(pending);
         }
+    }
+
+    public bool ShowPreview(IReadOnlyList<ResolvedOption> options)
+    {
+        if (_pending != null) return false;
+        if (options == null) throw new ArgumentNullException(nameof(options));
+
+        HidePreview();
+        _preview = true;
+        try
+        {
+            _box.SetInputEnabled(false);
+            BuildItems(options, null);
+            _box.SetVisibleImmediate(true);
+            return true;
+        }
+        catch
+        {
+            HidePreview();
+            throw;
+        }
+    }
+
+    public void HidePreview()
+    {
+        if (!_preview) return;
+        _preview = false;
+        Close();
     }
 
     public void Cancel()
@@ -76,27 +104,43 @@ public sealed class ChapterOptionsView : IChapterOptionsView
         TaskCompletionSource<int> pending = _pending;
 
         if (pending == null)
+        {
+            HidePreview();
             return;
+        }
 
-        _pending = null;
         pending.TrySetCanceled();
+        CloseRequest(pending);
     }
 
-    private void BuildItems(IReadOnlyList<ResolvedOption> options)
+    // 취소 직후 재진입해도 앞 요청의 페이드와 finally가 새 항목을 닫지 않는다.
+    private void CloseRequest(TaskCompletionSource<int> pending)
     {
-        DestroyItems();
+        if (!ReferenceEquals(_pending, pending)) return;
+        _pending = null;
+        var fade = _fade;
+        _fade = null;
+        fade.Cancel();
+        Close();
+    }
 
+    private void BuildItems(IReadOnlyList<ResolvedOption> options, TaskCompletionSource<int> request)
+    {
         CustomOptionItem previous = null;
         for (int i = 0; i < options.Count; i++)
         {
             ResolvedOption resolved = options[i];
             CustomOptionItem item = UnityEngine.Object.Instantiate(_itemPrefab, _box.ItemContainer);
+            _activeItems.Add(item);
 
             if (!item.gameObject.activeSelf)
                 item.gameObject.SetActive(true);
 
-            int index = i;
-            item.Submitted += _ => Select(index);
+            if (request != null && resolved.IsSelectable)
+            {
+                int index = i;
+                item.Submitted += _ => Select(request, index);
+            }
 
             item.Bind(
                 LabelOf(resolved),
@@ -116,8 +160,6 @@ public sealed class ChapterOptionsView : IChapterOptionsView
                 }
                 previous = item;
             }
-
-            _activeItems.Add(item);
         }
     }
 
@@ -149,15 +191,10 @@ public sealed class ChapterOptionsView : IChapterOptionsView
         return text.ToString();
     }
 
-    private void Select(int index)
+    private void Select(TaskCompletionSource<int> request, int index)
     {
-        TaskCompletionSource<int> pending = _pending;
-
-        if (pending == null)
-            return;
-
-        _pending = null;
-        pending.TrySetResult(index);
+        if (ReferenceEquals(_pending, request) && request.TrySetResult(index))
+            _box.SetInputEnabled(false);
     }
 
     private void SelectFirstSelectable()
@@ -177,9 +214,8 @@ public sealed class ChapterOptionsView : IChapterOptionsView
     private void Close()
     {
         _box.SetInputEnabled(false);
-        _box.SetVisibleImmediate(false);
-
         DestroyItems();
+        _box.SetVisibleImmediate(false);
     }
 
     private void DestroyItems()
@@ -193,7 +229,8 @@ public sealed class ChapterOptionsView : IChapterOptionsView
 
             item.ResetView();
             item.gameObject.SetActive(false);
-            UnityEngine.Object.Destroy(item.gameObject);
+            if (Application.isPlaying) UnityEngine.Object.Destroy(item.gameObject);
+            else UnityEngine.Object.DestroyImmediate(item.gameObject);
         }
 
         _activeItems.Clear();

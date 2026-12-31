@@ -24,16 +24,18 @@ public sealed class PopupLayer
     }
 
     private readonly StageRigRegistry _stages;
-    private readonly Dictionary<string, Popup> _popups = new(StringComparer.Ordinal);
+    private readonly ActorMotionRegistry _actorMotion;
+    private readonly Dictionary<string, Popup> _popups = new(StringComparer.OrdinalIgnoreCase);
 
     private RectTransform _root;
 
     /// <summary>뒤를 어둡게 할 때 쓰는 시스템 — 조립이 준다(ScenePresentation). 없으면 그림만 띄운다.</summary>
     public RigDimSystem Dim { get; set; }
 
-    public PopupLayer(StageRigRegistry stages)
+    public PopupLayer(StageRigRegistry stages, ActorMotionRegistry actorMotion = null)
     {
         _stages = stages ?? throw new ArgumentNullException(nameof(stages));
+        _actorMotion = actorMotion;
     }
 
     public bool IsOpen(string name) => _popups.ContainsKey(name);
@@ -62,6 +64,10 @@ public sealed class PopupLayer
         rect.anchoredPosition = center;
         rect.localScale = new Vector3(pictureScale, pictureScale, 1f);
 
+        // 열린 팝업의 그림과 기준점을 교체해도 배율·회전은 새 그림 중심에 적용한다.
+        var target = _actorMotion?.Find(ActorMotion.PopupId(name));
+        target?.Apply(target.State);
+
         popup.Dim = Mathf.Clamp01(dim);
         ApplyDim(seconds);
 
@@ -78,7 +84,7 @@ public sealed class PopupLayer
         _popups.Remove(name);
         ApplyDim(seconds);
 
-        GameObject root = popup.Root;
+        GameObject root = _actorMotion?.DetachForExit(ActorMotion.PopupId(name)) ?? popup.Root;
         Fade(popup, popup.Group.alpha, 0f, seconds, () => DestroyNode(root));
 
         return true;
@@ -87,8 +93,11 @@ public sealed class PopupLayer
     /// <summary>장면 경계 — 모든 팝업을 바로 치운다. 어둡게는 부른 쪽이 따로 되돌린다(RigDimSystem.ClearImmediate).</summary>
     public void Clear()
     {
-        foreach (Popup popup in _popups.Values)
-            popup.Fade?.Stop();
+        foreach (var pair in _popups)
+        {
+            pair.Value.Fade?.Stop();
+            _actorMotion?.DetachForExit(ActorMotion.PopupId(pair.Key));
+        }
 
         _popups.Clear();
 
@@ -125,6 +134,9 @@ public sealed class PopupLayer
         GameObject go = new($"{name}_Popup", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(CanvasGroup));
         go.transform.SetParent(_root, false);
         go.GetComponent<Image>().raycastTarget = false;
+
+        // 팝업 자체의 위치·배율·기본 페이드는 자식이 맡고, 시나리오에서 바꾸는 값만 부모에 쓴다.
+        _actorMotion?.Register(ActorMotion.PopupId(name), (RectTransform)go.transform);
 
         popup = new Popup { Root = go, Group = go.GetComponent<CanvasGroup>() };
         popup.Group.alpha = 0f;

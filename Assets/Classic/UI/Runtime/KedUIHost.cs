@@ -179,6 +179,7 @@ namespace Ked.Samples.UI
             {
                 if (view is not (IUIRoot or IUIPanel or IUIPage or IUIOverlay)) continue;
                 views.Add(view);
+                if (view is PlayScreen play) play.CheckPrinters(problems);
                 if (view is AlbumPage album && !album.HasCards())
                     problems.Add("앨범·장면·자료의 카드와 자식 연결을 확인하세요.");
                 if (view is CGPage && !view.TryGetComponent<AudioSource>(out _))

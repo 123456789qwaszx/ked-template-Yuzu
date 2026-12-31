@@ -19,8 +19,17 @@ public sealed class LinePresentationFlow
         (_boxPresentation.ShowsLine && _typing?.Phase is LinePresentationPhase.TypewriterReady
             or LinePresentationPhase.TypewriterCompleted ? _typing : null);
     public bool StandReady => _displayed?.Line.Id == StandScript.LineId && _displayed.Run.IsValid;
-    public bool CanReplaceBody => DisplayedLine != null && _boxPresentation.UsesTypewriter &&
-                                  !_boxPresentation.KeepsCharacterName;
+    public IPresentationLineSurface VisibleSurface => _boxPresentation.ShowsLine ? _boxPresentation.ActiveSurface : null;
+    public bool CanReplaceBody => DisplayedLine is { UsesTypewriter: true, BodyOnly: true };
+
+    // 현재 줄의 화면 편집만 반영한다. 대본·백로그·화자 정보는 그대로 둔다.
+    public void RecordDisplayedBody(LinePresentationContext line, string body)
+    {
+        if (!CanReplaceBody || !ReferenceEquals(line, _displayed) || !line.Run.IsValid) return;
+        line.Text = body;
+        _boxPresentation.ReplaceActiveBody(body);
+    }
+
     // (줄, 시각, 일부 명령 누락). 장면을 새로 열든 멈춘 줄을 다시 쓰든 적용이 끝난 뒤 한 번 알린다.
     public event Action<string, long, bool> TimePreviewApplied;
 
@@ -30,13 +39,15 @@ public sealed class LinePresentationFlow
     public Func<CommandSpecBase, Action> CapturePreviewState { private get; set; }
     private LinePreviewSession _heldPreview;
     private (float Speed, float Multiplier) _previewSpeed;
+    private int _previewPrinters;
 
     public void InvalidateTimePreview() => _heldPreview = null;
 
     public bool TrySeekPreview(string lineId, long us)
     {
-        // 설정에서 글자 속도를 바꾼 뒤에는 글 표지가 열리는 시각도 달라진다.
+        // 글자 속도, 출력 창이나 배치가 바뀌면 공개 시각과 TMP 대상을 다시 구한다.
         if (!PreviewTimeUs.HasValue || _heldPreview == null ||
+            _previewPrinters != _boxPresentation.PreviewRevision ||
             _previewSpeed != (_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier) ||
             !_heldPreview.TrySeek(lineId, us))
             return false;
@@ -144,6 +155,7 @@ public sealed class LinePresentationFlow
             ctx.Run = beginRun();
             var session = _inlineCommands.CreateTimePreview(meta.lineId, ctx.Run.VisualToken, CapturePreviewState);
             _heldPreview = session;
+            _previewPrinters = _boxPresentation.PreviewRevision;
             _previewSpeed = (_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier);
             try
             {
@@ -197,14 +209,8 @@ public sealed class LinePresentationFlow
         ctx.Run ??= beginRun();
         SetPhase(ctx, LinePresentationPhase.VisualRunStarted);
 
-        DialogueBoxPresentationContext boxCtx = new(
-            ctx.Line,
-            ctx.Tags,
-            ctx.Run,
-            ctx.ShouldUseImmediateTransition);
-
         // Phase: BoxTransitioning -> BoxReady
-        await _boxPresentation.ShowLineAsync(boxCtx);
+        await PrepareLineAsync(ctx, ctx.ShouldUseImmediateTransition);
 
         SetPhase(ctx, LinePresentationPhase.DialogueSurfaceResolved);
 
@@ -214,21 +220,13 @@ public sealed class LinePresentationFlow
         }
 
         // 타자기를 쓰지 않는 표면(메신저 — 말풍선이 한 번에 선다)의 줄은 타자기 단계를 건너뛴다.
-        bool usesTypewriter = _boxPresentation.UsesTypewriter;
-
-        if (usesTypewriter)
+        if (ctx.UsesTypewriter)
         {
             // Phase: TypewriterReady
-            ctx.LineText = _boxPresentation.LineTextTarget;
-            _typewriter.SetTextView(ctx.LineText);
-
-            // 쌓이는 글은 화자 이름 자리까지 글이다(LineSurfaceTraits.KeepsCharacterName).
-            ctx.Text = _boxPresentation.KeepsCharacterName ? ctx.Line.Text : ctx.Line.Body;
-            _typewriter.PrepareForContent(ctx.Text);
             _typing = ctx;
             SetPhase(ctx, LinePresentationPhase.TypewriterReady);
 
-            trace?.TypingStarted(_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier, _boxPresentation.KeepsCharacterName);
+            trace?.TypingStarted(_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier, !ctx.BodyOnly);
 
             // Phase: TypewriterCompleted
             try
@@ -286,6 +284,23 @@ public sealed class LinePresentationFlow
         SetPhase(ctx, LinePresentationPhase.Completed);
     }
     
+    // 재생과 시간 미리보기 모두 출력기가 최종 문자열을 그린 뒤 같은 공개 대상과 앵커 위치를 사용한다.
+    private async Awaitable PrepareLineAsync(LinePresentationContext ctx, bool immediate)
+    {
+        await _boxPresentation.ShowLineAsync(new DialogueBoxPresentationContext(
+            ctx.Line, ctx.Tags, ctx.Run, immediate));
+        if (!ctx.Run.IsValid) return;
+
+        ctx.PrinterId = _boxPresentation.ActivePrinterId;
+        ctx.Surface = _boxPresentation.ActiveSurface;
+        ctx.LineText = ctx.Surface?.LineTextTarget;
+        ctx.Text = ctx.LineText == null ? null : ctx.LineText.text;
+        ctx.BodyOnly = ctx.Text == ctx.Line.Body && !_boxPresentation.KeepsCharacterName;
+        ctx.UsesTypewriter = _boxPresentation.UsesTypewriter && ctx.LineText != null;
+        if (ctx.UsesTypewriter)
+            _inlineCommands.RevealMap = _typewriter.PrepareForContent(ctx.LineText, ctx.Line.Body);
+    }
+
     private async Awaitable ShowAtTimeAsync(LinePresentationContext ctx, LinePreviewSession session, long timeUs)
     {
         LineTimePreview preview = session.Begin(timeUs);
@@ -301,18 +316,13 @@ public sealed class LinePresentationFlow
         }
 
         // 대사창 자체의 UI 페이드는 재생 시간에 속하지 않는다.
-        await _boxPresentation.ShowLineAsync(new DialogueBoxPresentationContext(
-            ctx.Line, ctx.Tags, ctx.Run, useImmediateTransition: true));
+        await PrepareLineAsync(ctx, immediate: true);
         if (!ctx.Run.IsValid)
             return;
 
         Action<LineTimePreview> sample;
-        if (_boxPresentation.UsesTypewriter && _boxPresentation.LineTextTarget != null)
-        {
-            _typewriter.SetTextView(_boxPresentation.LineTextTarget);
-            _typewriter.PrepareForContent(_boxPresentation.KeepsCharacterName ? ctx.Line.Text : ctx.Line.Body);
+        if (ctx.UsesTypewriter)
             sample = _typewriter.PrepareTimePreview();
-        }
         else
             sample = time => time.RunText(Array.Empty<double>(), null);
 
@@ -324,11 +334,9 @@ public sealed class LinePresentationFlow
     {
         SetPhase(ctx, LinePresentationPhase.SeekPassThrough);
 
-        // 타자기가 돌지 않는다 — 글 표지 · end의 명령은 start 바로 뒤에 앵커의 차례대로 압축 실행된다.
-        _inlineCommands.PlayRemaining();
-
-        // 그리지 않고 지나가는 줄도 덩이에 적는다(표적 줄에서 앞 줄들 — 쌓인 글 · 말풍선 — 이 다시 선다).
+        // 일반 재생처럼 start 직후 대상을 결정한다. 글 표지·end의 선택 명령은 다음 줄부터 적용된다.
         _boxPresentation.ObservePassThroughLine(ctx.Line, ctx.Tags);
+        _inlineCommands.PlayRemaining();
 
         _boxPresentation.CloseAll();
         _lineDisplayState.MarkLineDisplayCompleted("passThrough");

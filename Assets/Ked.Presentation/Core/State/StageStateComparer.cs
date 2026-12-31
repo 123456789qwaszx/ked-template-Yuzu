@@ -76,6 +76,17 @@ namespace Ked.Presentation.Core
 
             CompareShot(folded.Shot, captured.Shot, result);
 
+            foreach (var pair in captured.ActorMotions)
+            {
+                string id = pair.Key;
+                var expected = folded.GetActorMotion(id);
+                var actual = pair.Value;
+                CompareVec2(id, "offset", expected.Offset, actual.Offset, PositionEpsilon, result);
+                CompareScalar(id, "scale", expected.Scale, actual.Scale, ScalarEpsilon, result);
+                CompareDegrees(id, "rotation", expected.Rotation, actual.Rotation, result);
+                CompareScalar(id, "alpha", expected.Alpha, actual.Alpha, AlphaEpsilon, result);
+            }
+
             return result;
         }
 

@@ -2,6 +2,33 @@ using System;
 using System.Collections.Generic;
 using Ked.Presentation.Core;
 
+// 출력기가 붙인 이름은 처음부터 보인다. 글 표지는 이름을 뺀 원문(UTF-16) 기준이고
+// 페이지·노출 수는 TMP 기준이다. 서로게이트 쌍이나 태그로 둘이 다를 때만 원문 위치표를 쓴다.
+public readonly struct LineRevealMap
+{
+    private readonly int _bodyStart;
+    private readonly int[] _sourceIndices;
+    public int FirstCharacter { get; }
+
+    public LineRevealMap(string display, string body, int[] sourceIndices = null)
+    {
+        _bodyStart = display != null && body != null && display.EndsWith(body, StringComparison.Ordinal)
+            ? display.Length - body.Length : 0;
+        _sourceIndices = sourceIndices;
+        int first = _bodyStart;
+        if (sourceIndices != null)
+        {
+            first = 0;
+            while (first < sourceIndices.Length && sourceIndices[first] < _bodyStart)
+                first++;
+        }
+        FirstCharacter = first;
+    }
+
+    public int BodyPosition(int characterIndex) =>
+        (_sourceIndices == null ? characterIndex : _sourceIndices[characterIndex]) - _bodyStart;
+}
+
 // 한 줄의 첫 앞 앵커(없으면 start)가 0이다. 목표 시각까지 연출과 글을 한 번만 전진시킨다.
 // 대기 명령은 같은 묶음의 뒤 명령과 다음 앵커를 붙잡는다. 타자기는 다음 표지까지 계속 간다.
 public sealed class LineTimePreview
@@ -63,11 +90,14 @@ public sealed class LineTimePreview
     }
 
     // 각 글자가 나타난 뒤의 대기 시간. 기호 묶음의 중간 글자는 0이다.
-    public void RunText(IReadOnlyList<double> delays, Action<int> reveal)
+    public void RunText(IReadOnlyList<double> delays, Action<int> reveal, LineRevealMap map = default)
     {
-        for (int i = 0; i < delays.Count; i++)
+        if (map.FirstCharacter > 0)
+            reveal(map.FirstCharacter);
+        for (int i = map.FirstCharacter; i < delays.Count; i++)
         {
-            while (_next < _anchors.Count && _anchors[_next].Position <= i)
+            int position = map.BodyPosition(i);
+            while (_next < _anchors.Count && _anchors[_next].Position <= position)
                 if (!OpenNext())
                     return;
 

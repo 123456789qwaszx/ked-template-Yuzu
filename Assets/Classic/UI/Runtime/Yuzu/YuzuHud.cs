@@ -160,7 +160,7 @@ namespace Ked.Samples.UI
             hud.ButtonFor(YuzuCommand.PreviousLine).SetAvailable(_controls.CanRewind);
             hud.ButtonFor(YuzuCommand.ReverseSkip).SetAvailable(_controls.CanRewind || repeatingReverse);
             bool portraits=Flag("portrait");
-            _playScreen.Dialogue.EnablePortrait(portraits);
+            _playScreen.EnablePortraits(portraits);
             string mode = repeatingReverse ? "REW" : Skipping ? "SKIP" : _playbackState.IsAutoMode ? "AUTO" : Features.PlaybackRate<1 ? $"{Features.PlaybackRate:0.##}×" : _launcher.IsPreview ? "PREVIEW"
                 : Library?.WasRead == true ? "READ" : "";
             hud.Present(pinned,_playbackState.IsAutoMode,Skipping,Flag("chapter"),

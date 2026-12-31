@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,14 +12,18 @@ namespace Ked.Samples.UI
         // Keep only screen controls and the layout patch targets here.
         public enum Refs
         {
-            SafeAreaRoot, AdvanceArea, HudRoot, RestoreArea,
-            DialogueBox, NextMarker, HudControls
+            SafeAreaRoot, AdvanceArea, HudRoot, RestoreArea, HudControls
         }
 
         public event Action AdvanceClicked;
         public event Action RestoreClicked;
 
-        private PlayDialogueBox _dialogueBox;
+        [SerializeField] private PlayPrinterCatalog printers = new();
+        private IPlayLinePages _readingTarget;
+        private float _textScale = 1;
+        private float _opacity = 1;
+        private bool _outline;
+        private bool _portraits = true;
         private PlayOptionsBox _optionsBox;
         private PlayStackPanel _stack;
         private PlayMessengerPanel _messenger;
@@ -28,18 +33,30 @@ namespace Ked.Samples.UI
         private bool _hudHidden;
         private GameObject _focusBeforeHide;
 
-        public PlayDialogueBox Dialogue { get { EnsureInitialized(); return _dialogueBox; } }
+        internal PlayPrinterCatalog Printers { get { EnsureInitialized(); return printers; } }
+        public PlayDialogueBox Dialogue => Printers.Main.Box;
         public PlayOptionsBox Options { get { EnsureInitialized(); return _optionsBox; } }
         public PlayStackPanel Stack { get { EnsureInitialized(); return _stack; } }
         public PlayMessengerPanel Messenger { get { EnsureInitialized(); return _messenger; } }
         public bool IsHudHidden => _hudHidden;
 
-        private void OnRectTransformDimensionsChange() => _dialogueBox?.FitBackdrop();
+        public void CheckPrinters(List<string> problems) => printers.Check(transform, problems);
+
+        protected override void OnDestroy()
+        {
+            printers.Dispose();
+            base.OnDestroy();
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            foreach (var box in printers.Windows) box.FitBackdrop();
+        }
 
         protected override void OnInitialize()
         {
             var advance = View.Button(Refs.AdvanceArea);
-            _dialogueBox = GetComponentInChildren<PlayDialogueView>(true).Create(advance.gameObject);
+            printers.Initialize(this, advance.gameObject);
             _choices = GetComponentInChildren<PlayOptionsView>(true);
             _optionsBox = _choices.Create();
             _narration = GetComponentInChildren<PlayStackView>(true);
@@ -59,8 +76,6 @@ namespace Ked.Samples.UI
 
             _stack?.SetVisibleImmediate(false);
             _messenger?.SetVisibleImmediate(false);
-            _dialogueBox.SetVisibleImmediate(false);
-            _dialogueBox.SetNextMarkerVisible(false);
             _optionsBox.SetVisibleImmediate(false);
             _optionsBox.SetInputEnabled(false);
             SetHudHidden(false);
@@ -68,9 +83,12 @@ namespace Ked.Samples.UI
 
         protected override void OnPresented(in UIAppliedTheme theme)
         {
-            // 대사·이름 크기는 레이아웃(연출 프리셋) × 사용자 글자 크기. 레이아웃을 따르는 글자라 Styled에 넣지 않고 여기서 곱한다.
-            _dialogueBox?.RefreshProjectDialogue();
-            _dialogueBox?.SetTextScale(theme.TextScale);
+            _textScale = theme.TextScale;
+            foreach (var box in printers.Windows)
+            {
+                box.RefreshProjectDialogue();
+                box.SetTextScale(_textScale);
+            }
             _stack?.SetTextScale(theme.TextScale);
             _optionsBox?.RefreshLayout();
         }
@@ -79,8 +97,7 @@ namespace Ked.Samples.UI
         {
             bool changed = hidden != _hudHidden;
             _hudHidden = hidden;
-            _dialogueBox?.Pages?.AllowInput(!hidden);
-            _stack?.Pages.AllowInput(!hidden);
+            RefreshReadingPages(!hidden);
 
             // 숨길 때 포커스(재생 쪽이 고른 선택지일 수 있다)를 기억했다가 다시 보일 때 돌려준다.
             if (changed && hidden)
@@ -110,7 +127,37 @@ namespace Ked.Samples.UI
         public void ConfirmFocusedOption() => _choices.Confirm();
         public void RestoreFocus() => _choices.RestoreFocus();
 
-        public PlayLineScroll ReadingPages => _stack?.Pages.IsShown == true ? _stack.Pages : _dialogueBox?.Pages;
+        public PlayLineScroll ReadingPages => _readingTarget?.Pages;
+
+        // 보이는 창이 여러 개여도 현재 줄의 창만 다음 표시와 페이지 입력을 받는다.
+        internal void SetReadingTarget(IPlayLinePages target)
+        {
+            if (ReferenceEquals(target, _readingTarget)) return;
+            _readingTarget?.SetNextMarkerVisible(false);
+            _readingTarget = target;
+            RefreshReadingPages(!_hudHidden);
+            RefreshMarkers();
+        }
+
+        internal void ForgetReadingTarget(IPlayLinePages target)
+        {
+            if (ReferenceEquals(target, _readingTarget)) SetReadingTarget(null);
+        }
+
+        internal void RefreshReadingPages(bool allowInput)
+        {
+            var active = allowInput && !_hudHidden && !_optionsBox.IsShowing ? ReadingPages : null;
+            var windows = printers.Windows;
+            for (int i = 0; i < windows.Count; i++)
+            {
+                var pages = windows[i].Pages;
+                if (!pages) continue;
+                pages.AllowInput(pages == active);
+                pages.RefreshSize();
+            }
+            _stack?.Pages.AllowInput(_stack.Pages == active);
+            _stack?.RefreshSize();
+        }
 
         public bool CanSaveReadingPage => ReadingPages?.MoreBelow != true;
         public bool TurnPage(int direction) => ReadingPages?.Turn(direction) == true;
@@ -124,11 +171,30 @@ namespace Ked.Samples.UI
         private void RefreshMarkers()
         {
             bool visible = _lineReady && !_optionsBox.IsShowing;
-            _dialogueBox?.SetNextMarkerVisible(visible && _stack?.Pages.IsShown != true);
-            _stack?.Pages.SetCompleted(visible && _stack.Pages.IsShown);
+            _readingTarget?.SetNextMarkerVisible(visible);
         }
 
-        public void SetDialogueOpacity(float opacity) => _dialogueBox?.SetOpacity(opacity);
+        internal void ApplyReadingSettings(PlayDialogueBox box)
+        {
+            box.SetTextScale(_textScale);
+            box.SetOpacity(_opacity);
+            ReadingOutline.SetOutline(box.Line, _outline);
+            ReadingOutline.SetOutline(box.Name, _outline);
+            box.EnablePortrait(_portraits);
+        }
+
+        public void SetDialogueOpacity(float opacity)
+        {
+            _opacity = opacity;
+            foreach (var box in printers.Windows) box.SetOpacity(opacity);
+        }
+
+        public void EnablePortraits(bool enabled)
+        {
+            if (_portraits == enabled) return;
+            _portraits = enabled;
+            foreach (var box in printers.Windows) box.EnablePortrait(enabled);
+        }
 
         public void SetNarrationShade(float value)
         {
@@ -139,8 +205,12 @@ namespace Ked.Samples.UI
         public void SetReadingOutline(bool on)
         {
             EnsureInitialized();
-            ReadingOutline.SetOutline(_dialogueBox.Line, on);
-            ReadingOutline.SetOutline(_dialogueBox.Name, on);
+            _outline = on;
+            foreach (var box in printers.Windows)
+            {
+                ReadingOutline.SetOutline(box.Line, on);
+                ReadingOutline.SetOutline(box.Name, on);
+            }
             _narration?.SetOutline(on);
         }
 

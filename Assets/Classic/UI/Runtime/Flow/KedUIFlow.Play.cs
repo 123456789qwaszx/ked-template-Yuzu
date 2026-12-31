@@ -8,8 +8,11 @@ namespace Ked.Samples.UI
         private PlayScreenControls _controls;
         private bool _waitForVoice = true;
 
-        internal bool TryReplaceDisplayedBody(TMPro.TMP_Text target, string body) =>
-            _playScreen.Dialogue.TryReplaceDisplayedBody(target, body);
+        internal bool CanReplaceDisplayedBody(LinePresentationContext line) =>
+            _controls?.CanReplaceDisplayedBody(line) == true;
+
+        internal bool TryReplaceDisplayedBody(LinePresentationContext line, string body) =>
+            _controls?.TryReplaceDisplayedBody(line, body) == true;
 
         private void ConfigurePlay(AdvanceInputPoller inputPoller)
         {

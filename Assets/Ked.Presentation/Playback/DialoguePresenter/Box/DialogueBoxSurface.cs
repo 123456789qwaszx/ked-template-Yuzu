@@ -9,21 +9,17 @@ using UnityEngine;
 public sealed class DialogueBoxSurface : IPresentationLineSurface
 {
     private readonly IPresentationDialogueBoxView _box;
-    private readonly DialogueSurfaceState _surfaceState;
     private readonly DialogueSurfaceLayoutPresetDBSO _surfaceLayoutDb;
 
     // 초상 칸을 켜는 배치(Entry.usePortrait)의 줄에 그림을 내는 촬영소. 없으면(null) 초상 칸은 늘 꺼져 있다.
     private readonly PortraitStudio _portraitStudio;
 
-    /// <param name="surfaceState">surface_layout으로 덮어쓴 배치 키를 여기서 읽는다.</param>
     public DialogueBoxSurface(
         IPresentationDialogueBoxView box,
-        DialogueSurfaceState surfaceState,
         DialogueSurfaceLayoutPresetDBSO surfaceLayoutDb,
         PortraitStudio portraitStudio)
     {
         _box = box;
-        _surfaceState = surfaceState;
         _surfaceLayoutDb = surfaceLayoutDb;
         _portraitStudio = portraitStudio;
     }
@@ -33,17 +29,30 @@ public sealed class DialogueBoxSurface : IPresentationLineSurface
     // 이름을 글 앞에 붙이는 배치(자막)에서 이름과 글 사이.
     private const string NameInLineSeparator = " : ";
 
-    // 대사창의 줄은 타자기로 서고, 줄을 모으지 않고, 화자 이름은 이름표에 선다.
-    // 이름을 글 앞에 붙이는 배치(Entry.nameInLine — 자막)만 타자기 없이 한 번에 선다 — 타자기는 줄의 글을 다시 써 넣어 붙인 이름을 지운다.
-    public LineSurfaceTraits TraitsOf(DialogueBoxKind kind)
-        => new(usesTypewriter: !LayoutFor(kind).nameInLine, accumulates: false, keepsCharacterName: false);
+    public IPresentationLineSurfaceView View => _box;
+
+    public DialogueBoxKind ResolveKind(in PrinterDirective route)
+    {
+        // 기존 원고의 배치 지시를 유지한다. ID로 지정한 창은 자신의 프리팹에서 기본 배치를 얻는다.
+        if (route.Kind is DialogueBoxKind.Stack or DialogueBoxKind.Messenger ||
+            (route.Explicit && route.Kind is DialogueBoxKind.Surface or DialogueBoxKind.Thought))
+        {
+            var kind = (_box as IPresentationPrinterLayout)?.DefaultKind ?? DialogueBoxKind.Surface;
+            return kind == DialogueBoxKind.Portrait && route.Thought ? DialogueBoxKind.Thought : kind;
+        }
+        return route.Kind;
+    }
+
+    public LineSurfaceTraits TraitsOf(in LineAppearance appearance)
+        => new(usesTypewriter: appearance.Typewriter || !LayoutFor(appearance).nameInLine,
+            accumulates: false, keepsCharacterName: false);
 
     // ApplySurfaceLayout이 이름 표시 여부를 정하고, PrimeText가 그걸 읽는 순서다.
     public void ShowLine(in LineSurfaceContent content)
     {
         _box.ResetPresentationTransform();
 
-        DialogueSurfaceLayoutPresetDBSO.Entry layout = LayoutFor(content.Kind);
+        DialogueSurfaceLayoutPresetDBSO.Entry layout = LayoutFor(content.Appearance);
         _box.ApplySurfaceLayout(layout);
         ApplyPortraitFor(layout);
 
@@ -61,7 +70,7 @@ public sealed class DialogueBoxSurface : IPresentationLineSurface
 
         TMP_Text line = _box.GetLineText();
 
-        if (line != null)
+        if (line != null && !content.Appearance.Typewriter)
             line.maxVisibleCharacters = int.MaxValue;
     }
 
@@ -76,11 +85,27 @@ public sealed class DialogueBoxSurface : IPresentationLineSurface
     public Awaitable FadeInAsync(float duration, CancellationToken token) => _box.FadeInAsync(duration, token);
     public Awaitable FadeOutAsync(float duration, CancellationToken token) => _box.FadeOutAsync(duration, token);
 
-    // 그 줄의 배치 — surface_layout으로 덮어쓴 것이 있으면 그것, 없으면 종류의 것.
-    private DialogueSurfaceLayoutPresetDBSO.Entry LayoutFor(DialogueBoxKind kind)
-        => _surfaceState.HasOverride
-            ? _surfaceLayoutDb.FindOrDefault(_surfaceState.OverrideLayoutKey)
-            : _surfaceLayoutDb.FindByKind(kind);
+    private DialogueSurfaceLayoutPresetDBSO.Entry LayoutFor(in LineAppearance appearance)
+    {
+        var layout = appearance.LayoutKey != null
+            ? _surfaceLayoutDb.FindOrDefault(appearance.LayoutKey)
+            : _surfaceLayoutDb.FindByKind(appearance.Kind);
+        if (appearance.Thought && layout.kind != DialogueBoxKind.Thought)
+        {
+            var thought = _surfaceLayoutDb.FindByKind(DialogueBoxKind.Thought);
+            if (thought.overrideBoxColor)
+            {
+                layout.overrideBoxColor = true;
+                layout.boxColor = thought.boxColor;
+            }
+            if (thought.overrideLineColor)
+            {
+                layout.overrideLineColor = true;
+                layout.lineColor = thought.lineColor;
+            }
+        }
+        return layout;
+    }
 
     // 초상 칸은 그 줄의 배치가 켜고 끈다(Entry.usePortrait) — 무대 커맨드가 아니고, 종류 이름을 여기서 가려 쓰지도 않는다.
     // 내용을 얹는 자리(ShowLine)에서 함께 바뀌므로 종류가 바뀌는 줄에서는 대사창이 사라진 틈에 켜지고 꺼진다.

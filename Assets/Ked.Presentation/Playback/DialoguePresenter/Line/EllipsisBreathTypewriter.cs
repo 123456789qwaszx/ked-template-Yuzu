@@ -39,6 +39,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
 
     // ---- Runtime Binding ----
     private TMP_Text _typewriterText;
+    private LineRevealMap _map;
 
     private float _speedMultiplier = 1f;
     private int _runId;
@@ -51,24 +52,35 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     public void SetSpeedMultiplier(float multiplier) =>
         _speedMultiplier = Mathf.Clamp(multiplier, 0.05f, 32f);
 
-    public void SetTextView(TMP_Text textView) => _typewriterText = textView;
-
     // 글자 사이의 기다림을 재는 시계 — 연출과 같은 배율로 흐른다(느린 배속). 조립 루트가 꽂는다.
     private PlaybackClock _clock;
 
     public void UseClock(PlaybackClock clock) => _clock = clock;
 
-    public void PrepareForContent(string text)
+    // 출력기가 완성한 문자열은 건드리지 않는다. 숨긴 창의 줄도 같은 글자 수와 표지 시각을 얻는다.
+    public LineRevealMap PrepareForContent(TMP_Text textView, string body)
     {
+        ++_runId;
+        _typewriterText = textView;
         if (_typewriterText == null)
         {
             Debug.LogError("[Typewriter] PrepareForContent: no text view is available.");
-            return;
+            return _map = default;
         }
 
-        _typewriterText.maxVisibleCharacters = 0;
-        _typewriterText.SetText(text);
-        _typewriterText.ForceMeshUpdate(true, true);
+        _typewriterText.ForceMeshUpdate(true);
+        var info = _typewriterText.textInfo;
+        string display = _typewriterText.text ?? string.Empty;
+        int[] indices = null;
+        if (info.characterCount != display.Length)
+        {
+            indices = new int[info.characterCount];
+            for (int i = 0; i < indices.Length; i++)
+                indices[i] = info.characterInfo[i].index;
+        }
+        _map = new LineRevealMap(display, body, indices);
+        _typewriterText.maxVisibleCharacters = _map.FirstCharacter;
+        return _map;
     }
 
     // 실시간 재생과 같은 TMP 글자 단위, 문장 부호와 첫 글자 감속을 사용한다.
@@ -77,13 +89,14 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     {
         ++_runId;
         TMP_TextInfo info = _typewriterText.textInfo;
-        List<int> counts = BuildRevealCountsFromTMP(info, info.characterCount);
+        var map = _map;
+        List<int> counts = BuildRevealCountsFromTMP(info, info.characterCount, map.FirstCharacter);
         var delays = new double[info.characterCount];
         double seconds = CalculateSecondPerChar();
         for (int unit = 0; unit < counts.Count; unit++)
         {
             double delay = CalculateDelayForRevealUnit(unit, counts[unit], counts,
-                info, info.characterCount, seconds, 0f);
+                info, info.characterCount, map.FirstCharacter, seconds, 0f);
             delays[counts[unit] - 1] = Math.Max(0.0, Math.Min(delay, GetCurrentDelayCap()));
         }
         // 글자 수와 대기는 이 줄을 여는 한 번만 계산하고, 표시는 요청마다 한 번만 쓴다.
@@ -93,7 +106,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         return preview =>
         {
             visible = 0;
-            preview.RunText(delays, reveal);
+            preview.RunText(delays, reveal, map);
             target.maxVisibleCharacters = visible;
         };
     }
@@ -111,6 +124,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
             return;
 
         int myRunId = ++_runId;
+        int firstCharacter = _map.FirstCharacter;
         float lineJitter = SuppressJitter?.Invoke() == true ? 0f : jitterRatio;
         int totalLineCharacterCount = 0;
 
@@ -145,9 +159,10 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
             totalLineCharacterCount = textInfo.characterCount;
 
             List<int> revealCounts =
-                BuildRevealCountsFromTMP(textInfo, totalLineCharacterCount);
+                BuildRevealCountsFromTMP(textInfo, totalLineCharacterCount, firstCharacter);
 
-            int prevVisibleCount = 0;
+            int prevVisibleCount = firstCharacter;
+            if (firstCharacter > 0) trace?.Reveal(firstCharacter);
 
             for (int unit = 0; unit < revealCounts.Count; unit++)
             {
@@ -179,14 +194,12 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                     if ((uint)visibleCount >= (uint)totalLineCharacterCount)
                         continue;
 
-                    int plainIndex = visibleCount;
-
                     for (int i = 0; i < RevealHandlers.Count; i++)
                     {
                         try
                         {
                             await RevealHandlers[i]
-                                .OnCharacterWillAppear(plainIndex, hardCancelToken);
+                                .OnCharacterWillAppear(visibleCount, hardCancelToken);
                         }
                         catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
                         {
@@ -229,6 +242,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                         revealCounts,
                         textInfo,
                         totalLineCharacterCount,
+                        firstCharacter,
                         secondPerChar,
                         lineJitter);
 
@@ -316,6 +330,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         List<int> revealCounts,
         TMP_TextInfo textInfo,
         int totalLineCharacterCount,
+        int firstCharacter,
         double secondPerChar,
         float lineJitter)
     {
@@ -326,7 +341,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
 
         int prevUnitTargetCount = unit > 0
             ? Mathf.Clamp(revealCounts[unit - 1], 0, totalLineCharacterCount)
-            : 0;
+            : firstCharacter;
 
         int tokenLength =
             Mathf.Clamp(targetVisibleCount - prevUnitTargetCount, 1, 8);
@@ -415,10 +430,11 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
 
     private static List<int> BuildRevealCountsFromTMP(
         TMP_TextInfo info,
-        int visibleCharacterCount)
+        int visibleCharacterCount,
+        int firstCharacter)
     {
         var result = new List<int>(Mathf.Max(8, visibleCharacterCount));
-        int lastAdded = 0;
+        int lastAdded = firstCharacter;
 
         void AddCount(int count)
         {
@@ -430,7 +446,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
             lastAdded = count;
         }
 
-        int i = 0;
+        int i = firstCharacter;
         while (i < visibleCharacterCount)
         {
             if (lastAdded >= visibleCharacterCount)

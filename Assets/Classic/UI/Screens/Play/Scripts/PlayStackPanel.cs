@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -21,8 +20,6 @@ namespace Ked.Samples.UI
         private float _scale = 1f;
         private Vector2 _measured;
         private string _current;
-        private int _priorLimit = int.MaxValue;
-        private bool _hideIncoming;
         private string _tail = string.Empty;
         private int _tailPages = 1;
         private int _measuredLines;
@@ -47,39 +44,13 @@ namespace Ked.Samples.UI
         public CanvasGroup Group => _group;
         public TMP_Text Line => _line;
         public PlayLineScroll Pages { get; }
-        public bool HiddenByAuthor { get; private set; }
-
-        // LineEntering은 시크 재구성 때 지나가는 줄도 포함한다. 같은 문장을 검색하지 않는다.
-        // 실제 누적 구간은 항상 런타임이 준 previous.Count로 제한된다.
-        public void ObserveLine(IReadOnlyList<string> tags)
-        {
-            if (_priorLimit < int.MaxValue) _priorLimit++;
-            _hideIncoming = false;
-            bool hasTransition = false;
-            if (tags == null) return;
-            foreach (string tag in tags)
-            {
-                if (string.Equals(tag, "nvlpage", StringComparison.OrdinalIgnoreCase))
-                    _priorLimit = 0;
-                if (!hasTransition && DialogueBoxTransitionParser.TryParse(tag, out var transition))
-                {
-                    hasTransition = true;
-                    _hideIncoming = transition == DialogueBoxTransitionKind.Hide;
-                }
-            }
-            // 숨긴 줄은 다음 누적 본문에도 노출하지 않는다.
-            if (_hideIncoming) _priorLimit = -1;
-        }
 
         public void Render(IReadOnlyList<string> previous, string current)
         {
-            HiddenByAuthor = _hideIncoming;
-            if (HiddenByAuthor) SetShown(false);
             int count = previous?.Count ?? 0;
-            int start = count - Mathf.Clamp(_priorLimit, 0, count);
             // RunBefore는 다음 줄에서 바뀌므로 현재 구간의 스냅샷만 보관한다.
             int used = 0;
-            for (int i = start; i < count; i++)
+            for (int i = 0; i < count; i++)
             {
                 if (string.IsNullOrWhiteSpace(previous[i])) continue;
                 if (used == _history.Count) _history.Add(previous[i]);
@@ -228,7 +199,6 @@ namespace Ked.Samples.UI
 
         public void SetShown(bool visible)
         {
-            visible &= !HiddenByAuthor;
             _group.alpha = visible ? 1f : 0f;
             _group.interactable = false;
             // 현재 본문만 넘칠 때 raycastTarget을 켠다. 나머지 공간은 AdvanceArea가 받는다.

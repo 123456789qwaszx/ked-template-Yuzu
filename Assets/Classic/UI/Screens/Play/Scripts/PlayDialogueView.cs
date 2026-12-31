@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,6 +8,11 @@ namespace Ked.Samples.UI
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class PlayDialogueView : MonoBehaviour
     {
+        // 이 창이 기본으로 제공하는 방식만 Inspector에 노출한다. 줄별 특수 배치는 별도 설정이다.
+        internal enum Layout { Surface, Portrait, Caption }
+
+        [Tooltip("등록 ID나 프리팹 키를 바꿔도 유지할 기본 표시 방식. 대사창, 초상화, 자막 중 하나입니다.")]
+        [SerializeField] private Layout defaultLayout;
         [SerializeField] private Image dialogueBox;
         [SerializeField] private TMP_Text dialogueText;
         [SerializeField] private TMP_Text speaker;
@@ -19,14 +25,36 @@ namespace Ked.Samples.UI
         [SerializeField] private RectTransform dialogueScrollThumb;
         [SerializeField] private RectTransform dialogueMoreMarker;
 
+        internal Layout DefaultLayout => defaultLayout;
+
+        internal void Check(string id, List<string> problems)
+        {
+            if (defaultLayout != Layout.Surface && defaultLayout != Layout.Portrait && defaultLayout != Layout.Caption)
+                problems.Add($"{id} 창의 기본 표시 방식을 다시 선택하세요.");
+            if (!dialogueText || !dialogueText.transform.IsChildOf(transform))
+                problems.Add($"{id} 창 내부의 본문 TMP를 연결하세요.");
+            foreach (var part in new Component[] { dialogueBox, speaker, nextMarker, dialogueRule, dialogueShade,
+                         portraitMask, dialogueTextViewport, dialogueTextInput, dialogueScrollThumb, dialogueMoreMarker })
+                if (part && !part.transform.IsChildOf(transform))
+                    problems.Add($"{id} 창 바깥의 {part.name}을 연결했습니다.");
+            if (dialogueTextViewport || dialogueTextInput)
+            {
+                if (!dialogueTextViewport || !dialogueTextInput || !dialogueText ||
+                    dialogueText.transform.parent != dialogueTextViewport)
+                    problems.Add($"{id} 페이지에는 본문을 직접 자식으로 둔 Viewport와 입력 영역이 필요합니다.");
+            }
+        }
+
         internal PlayDialogueBox Create(GameObject advance)
         {
             var box = new PlayDialogueBox((RectTransform)transform, GetComponent<CanvasGroup>(),
-                dialogueBox, dialogueText, speaker, nextMarker.gameObject,
-                dialogueRule.gameObject, dialogueShade.gameObject);
+                dialogueBox, dialogueText, speaker, nextMarker ? nextMarker.gameObject : null,
+                dialogueRule ? dialogueRule.gameObject : null, dialogueShade ? dialogueShade.gameObject : null);
             box.BindPortraitMask(portraitMask);
             box.BindLineScroll(dialogueTextViewport, dialogueTextInput, dialogueScrollThumb,
                 dialogueMoreMarker, advance);
+            box.SetVisibleImmediate(false);
+            box.SetNextMarkerVisible(false);
             return box;
         }
     }

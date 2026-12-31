@@ -19,8 +19,6 @@ namespace Ked.Samples.UI
 
         public RectTransform ItemContainer => _box.ItemContainer;
 
-        public void ResetPresentationTransform() => _box.ResetTransform();
-
         public void SetVisibleImmediate(bool visible) => _box.SetVisibleImmediate(visible);
 
         public void SetInputEnabled(bool enabled) => _box.SetInputEnabled(enabled);
@@ -29,21 +27,13 @@ namespace Ked.Samples.UI
 
         public async Awaitable FadeInAsync(float duration, CancellationToken token)
         {
+            if (token.IsCancellationRequested) return;
             _box.SetVisibleImmediate(true);
-            _box.SetInputEnabled(false);
 
             if (_box.Group == null)
                 return;
 
-            _box.Group.alpha = 0f;
-
             await KedUIUtil.FadeAlphaAsync(_box.Group, 0f, 1f, duration, token);
-
-            if (token.IsCancellationRequested)
-                return;
-
-            _box.SetShown(true);
-            _box.SetInputEnabled(false);
         }
     }
 }

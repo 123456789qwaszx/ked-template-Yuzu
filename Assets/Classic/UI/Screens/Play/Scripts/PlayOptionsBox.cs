@@ -22,6 +22,7 @@ namespace Ked.Samples.UI
             _group = group;
             _itemContainer = itemContainer;
             _scroll = itemContainer != null ? itemContainer.GetComponentInParent<ScrollRect>(true) : null;
+            SetInputEnabled(false);
         }
 
         public RectTransform Root => _root;
@@ -40,15 +41,6 @@ namespace Ked.Samples.UI
                 item.RefreshStyle();
         }
 
-        public void ResetTransform()
-        {
-            if (_root == null)
-                return;
-
-            _root.localPosition = Vector3.zero;
-            _root.anchoredPosition = Vector2.zero;
-        }
-
         public void SetVisibleImmediate(bool visible)
         {
             KedUIUtil.SetActive(_root, true);
@@ -60,8 +52,8 @@ namespace Ked.Samples.UI
             if (_group == null)
                 return;
 
-            _group.interactable = enabled;
-            _group.blocksRaycasts = enabled;
+            _group.interactable = IsShowing && enabled;
+            _group.blocksRaycasts = IsShowing && enabled;
         }
 
         public void PrepareHidden()
@@ -70,15 +62,14 @@ namespace Ked.Samples.UI
             SetShown(false);
         }
 
-        /// <summary>보이기와 입력을 함께 바꾼다.</summary>
+        // 표시만으로는 선택할 수 없다. 진행 요청이 페이드를 마치고 입력을 명시적으로 연다.
         public void SetShown(bool visible)
         {
             if (_group == null)
                 return;
 
             _group.alpha = visible ? 1f : 0f;
-            _group.interactable = visible;
-            _group.blocksRaycasts = visible;
+            if (!visible) SetInputEnabled(false);
             if (visible == IsShowing) return;
 
             IsShowing = visible;
