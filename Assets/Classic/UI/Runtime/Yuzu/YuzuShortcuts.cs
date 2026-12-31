@@ -264,7 +264,12 @@ namespace Ked.Samples.UI
                 else RunHud((YuzuCommand)Binding(slot<0 ? 0 : slot));
                 return true;
             }
-            if (Flag("wheel") && Input.mouseScrollDelta.y>0) { RunHud(YuzuCommand.Backlog); return true; }
+            if (Flag("wheel") && Input.mouseScrollDelta.y > 0 &&
+                _playScreen.Messenger?.CanScrollAt(Input.mousePosition) != true)
+            {
+                RunHud(YuzuCommand.Backlog);
+                return true;
+            }
             var command=PressedCommand();
             if (command==YuzuCommand.Disabled || command==YuzuCommand.HoldSkip) return false;
             if (_playScreen.IsHudHidden && command==YuzuCommand.Advance) _controls.RestoreHud();

@@ -6,6 +6,7 @@ public sealed class DialogueSurfaceState
 {
     private readonly Dictionary<string, DialogueBoxCurrentState> _pages = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _styles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _links = new(StringComparer.OrdinalIgnoreCase);
 
     public string Section { get; set; }
     public string ActiveId { get; private set; }
@@ -16,6 +17,13 @@ public sealed class DialogueSurfaceState
     public DialogueBoxKind RunKind => Active?.Appearance.Kind ?? default;
     public IReadOnlyList<SurfaceRunLine> RunBefore => Active?.RunBefore ?? Array.Empty<SurfaceRunLine>();
     public string OverrideLayoutKey { get; private set; }
+
+    // 원고 화자만 비교한다. 출력기 ID와 표시 이름은 각각의 표기를 유지한다.
+    public string LinkedPrinter(string speaker)
+        => !string.IsNullOrWhiteSpace(speaker) && _links.TryGetValue(speaker.Trim(), out var id) ? id : null;
+
+    internal void Link(string speaker, string id) => _links[speaker.Trim()] = id;
+    internal void Unlink(string speaker) => _links.Remove(speaker.Trim());
 
     public void SetLayout(string key) => OverrideLayoutKey =
         key == null ? null : DialogueSurfaceLayoutPresetDBSO.NormalizeKey(key);
@@ -48,9 +56,9 @@ public sealed class DialogueSurfaceState
         // 구형 #msg와 #stack은 연속된 구간만 합친다. ID가 명시된 대화와 보존한 창은 다시 불러올 수 있다.
         var page = Find(id) ?? new DialogueBoxCurrentState();
         if (!inPlace) page = page.CopyForDisplay();
-        bool newPage = (ActiveId != id && !page.Persistent) ||
+        bool newPage = (ActiveId != id && !page.Persistent && !persistent) ||
             (appearance.Kind == DialogueBoxKind.Stack && Array.Exists(line.Tags, IsPageBreak));
-        page.Set(appearance, line, displayName, named, accumulates, persistent || page.Persistent,
+        page.Set(appearance, line, displayName, named, accumulates, accumulates && (persistent || page.Persistent),
             visible, newPage);
         return page;
     }
@@ -60,6 +68,7 @@ public sealed class DialogueSurfaceState
         if (!keepOthers)
             foreach (var item in _pages)
                 if (item.Key != id) item.Value.IsVisible = false;
+        if (keepOthers && ActiveId != id) Active?.RetainHistory();
         _pages[id] = page;
         ActiveId = id;
     }
@@ -86,11 +95,19 @@ public sealed class DialogueSurfaceState
         Clear(id);
         _styles.Remove(id);
         if (Section == id) Section = null;
+        if (_links.ContainsValue(id))
+        {
+            var removed = new List<string>();
+            foreach (var pair in _links)
+                if (pair.Value == id) removed.Add(pair.Key);
+            foreach (string speaker in removed) _links.Remove(speaker);
+        }
     }
 
     public void Reset()
     {
         Section = ActiveId = OverrideLayoutKey = null;
+        _links.Clear();
         _styles.Clear();
         _pages.Clear();
     }

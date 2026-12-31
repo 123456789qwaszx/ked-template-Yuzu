@@ -10,12 +10,14 @@ namespace Ked.Samples.UI
     /// 말풍선 목록(MessengerEntry)을 화면 묶음의 꼴로 옮겨 넘길 뿐이다 — 목록은 본체가 줄마다 덩이에서 풀어 넘긴다.
     /// 입력 표시(점 셋)는 패널이 새 말풍선 앞에 스스로 보인다 — 길이는 줄 태그(#msg_typing)나 기본값.
     /// </summary>
-    internal sealed class KedMessengerView : IPresentationMessengerView, IPresentationActorView
+    internal sealed class KedMessengerView : IPresentationMessengerView, IPresentationActorView, IPresentationLineReveal
     {
         private readonly PlayMessengerPanel _panel;
         private readonly List<PlayMessengerBubble> _bubbles = new();
 
         public RectTransform ActorRoot => (RectTransform)_panel.Group.transform;
+        public bool IsRevealing => _panel.IsRevealing;
+        public void CompleteReveal() => _panel.CompleteReveal();
 
         public KedMessengerView(PlayMessengerPanel panel)
         {

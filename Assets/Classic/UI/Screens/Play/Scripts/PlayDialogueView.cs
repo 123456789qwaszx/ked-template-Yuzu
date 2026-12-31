@@ -15,6 +15,7 @@ namespace Ked.Samples.UI
         [SerializeField] private Layout defaultLayout;
         [SerializeField] private Image dialogueBox;
         [SerializeField] private TMP_Text dialogueText;
+        [Tooltip("화자가 있는 줄에 이름표를 표시합니다. 이름을 숨길 창은 Speaker 오브젝트를 끄거나 비워 두세요.")]
         [SerializeField] private TMP_Text speaker;
         [SerializeField] private RectTransform nextMarker;
         [SerializeField] private RectTransform dialogueRule;

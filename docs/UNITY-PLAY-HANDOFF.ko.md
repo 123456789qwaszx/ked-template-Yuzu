@@ -4,6 +4,8 @@
 
 출력기와 창의 수명은 [R07](R07-PRINTERS.ko.md), 하나의 캐릭터를 본편·컷인·초상에 동시에 표시하는 방법과 검증 상태는 [R08](R08-CHARACTER-VIEWS.ko.md)을 확인한다.
 
+현재 출력기 목록, 구간 지정과 화자 직접 연결, Novel·Phone·Subtitle의 입력과 Inspector 설정은 [R09](R09-TEXT-PRINTERS.ko.md)를 기준으로 한다. Printer Profile과 이벤트 매크로는 보류했다.
+
 ## UI와 런타임 수정 위치
 
 Unity Play는 이 저장소 안의 소스를 사용한다. 새 화면 전용 코드를 추가하기 전에 `Assets/Classic/UI/Common`과 아래 두 폴더에서 기존 구현과 호출부를 확인한다.

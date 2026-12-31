@@ -346,7 +346,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 10
+  m_lineSpacing: 10.2
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -543,7 +543,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.514, y: 0.846}
   m_AnchorMax: {x: 0.514, y: 0.846}
-  m_AnchoredPosition: {x: -13, y: -40}
+  m_AnchoredPosition: {x: -13, y: -32}
   m_SizeDelta: {x: 40, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1315172493151361384
@@ -618,7 +618,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.514, y: 0.846}
   m_AnchorMax: {x: 0.514, y: 0.846}
-  m_AnchoredPosition: {x: -10, y: -36}
+  m_AnchoredPosition: {x: -10, y: -32}
   m_SizeDelta: {x: 16, y: 12}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &6577075078261640971
@@ -802,7 +802,7 @@ MonoBehaviour:
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
   m_wordSpacing: 0
-  m_lineSpacing: 10
+  m_lineSpacing: 10.2
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
@@ -925,3 +925,7 @@ MonoBehaviour:
   stackLine: {fileID: 8316494377158459816}
   stackDim: {fileID: 3824825519380932443}
   stackFalloff: {fileID: 8100000000000184}
+  stackNext: {fileID: 963208148704948779}
+  stackMore: {fileID: 6489694798105261945}
+  stackAccent: {fileID: 8100000000000187}
+  paragraphGap: 0.65

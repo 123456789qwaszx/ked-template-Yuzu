@@ -18,6 +18,11 @@ public sealed class DialogueBoxCurrentState
     public IReadOnlyList<SurfaceRunLine> RunBefore => _previous;
     public SurfaceRunLine Current => _current;
 
+    internal void RetainHistory()
+    {
+        if (Accumulates && IsVisible) Persistent = true;
+    }
+
     // 전환 도중 취소돼도 기존 페이지를 보존한다. 시크 통과에서는 제자리에서 추가한다.
     internal DialogueBoxCurrentState CopyForDisplay()
     {

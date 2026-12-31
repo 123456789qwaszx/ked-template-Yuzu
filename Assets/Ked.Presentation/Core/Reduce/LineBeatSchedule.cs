@@ -128,6 +128,12 @@ namespace Ked.Presentation.Core
                 return false;
             }
 
+            if (YarnCommandTextExtractor.IsImmediate(args[1]))
+            {
+                error = $"<<{args[1]} …>>는 줄 앞에서 실행한다. at 앵커를 제거하세요.";
+                return false;
+            }
+
             string[] commandArgs = new string[args.Count - 2];
 
             for (int i = 2; i < args.Count; i++)

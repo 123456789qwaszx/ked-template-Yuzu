@@ -333,7 +333,7 @@ namespace Ked.Samples.UI
         {
             if (!_bound || _ui.CurrentRoot != _screen) return;
             bool allowInput = !UiOwnsInput && !_screen.Options.IsShowing && BlockLocalInput?.Invoke() != true;
-            _screen.RefreshReadingPages(allowInput);
+            _screen.RefreshReadingPages(allowInput, _runtime.LineFlow.VisibleSurface?.View is KedMessengerView);
             var features = _runtime.Features;
             if (_screen.Options.IsShowing)
             {

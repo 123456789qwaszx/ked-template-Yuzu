@@ -402,6 +402,7 @@ namespace Ked.Presentation.Core
             "surface_layout",
             "surface_reset",
             "printer", "printer_reset", "printer_spawn", "printer_release",
+            "printer_link", "printer_unlink",
             "printer_show", "printer_hide", "printer_clear", "printer_style",
         };
 

@@ -7,7 +7,10 @@ namespace Ked.Samples.UI
     // StackSurface 소유의 문맥에서 현재 면을 고른다. 타자기는 항상 현재 대사 전체를 받는다.
     public sealed class PlayStackPanel
     {
-        private const float RowHeight = 1.55f;
+        private readonly float _paragraphGap;
+        private readonly float _nextY, _moreY, _accentY, _accentHeight;
+        private readonly Vector2 _lineTop;
+        private readonly float _previousSize;
         private readonly RectTransform _root;
         private readonly RectTransform _next;
         private readonly RectTransform _more;
@@ -22,19 +25,31 @@ namespace Ked.Samples.UI
         private string _current;
         private string _tail = string.Empty;
         private int _tailPages = 1;
+        private float _tailHeight;
         private int _measuredLines;
 
         public PlayStackPanel(RectTransform root, CanvasGroup group, TMP_Text previous, TMP_Text line,
-            GameObject advance = null)
+            GameObject advance = null, RectTransform next = null, RectTransform more = null,
+            RectTransform accent = null, float paragraphGap = .65f)
         {
             _root = root;
             _group = group;
             _previous = previous;
             _line = line;
             _baseSize = line.fontSize;
-            _next = root.Find("StackNext") as RectTransform;
-            _more = root.Find("StackMore") as RectTransform;
-            _accent = line.rectTransform.Find("StackAccent") as RectTransform;
+            _previousSize = previous.fontSize;
+            _paragraphGap = Mathf.Max(0f, paragraphGap);
+            _lineTop = line.rectTransform.offsetMax;
+            _next = next;
+            _more = more;
+            _accent = accent;
+            if (next) _nextY = next.anchoredPosition.y;
+            if (more) _moreY = more.anchoredPosition.y;
+            if (accent)
+            {
+                _accentY = accent.anchoredPosition.y;
+                _accentHeight = accent.rect.height;
+            }
             if (!line.TryGetComponent(out PlayLineScroll pages))
                 pages = line.gameObject.AddComponent<PlayLineScroll>();
             Pages = pages;
@@ -101,84 +116,80 @@ namespace Ked.Samples.UI
                 Pages.Release();
                 return;
             }
-            _previous.fontSize = _line.fontSize = size;
-            _previous.lineSpacing = _line.lineSpacing = LineSpacing(size);
+            _previous.fontSize = _previousSize * _scale;
+            _line.fontSize = size;
+            _line.rectTransform.offsetMax = _lineTop;
+            float height = _line.rectTransform.rect.height;
+            float gap = size * _paragraphGap;
             _previous.overflowMode = TextOverflowModes.Page;
             if (_measuredLines == 0)
             {
                 _tail = string.Empty;
                 _tailPages = 1;
+                _tailHeight = 0f;
             }
 
             // 앞에서부터 배치해 되감기와 순차 재생이 같은 면을 만든다. 평소에는 새로 확정된 한 줄만 잰다.
             for (; _measuredLines < _history.Count; _measuredLines++)
             {
                 string added = _history[_measuredLines];
-                string combined = _tail.Length == 0 ? added : _tail + "\n" + added;
-                int pages = Measure(combined);
-                if (_tail.Length > 0 && pages > _tailPages)
+                // 현재 문단이 여백 때문에 새 면에서 시작했다면, 이력이 된 뒤에도 앞 문단을 되살리지 않는다.
+                int pages = Measure(added);
+                string combined = added;
+                if (_tail.Length > 0 && pages == 1 &&
+                    _tailHeight + gap + PageHeight(_previous, 0) <= area.y)
                 {
-                    combined = added;
-                    pages = Measure(added);
+                    combined = _tail + "\n" + added;
+                    pages = Measure(combined);
+                    if (pages > _tailPages)
+                    {
+                        combined = added;
+                        pages = Measure(added);
+                    }
                 }
                 _tail = combined;
                 _tailPages = pages;
+                _tailHeight = PageHeight(_previous, pages - 1);
             }
             _previous.text = _tail;
             _previous.pageToDisplay = _tailPages;
-            float down = 0;
-            if (_tail.Length > 0)
-            {
-                _previous.ForceMeshUpdate(true);
-                var info = _previous.textInfo;
-                var last = info.pageInfo[_tailPages - 1];
-                if (_tailPages == 1)
-                    down = _previous.GetPreferredValues(_tail + "\n.", area.x, 0f).y
-                        - _previous.GetPreferredValues(".", area.x, 0f).y;
-                else
-                {
-                    // 긴 문장의 마지막 면만 남긴다. 원문을 잘라 TMP 서식 태그를 유실하지 않는다.
-                    int firstRow = info.characterInfo[last.firstCharacterIndex].lineNumber;
-                    int lastRow = info.characterInfo[last.lastCharacterIndex].lineNumber;
-                    down = (lastRow - firstRow + 1) * size * RowHeight;
-                }
-                down += size * .55f;
-                float required = _line.GetPreferredValues(_current, area.x, float.PositiveInfinity).y;
-                if (down + required > area.y)
-                {
-                    down = 0;
-                    _previous.text = string.Empty;
-                }
-            }
-
-            _line.rectTransform.offsetMin = Vector2.zero;
-            _line.rectTransform.offsetMax = new Vector2(0f, -down);
+            float down = _tail.Length == 0 ? 0f : _tailHeight + gap;
+            // 좁은 칸에서 첫 행도 맞지 않으면 TMP Page가 본문을 자를 수 있어 먼저 전체 칸에서 잰다.
             Pages.Fit(size, anchor);
-            if (down > 0 && Pages.IsOverflowing)
+            if (down > 0 && (Pages.IsOverflowing || down + PageHeight(_line, 0) > height))
             {
                 _previous.text = string.Empty;
-                _line.rectTransform.offsetMax = Vector2.zero;
                 down = 0;
+            }
+            else if (down > 0)
+            {
+                _line.rectTransform.offsetMax = _lineTop - Vector2.up * down;
                 Pages.Fit(size, anchor);
             }
 
             // 현재 문단의 첫 줄과 마지막 줄을 따라간다. 여러 면이면 표시는 본문 아래에 고정한다.
             if (_accent != null)
             {
-                _accent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size);
-                _accent.anchoredPosition = new Vector2(_accent.anchoredPosition.x, -size * .72f);
+                _accent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, _accentHeight * _scale);
+                _accent.anchoredPosition = new Vector2(_accent.anchoredPosition.x, _accentY * _scale);
             }
-            float bottom = Pages.IsOverflowing ? area.y :
-                Mathf.Min(area.y, down + _line.GetPreferredValues(_current, area.x, float.PositiveInfinity).y);
-            PlaceMarker(_next, bottom);
-            PlaceMarker(_more, bottom);
+            float bottom = Pages.IsOverflowing ? height : Mathf.Min(height, down + PageHeight(_line, 0));
+            PlaceMarker(_next, _nextY - bottom);
+            PlaceMarker(_more, _moreY - bottom);
         }
 
-        private void PlaceMarker(RectTransform marker, float bottom)
+        // TMP의 면별 위·아래 경계는 서식, 대체 글꼴, 행간을 포함한다. 원문 태그는 그대로 둔다.
+        private static float PageHeight(TMP_Text text, int index)
         {
-            if (marker == null) return;
-            marker.anchorMin = marker.anchorMax = _previous.rectTransform.anchorMax;
-            marker.anchoredPosition = new Vector2(marker.anchoredPosition.x, -bottom - 32f);
+            var info = text.textInfo;
+            if (info.characterCount == 0 || index >= info.pageCount) return 0f;
+            var page = info.pageInfo[index];
+            return Mathf.Max(0f, page.ascender - page.descender) + text.margin.y + text.margin.w;
+        }
+
+        private static void PlaceMarker(RectTransform marker, float y)
+        {
+            if (marker != null) marker.anchoredPosition = new Vector2(marker.anchoredPosition.x, y);
         }
 
         private int Measure(string text)
@@ -206,12 +217,5 @@ namespace Ked.Samples.UI
             Pages.SetShown(visible);
         }
 
-        private float LineSpacing(float size)
-        {
-            TMP_FontAsset asset = _previous.font;
-            if (asset == null || size <= 0f || asset.faceInfo.pointSize <= 0f) return 0f;
-            float natural = size * asset.faceInfo.lineHeight / asset.faceInfo.pointSize;
-            return (size * RowHeight - natural) / (size * 0.01f);
-        }
     }
 }

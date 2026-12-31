@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Ked.Samples.UI
 {
@@ -45,58 +46,29 @@ namespace Ked.Samples.UI
     ///
     /// Render가 받을 때마다 전부 다시 맞춘다. 같은 목록이면 같은 화면이다.
     /// 고정된 것(바탕 막 · 머리글 · 구분선 · 목록 창)과 한 줄의 본은 프리팹(빌더 — PlaySpec)에 있다. 줄은 본을 복제해 쓴다.
-    /// 자리 · 크기는 틀(MessengerFrame, 1920×886)의 px로 적고, 틀을 화면 높이에 맞춰 통째로 늘인다.
-    /// 목록은 위에서부터 차고, 넘치면 아래 끝에 붙어 위가 잘린다. 입력을 받지 않는다(진행 클릭은 아래의 AdvanceArea가 받는다).
-    /// 새 말풍선은 보낼 사람 쪽의 입력 표시(점 셋)가 먼저 뜬 뒤에 선다 — 그 사이에 다음 Render가 오면 바로 끝값으로 간다.
+    /// 템플릿의 본문과 목록 창을 기준으로 조판한다. 긴 이력은 ScrollRect에서 읽는다.
     /// </summary>
     public sealed class PlayMessengerPanel
     {
-        // ── 틀의 px — 빌더(PlaySpec)가 놓은 목록 창(왼쪽 587) 안에서 잰다 ───────
-        private const float FrameHeight = 886f;
-        private const float ViewLeft = 587f;
-
-        private const float ListBottom = 520f;     // 창 안에서 가장 새 말풍선의 바닥
-        private const float ListTopPad = 70f;      // 첫 말풍선의 위 틈
-
-        private const float BubbleLeft = 715f - ViewLeft;    // 받은 말풍선의 왼쪽 끝
-        private const float BubbleRight = 1348f - ViewLeft;  // 보낸 말풍선의 오른쪽 끝
-        private const float BubbleMaxWidth = 633f;
-        private const float BubbleHeightIn = 67f;            // 한 줄
-        private const float BubbleHeightOut = 70f;
-        private const float LineStep = 28f;                  // 두 줄 − 한 줄
-        private const float BubbleGap = 21f;
-        private const float BubblePadX = 25f;
-
-        private const float AvatarSize = 81f;                // 초상의 원
-        private const float AvatarBox = 89f;                 // 초상 칸 — 원 둘레에 4씩 남는다
-        private const float AvatarLeftX = 655f - ViewLeft;   // 가운데
-        private const float AvatarRightX = 1404f - ViewLeft;
-
-        private const float TypingWidth = 92f;               // 입력 표시 말풍선
-        private const float DefaultTypingSeconds = 1f;
-        private const float MoveDuration = 0.13f;            // 위로 밀림
-        private const float AppearDuration = 0.1f;           // 새 말풍선이 드러남
-        private const float AppearRise = 8f;
-
-        private const float FontSize = 26f;
-        private const float SystemFontSize = 22f;
-        private const float StickerSize = 150f;
-        private const float StickerInset = 15f;              // 말풍선 선보다 바깥(왼쪽)으로
-        private const float StickerRightInset = 8f;
-        private const float PhotoSize = 240f;
+        private readonly PlayMessengerLayout _layout;
+        private readonly ScrollRect _scroll;
+        private readonly RectTransform _content;
+        private readonly GameObject _advance;
+        private Vector2 _rootSize, _viewSize;
+        private float _textScale = 1f;
+        private bool _allowed = true;
+        private bool _visible;
+        private float BubbleLeft => _rowTemplate.Root.anchoredPosition.x;
+        private float BubbleRight => Mathf.Max(BubbleLeft + 1f, _view.rect.width - _layout.right);
+        private float BubbleMaxWidth => BubbleRight - BubbleLeft;
+        private float BubblePadX => Mathf.Min(_layout.paddingX, (BubbleMaxWidth - 1f) * .5f);
+        private float BubbleHeightIn => _rowTemplate.Root.rect.height;
+        private float BubbleHeightOut => BubbleHeightIn + _layout.outgoingExtraHeight;
+        private float MoveDuration => Mathf.Max(_layout.moveDuration, _layout.appearDuration);
         private const float DefaultDimLevel = 0.84f;
 
         private const string GroupAvatar = "group";
         private const string AnonymousAvatar = "anonymous";
-
-        // 받은 말풍선은 상아색 판에 남색 글, 보낸 말풍선은 남색 판에 흰 글.
-        private static readonly Color InBalloon = KedColors.Ivory;
-        private static readonly Color OutBalloon = KedColors.Navy;
-        private static readonly Color InText = KedColors.Navy;
-        private static readonly Color OutText = KedColors.White;
-        private static readonly Color SystemText = KedColors.Divider;
-        private static readonly Color InDots = KedColors.Muted;
-        private static readonly Color OutDots = KedColors.White;
 
         private sealed class Row
         {
@@ -118,6 +90,7 @@ namespace Ked.Samples.UI
         private readonly TMP_Text _title;
         private readonly TMP_Text _status;
         private readonly PlayMessengerRow _rowTemplate;
+        private readonly Image[] _templateDots;
         private readonly PlayMessengerAvatar _avatarTemplate;
 
         private readonly List<Row> _rows = new();
@@ -148,7 +121,8 @@ namespace Ked.Samples.UI
             TMP_Text title,
             TMP_Text status,
             PlayMessengerRow rowTemplate,
-            PlayMessengerAvatar avatarTemplate)
+            PlayMessengerAvatar avatarTemplate,
+            ScrollRect scroll, PlayMessengerLayout layout, GameObject advance)
         {
             _host = host;
             _root = root;
@@ -160,11 +134,72 @@ namespace Ked.Samples.UI
             _title = title;
             _status = status;
             _rowTemplate = rowTemplate;
+            _templateDots = rowTemplate.Dots.GetComponentsInChildren<Image>(true);
             _avatarTemplate = avatarTemplate;
+            _layout = layout;
+            _advance = advance;
+            _scroll = scroll;
+            _content = scroll.content;
+            if (!_view.TryGetComponent(out UI_EventHandler input))
+                input = _view.gameObject.AddComponent<UI_EventHandler>();
+            input.OnClickHandler += Advance;
+            SyncInput();
 
             // 본은 복제할 때만 쓴다 — 보이지 않게 둔다.
             KedUIUtil.SetActive(_rowTemplate, false);
             KedUIUtil.SetActive(_avatarTemplate, false);
+        }
+
+        public bool IsRevealing => _motion != null && CanAnimate;
+        public void CompleteReveal() => StopMotion();
+
+        public void SetTextScale(float scale)
+        {
+            scale = scale > 0f ? scale : 1f;
+            if (Mathf.Approximately(_textScale, scale)) return;
+            _textScale = scale;
+            RefreshLayout();
+        }
+
+        public void RefreshSize()
+        {
+            if (_root.rect.size != _rootSize || _view.rect.size != _viewSize)
+                RefreshLayout();
+        }
+
+        private void RefreshLayout()
+        {
+            float position = _content.rect.height > _view.rect.height ? _scroll.verticalNormalizedPosition : 0f;
+            if (_motion != null) StopMotion();
+            else Layout(false);
+            if (_content.rect.height > _view.rect.height)
+                _scroll.verticalNormalizedPosition = Mathf.Clamp01(position);
+        }
+
+        public void AllowInput(bool allowed)
+        {
+            _allowed = allowed;
+            SyncInput();
+        }
+
+        private void SyncInput()
+        {
+            _group.blocksRaycasts = _visible && _allowed && _content.rect.height > _view.rect.height;
+            if (!_group.blocksRaycasts) _scroll.StopMovement();
+        }
+
+        public bool CanScrollAt(Vector2 screenPoint)
+        {
+            if (!_group.blocksRaycasts || !_view.gameObject.activeInHierarchy) return false;
+            Canvas canvas = _dim.canvas;
+            Camera camera = canvas && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            return RectTransformUtility.RectangleContainsScreenPoint(_view, screenPoint, camera);
+        }
+
+        private void Advance(PointerEventData e)
+        {
+            if (_group.blocksRaycasts && _advance && !e.dragging && e.button == PointerEventData.InputButton.Left)
+                ExecuteEvents.Execute(_advance, e, ExecuteEvents.pointerClickHandler);
         }
 
         #region 그리기
@@ -184,6 +219,7 @@ namespace Ked.Samples.UI
 
             ApplyHeader(header);
 
+            if (_shown.Count > 0 && _shown[_shown.Count - 1].instant) animateLast = false;
             bool silent = false;
             float typing = animateLast ? TypingSecondsOfLast(out silent) : 0f;
 
@@ -193,10 +229,9 @@ namespace Ked.Samples.UI
                 Layout(animateLast);
         }
 
-        private bool CanAnimate => _shown.Count > 0 && _root.gameObject.activeInHierarchy && _host != null;
+        private bool CanAnimate => _shown.Count > 0 && _root.gameObject.activeInHierarchy && _host != null && _host.isActiveAndEnabled;
 
         // 마지막 것 앞에 기다릴 길이. 보통은 입력 표시가 그동안 뜬다(길이를 안 적으면 기본값).
-        // 바로 뜨는 것(#msg_now)에 길이가 적혀 있으면 입력 표시 없이 그만큼 기다렸다 선다(silent) — 화면이 열리고 첫 말풍선까지의 틈.
         private float TypingSecondsOfLast(out bool silent)
         {
             silent = false;
@@ -206,13 +241,13 @@ namespace Ked.Samples.UI
 
             PlayMessengerBubble last = _shown[_shown.Count - 1];
 
-            if (last.instant || last.kind == PlayMessengerKind.System)
+            if (last.kind == PlayMessengerKind.System)
             {
                 silent = true;
                 return last.typingSeconds > 0f ? last.typingSeconds : 0f;
             }
 
-            return last.typingSeconds >= 0f ? last.typingSeconds : DefaultTypingSeconds;
+            return last.typingSeconds >= 0f ? last.typingSeconds : _layout.typingSeconds;
         }
 
         private void ApplyHeader(PlayMessengerHeader header)
@@ -256,7 +291,7 @@ namespace Ked.Samples.UI
 
             int total = Prepare();
 
-            if (animate && CanAnimate)
+            if (animate && CanAnimate && MoveDuration > 0f)
             {
                 _motion = _host.StartCoroutine(MoveOnly(total));
                 return;
@@ -303,19 +338,25 @@ namespace Ked.Samples.UI
             }
 
             // 2. 자리 — 위에서부터 차고, 넘치면 아래 끝에 붙는다.
-            float height = ListTopPad;
-
+            float height = _layout.top + _layout.bottom;
             for (int i = 0; i < total; i++)
-                height += _rows[i].height + (i > 0 ? BubbleGap : 0f);
+                height += _rows[i].height + (i > 0 ? _layout.gap : 0f);
 
-            float y = height <= ListBottom ? ListTopPad : ListBottom - (height - ListTopPad);
+            _scroll.StopMovement();
+            float scroll = Mathf.Max(0f, height - _view.rect.height);
+            float shift = scroll - _content.anchoredPosition.y;
+            _content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Max(height, _view.rect.height));
+            _content.anchoredPosition = new Vector2(0, scroll);
+            for (int i = 0; i < total; i++) _rows[i].top += shift;
+            SyncInput();
 
+            float y = _layout.top;
             _targets.Clear();
 
             for (int i = 0; i < total; i++)
             {
                 _targets.Add(y);
-                y += _rows[i].height + BubbleGap;
+                y += _rows[i].height + _layout.gap;
             }
 
             return total;
@@ -333,17 +374,20 @@ namespace Ked.Samples.UI
             row.view.Picture.enabled = false;
 
             for (int i = 0; i < row.dots.Length; i++)
-                row.dots[i].color = mine ? OutDots : InDots;
+                row.dots[i].color = mine ? _layout.outgoingDots : _templateDots[i].color;
 
-            SizeBalloon(row, TypingWidth, mine ? BubbleHeightOut : BubbleHeightIn, mine);
+            SizeBalloon(row, _rowTemplate.Root.rect.width, mine ? BubbleHeightOut : BubbleHeightIn, mine);
         }
 
         // 틀을 화면 높이에 맞춘다 — 틀 안의 자리 · 크기는 모두 틀의 px다.
         private void FitFrame()
         {
-            float height = _root.rect.height;
-            float scale = height > 1f ? height / FrameHeight : 900f / FrameHeight;
-
+            _rootSize = _root.rect.size;
+            _viewSize = _view.rect.size;
+            if (_rootSize.y <= 0 || _frame.rect.height <= 0) return;
+            float scale = _rootSize.y / _frame.rect.height;
+            float width = _viewSize.x + 2f * Mathf.Abs(_view.anchoredPosition.x + _viewSize.x * .5f - _frame.rect.width * .5f);
+            if (_rootSize.x > 0 && width > 0) scale = Mathf.Min(scale, _rootSize.x / width);
             _frame.localScale = new Vector3(scale, scale, 1f);
         }
 
@@ -390,13 +434,12 @@ namespace Ked.Samples.UI
                 case PlayMessengerKind.System:
                 {
                     // 말풍선 없이 가운데 글.
-                    text.fontSize = SystemFontSize;
-                    text.color = SystemText;
+                    text.fontSize = _layout.systemFontSize * _textScale;
+                    text.color = _layout.systemText;
                     text.alignment = TextAlignmentOptions.Center;
                     text.text = content;
 
-                    int lines = MeasureLines(text, BubbleMaxWidth, out _);
-                    row.height = 30f * lines + 8f;
+                    row.height = Mathf.Ceil(text.GetPreferredValues(content, BubbleMaxWidth, float.PositiveInfinity).y) + 8f;
 
                     Size(row.view.Root, BubbleLeft, BubbleMaxWidth, row.height);
                     Box(text.rectTransform, 0f, BubbleMaxWidth, row.height);
@@ -406,30 +449,29 @@ namespace Ked.Samples.UI
                 case PlayMessengerKind.Sticker:
                 case PlayMessengerKind.Photo:
                 {
-                    float size = kind == PlayMessengerKind.Sticker ? StickerSize : PhotoSize;
+                    float size = Mathf.Min(BubbleMaxWidth, kind == PlayMessengerKind.Sticker ? _layout.stickerSize : _layout.photoSize);
 
                     row.view.Picture.sprite = picture;
                     row.view.Picture.enabled = true;
                     row.height = size;
 
-                    Size(row.view.Root, mine ? BubbleRight - StickerRightInset - size : BubbleLeft - StickerInset, size, size);
+                    Size(row.view.Root, mine ? BubbleRight - _layout.stickerRightInset - size : BubbleLeft - _layout.stickerInset, size, size);
                     break;
                 }
 
                 default:
                 {
-                    text.fontSize = FontSize;
-                    text.color = mine ? OutText : InText;
-                    text.alignment = TextAlignmentOptions.Left;
+                    text.fontSize = _rowTemplate.Text.fontSize * _textScale;
+                    text.color = mine ? _layout.outgoingText : _rowTemplate.Text.color;
+                    text.alignment = _rowTemplate.Text.alignment;
                     text.text = content;
 
                     float maxText = BubbleMaxWidth - BubblePadX * 2f;
-                    int lines = MeasureLines(text, maxText, out float textWidth);
-
-                    float width = lines > 1 ? BubbleMaxWidth : Mathf.Min(BubbleMaxWidth, Mathf.Ceil(textWidth) + BubblePadX * 2f);
-                    float height = (mine ? BubbleHeightOut : BubbleHeightIn) + LineStep * (lines - 1);
-
-                    SizeBalloon(row, width, height, mine);
+                    float textWidth = Mathf.Clamp(Mathf.Ceil(text.GetPreferredValues(content, float.PositiveInfinity, float.PositiveInfinity).x), 1f, maxText);
+                    float textHeight = text.GetPreferredValues(content, textWidth, float.PositiveInfinity).y;
+                    float height = Mathf.Max(mine ? BubbleHeightOut : BubbleHeightIn,
+                        Mathf.Ceil(textHeight) + 2f * _layout.paddingY);
+                    SizeBalloon(row, textWidth + BubblePadX * 2f, height, mine);
                     break;
                 }
             }
@@ -443,7 +485,7 @@ namespace Ked.Samples.UI
                 row.avatar.Show(Resolve(AvatarResolver, bubble.speaker), bubble.speaker);
 
                 Vector2 at = row.avatar.Root.anchoredPosition;
-                row.avatar.Root.anchoredPosition = new Vector2((mine ? AvatarRightX : AvatarLeftX) - AvatarBox * 0.5f, at.y);
+                row.avatar.Root.anchoredPosition = new Vector2(mine ? _view.rect.width - _layout.avatarRight - row.avatar.Root.rect.width : _layout.avatarLeft, at.y);
             }
         }
 
@@ -451,25 +493,12 @@ namespace Ked.Samples.UI
         private void SizeBalloon(Row row, float width, float height, bool mine)
         {
             row.height = height;
-            row.view.Balloon.color = mine ? OutBalloon : InBalloon;
+            row.view.Balloon.color = mine ? _layout.outgoingBalloon : _rowTemplate.Balloon.color;
 
             float left = mine ? BubbleRight - width : BubbleLeft;
             Size(row.view.Root, left, width, height);
 
             Box(row.view.Text.rectTransform, BubblePadX, width - BubblePadX * 2f, height);
-        }
-
-        // 글을 폭 안에 놓아 줄 수와 가장 긴 줄의 폭을 잰다.
-        private static int MeasureLines(TMP_Text text, float maxWidth, out float width)
-        {
-            Vector2 preferred = text.GetPreferredValues(text.text, maxWidth, 0f);
-            width = preferred.x;
-
-            // 글 상자는 왼쪽 위에 붙은 고정 크기다 — 폭을 주고 줄을 나눠 본다.
-            text.rectTransform.sizeDelta = new Vector2(maxWidth, 400f);
-            text.ForceMeshUpdate(true, true);
-
-            return Mathf.Max(1, text.textInfo.lineCount);
         }
 
         #endregion
@@ -488,15 +517,15 @@ namespace Ked.Samples.UI
 
             // 마지막 것의 출발점 — 앞의 것이 지금 놓인 자리의 바로 아래. 끝자리에서 출발하면 앞의 것이 비켜 주기 전이라 겹쳐 보인다.
             // 앞의 것이 움직이지 않을 때(목록이 아직 넘치지 않는다)는 조금 아래에서 떠오른다.
-            float below = last > 0 ? from[last - 1] + _rows[last - 1].height + BubbleGap : _targets[last];
-            from[last] = Mathf.Max(below, _targets[last] + AppearRise);
+            float below = last > 0 ? from[last - 1] + _rows[last - 1].height + _layout.gap : _targets[last];
+            from[last] = Mathf.Max(below, _targets[last] + _layout.rise);
 
             float elapsed = 0f;
 
             while (elapsed < MoveDuration)
             {
                 float t = Mathf.Clamp01(elapsed / MoveDuration);
-                float appear = Mathf.Clamp01(elapsed / AppearDuration);
+                float appear = _layout.appearDuration > 0f ? Mathf.Clamp01(elapsed / _layout.appearDuration) : 1f;
 
                 for (int i = 0; i < last; i++)
                     SetTop(_rows[i], Mathf.Lerp(from[i], _targets[i], t), 1f);
@@ -579,7 +608,7 @@ namespace Ked.Samples.UI
                 SetTop(_rows[i], _targets[i], 1f);
         }
 
-        private static void SetTop(Row row, float top, float alpha)
+        private void SetTop(Row row, float top, float alpha)
         {
             row.top = top;
             row.placed = true;
@@ -590,7 +619,7 @@ namespace Ked.Samples.UI
 
             // 초상(원)의 바닥은 말풍선의 바닥과 같다 — 칸은 원 둘레에 남는 만큼 더 내려온다.
             Vector2 avatarAt = row.avatar.Root.anchoredPosition;
-            float avatarTop = top + row.height - AvatarSize - (AvatarBox - AvatarSize) * 0.5f;
+            float avatarTop = top + row.height - row.avatar.Root.rect.height + _layout.avatarInset;
             row.avatar.Root.anchoredPosition = new Vector2(avatarAt.x, -avatarTop);
         }
 
@@ -615,12 +644,12 @@ namespace Ked.Samples.UI
             SetShown(false);
         }
 
-        /// <summary>보이기만 바꾼다(알파). 입력은 받지 않는다.</summary>
         public void SetShown(bool visible)
         {
             _group.alpha = visible ? 1f : 0f;
             _group.interactable = false;
-            _group.blocksRaycasts = false;
+            _visible = visible;
+            SyncInput();
         }
 
         #endregion
@@ -632,12 +661,12 @@ namespace Ked.Samples.UI
         {
             Row row = new();
 
-            row.view = UnityEngine.Object.Instantiate(_rowTemplate, _view);
+            row.view = UnityEngine.Object.Instantiate(_rowTemplate, _content);
             row.view.name = "Bubble" + _rows.Count;
             row.view.gameObject.SetActive(true);
             row.dots = row.view.Dots.GetComponentsInChildren<Image>(true);
 
-            row.avatar = UnityEngine.Object.Instantiate(_avatarTemplate, _view);
+            row.avatar = UnityEngine.Object.Instantiate(_avatarTemplate, _content);
             row.avatar.name = "Avatar" + _rows.Count;
 
             return row;

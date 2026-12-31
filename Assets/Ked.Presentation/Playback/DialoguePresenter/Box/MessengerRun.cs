@@ -196,7 +196,8 @@ public static class MessengerLineTag
 
             if (TryValue(tag, "msg_typing", out string seconds))
             {
-                if (float.TryParse(seconds, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) && value >= 0f)
+                if (float.TryParse(seconds, NumberStyles.Float, CultureInfo.InvariantCulture, out float value) &&
+                    value >= 0f && !float.IsInfinity(value))
                     typingSeconds = value;
 
                 continue;

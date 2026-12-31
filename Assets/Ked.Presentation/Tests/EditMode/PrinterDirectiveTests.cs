@@ -34,6 +34,55 @@ public sealed class PrinterDirectiveTests
         Assert.AreEqual("Main", new PrinterDirective(null).Id);
     }
 
+    [TestCase("printer=Main", "Main", PrinterSelection.Line, DialogueBoxKind.Surface)]
+    [TestCase("portrait", "Portrait", PrinterSelection.Tag, DialogueBoxKind.Portrait)]
+    [TestCase("thought", "Side", PrinterSelection.Link, DialogueBoxKind.Thought)]
+    [TestCase("bare", "Side", PrinterSelection.Link, DialogueBoxKind.Bare)]
+    [TestCase("boxkeep", "Side", PrinterSelection.Link, DialogueBoxKind.Surface)]
+    public void RoutingKeepsTheSpeakerLinkIndependentOfAppearance(string tag, string id, PrinterSelection source,
+        DialogueBoxKind kind)
+    {
+        var route = new PrinterDirective(new[] { tag }, null, DialogueBoxKind.Stack, "Side");
+        Assert.AreEqual(id, route.Id);
+        Assert.AreEqual(source, route.Selection);
+        Assert.AreEqual(kind, route.Kind);
+    }
+
+    [TestCase("portrait")]
+    [TestCase("caption")]
+    [TestCase("stack")]
+    [TestCase("text")]
+    public void ExplicitIdKeepsItsOwnLayoutWhenLegacyTagsArePresent(string other)
+    {
+        var route = new PrinterDirective(new[] { other, "printer=Main" }, "Phone", null, "Portrait");
+        Assert.AreEqual(PrinterSelection.Line, route.Selection);
+        Assert.AreEqual("Main", route.Id);
+        Assert.AreEqual(DialogueBoxKind.Surface, route.Kind);
+    }
+
+    [Test]
+    public void LegacyMessageDecorationsDoNotChangeTheHistoryLifetimeOfALink()
+    {
+        var route = new PrinterDirective(new[] { "msg_now" }, null, null, "Phone");
+        Assert.AreEqual(PrinterSelection.Tag, route.Selection);
+        Assert.IsTrue(route.RetainHistory);
+        Assert.IsFalse(new PrinterDirective(new[] { "msg_now" }).RetainHistory);
+    }
+
+    [TestCase("keepOthers", false, false, true)]
+    [TestCase("keepOthers", true, false, false)]
+    [TestCase("boxfade", true, false, true)]
+    [TestCase("boxfadein", true, false, true)]
+    [TestCase("boxfade", true, true, false)]
+    [TestCase("boxhide", false, false, false)]
+    [TestCase("boxcut", false, false, false)]
+    public void ReturningToAVisiblePrinterDoesNotFlash(string tag, bool visible, bool immediate, bool fade)
+    {
+        var route = new PrinterDirective(new[] { tag });
+        var transition = route.ResolveTransition(immediate, true, false);
+        Assert.AreEqual(fade, route.ShouldFadeIn(transition, visible));
+    }
+
     [TestCase("thought", "bare")]
     [TestCase("bare", "thought")]
     public void AppearanceAndVisibilityAreIndependent(string a, string b)

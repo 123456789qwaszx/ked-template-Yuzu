@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41cb88f2462723045b22e81a2f30452b, type: 3}
   m_Name: KedSurfaceLayoutPresetDB
   m_EditorClassIdentifier: Ked.Presentation.Playback::DialogueSurfaceLayoutPresetDBSO
+  fadeInDuration: 0.25
+  fadeOutDuration: 0.1
   entries:
   - key: bottom
     usePrefabLayout: 1

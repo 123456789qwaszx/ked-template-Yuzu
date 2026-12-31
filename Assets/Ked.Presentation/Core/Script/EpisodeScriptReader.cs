@@ -147,6 +147,17 @@ namespace Ked.Presentation.Core
 
             if (YarnCommandTextExtractor.IsImmediate(name))
             {
+                if (name is "printer_link" or "printer_unlink")
+                {
+                    bool link = name == "printer_link";
+                    if (step.Command.Args.Count != (link ? 2 : 1) || string.IsNullOrWhiteSpace(step.Command.Arg(0)) ||
+                        (link && string.IsNullOrWhiteSpace(step.Command.Arg(1))))
+                    {
+                        string syntax = link ? "<<printer_link 화자 창ID>>" : "<<printer_unlink 화자>>";
+                        episode.Refusals.Add($"{step.Source} {syntax} 형식으로 작성하세요. 공백이 있는 화자는 따옴표로 묶습니다.");
+                        return;
+                    }
+                }
                 episode.Steps.Add(new EpisodeStep { Kind = EpisodeStepKind.Immediate, Command = step.Command, Source = step.Source });
                 return;
             }

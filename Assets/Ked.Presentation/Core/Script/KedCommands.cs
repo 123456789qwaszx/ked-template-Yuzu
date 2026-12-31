@@ -101,6 +101,7 @@ namespace Ked.Presentation.Core
         {
             ["!surface.layout"] = "surface_layout", ["!surface.reset"] = "surface_reset",
             ["!printer"] = "printer", ["!printer.reset"] = "printer_reset",
+            ["!printer.link"] = "printer_link", ["!printer.unlink"] = "printer_unlink",
             ["!printer.spawn"] = "printer_spawn", ["!printer.release"] = "printer_release",
             ["!printer.show"] = "printer_show", ["!printer.hide"] = "printer_hide",
             ["!printer.clear"] = "printer_clear", ["!printer.style"] = "printer_style",

@@ -228,6 +228,14 @@ MonoBehaviour:
       view: {fileID: 63849900407458160}
     - id: Subtitle
       view: {fileID: 63849900407458161}
+    - id: Narration
+      view: {fileID: 63849900407458300}
+    - id: PortraitLeft
+      view: {fileID: 63849900407458301}
+    - id: PortraitRight
+      view: {fileID: 63849900407458302}
+    - id: Fullscreen
+      view: {fileID: 63849900407458303}
     templates:
     - key: Dialogue
       prefab: {fileID: 855512345600001100, guid: 03a3c46dec5c4f93aa6ff5a667afb853, type: 3}
@@ -235,6 +243,14 @@ MonoBehaviour:
       prefab: {fileID: 855512345600001100, guid: 9324f548c2d24e2e98b22ee96299c071, type: 3}
     - key: Subtitle
       prefab: {fileID: 855512345600001100, guid: ccddf3b7cffd42b7a75400875800b08a, type: 3}
+    - key: Narration
+      prefab: {fileID: 855512345600001100, guid: c80ffc187e07404a3465a8f5a8e48c46, type: 3}
+    - key: PortraitLeft
+      prefab: {fileID: 855512345600001100, guid: a11cd7027942e5a3c31033d3ad5853be, type: 3}
+    - key: PortraitRight
+      prefab: {fileID: 855512345600001100, guid: 1827ad0a826aa0d3abd54f9cf22e809e, type: 3}
+    - key: Fullscreen
+      prefab: {fileID: 855512345600001100, guid: b3235ce53874b968466e3c48c832453a, type: 3}
 --- !u!1 &5677622736990375642
 GameObject:
   m_ObjectHideFlags: 0
@@ -389,6 +405,10 @@ RectTransform:
   - {fileID: 5279884538213165118}
   - {fileID: 5279884538213165114}
   - {fileID: 5279884538213165115}
+  - {fileID: 5279884538213165200}
+  - {fileID: 5279884538213165201}
+  - {fileID: 5279884538213165202}
+  - {fileID: 5279884538213165203}
   - {fileID: 4272344764213598388}
   m_Father: {fileID: 5256293405031383945}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -581,6 +601,138 @@ RectTransform:
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 855512345600001100, guid: ccddf3b7cffd42b7a75400875800b08a, type: 3}
   m_PrefabInstance: {fileID: 810002345601011005}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f49c56fb8c0842738b163c043366f9ea, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Ked.Samples.UI::Ked.Samples.UI.PlayDialogueView
+--- !u!1001 &810002345601012000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3018081829353028688}
+    m_Modifications:
+    - target: {fileID: 1758756401790900097, guid: c80ffc187e07404a3465a8f5a8e48c46, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c80ffc187e07404a3465a8f5a8e48c46, type: 3}
+--- !u!224 &5279884538213165200 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4789683568107185414, guid: c80ffc187e07404a3465a8f5a8e48c46, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &63849900407458300 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 855512345600001100, guid: c80ffc187e07404a3465a8f5a8e48c46, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012000}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f49c56fb8c0842738b163c043366f9ea, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Ked.Samples.UI::Ked.Samples.UI.PlayDialogueView
+--- !u!1001 &810002345601012001
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3018081829353028688}
+    m_Modifications:
+    - target: {fileID: 1758756401790900097, guid: a11cd7027942e5a3c31033d3ad5853be, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a11cd7027942e5a3c31033d3ad5853be, type: 3}
+--- !u!224 &5279884538213165201 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4789683568107185414, guid: a11cd7027942e5a3c31033d3ad5853be, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012001}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &63849900407458301 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 855512345600001100, guid: a11cd7027942e5a3c31033d3ad5853be, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012001}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f49c56fb8c0842738b163c043366f9ea, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Ked.Samples.UI::Ked.Samples.UI.PlayDialogueView
+--- !u!1001 &810002345601012002
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3018081829353028688}
+    m_Modifications:
+    - target: {fileID: 1758756401790900097, guid: 1827ad0a826aa0d3abd54f9cf22e809e, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1827ad0a826aa0d3abd54f9cf22e809e, type: 3}
+--- !u!224 &5279884538213165202 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4789683568107185414, guid: 1827ad0a826aa0d3abd54f9cf22e809e, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012002}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &63849900407458302 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 855512345600001100, guid: 1827ad0a826aa0d3abd54f9cf22e809e, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012002}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f49c56fb8c0842738b163c043366f9ea, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Ked.Samples.UI::Ked.Samples.UI.PlayDialogueView
+--- !u!1001 &810002345601012003
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3018081829353028688}
+    m_Modifications:
+    - target: {fileID: 1758756401790900097, guid: b3235ce53874b968466e3c48c832453a, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: b3235ce53874b968466e3c48c832453a, type: 3}
+--- !u!224 &5279884538213165203 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4789683568107185414, guid: b3235ce53874b968466e3c48c832453a, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012003}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &63849900407458303 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 855512345600001100, guid: b3235ce53874b968466e3c48c832453a, type: 3}
+  m_PrefabInstance: {fileID: 810002345601012003}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1

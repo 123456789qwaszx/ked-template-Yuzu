@@ -219,7 +219,7 @@ public sealed class LinePresentationFlow
             return;
         }
 
-        // 타자기를 쓰지 않는 표면(메신저 — 말풍선이 한 번에 선다)의 줄은 타자기 단계를 건너뛴다.
+        // 타자기를 쓰지 않는 창은 직접 공개하는 내용(예: 입력 표시 뒤의 말풍선)이 끝날 때까지 기다린다.
         if (ctx.UsesTypewriter)
         {
             // Phase: TypewriterReady
@@ -247,6 +247,17 @@ public sealed class LinePresentationFlow
             SetPhase(ctx, LinePresentationPhase.TypewriterCompleted);
 
             if (!ctx.Run.IsValid) {
+                await CompleteStaleAfterTypewriterAsync(ctx, waitForAdvance);
+                return;
+            }
+        }
+        else if (ctx.Surface?.View is IPresentationLineReveal reveal)
+        {
+            while (AwaitingReveal(ctx, reveal))
+                await Awaitable.NextFrameAsync();
+            if (Abandon(ctx)) return;
+            if (!ctx.Run.IsValid)
+            {
                 await CompleteStaleAfterTypewriterAsync(ctx, waitForAdvance);
                 return;
             }
@@ -284,6 +295,18 @@ public sealed class LinePresentationFlow
         SetPhase(ctx, LinePresentationPhase.Completed);
     }
     
+    // 이전 줄의 취소 신호로 재사용된 창의 새 연출을 끝내지 않는다.
+    internal static bool AwaitingReveal(LinePresentationContext ctx, IPresentationLineReveal reveal)
+    {
+        if (!ctx.Run.IsValid || ctx.IsAbandoned?.Invoke() == true || !reveal.IsRevealing)
+            return false;
+        if (!ctx.IsRapidSkip && !ctx.ShouldUseImmediateTransition &&
+            !ctx.Token.HurryUpToken.IsCancellationRequested && !ctx.Token.NextContentToken.IsCancellationRequested)
+            return true;
+        reveal.CompleteReveal();
+        return false;
+    }
+
     // 재생과 시간 미리보기 모두 출력기가 최종 문자열을 그린 뒤 같은 공개 대상과 앵커 위치를 사용한다.
     private async Awaitable PrepareLineAsync(LinePresentationContext ctx, bool immediate)
     {

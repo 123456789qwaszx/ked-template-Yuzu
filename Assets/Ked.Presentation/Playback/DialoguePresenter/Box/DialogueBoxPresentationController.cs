@@ -6,8 +6,8 @@ using UnityEngine;
 // 출력 대상은 줄 시작에 한 번 정한다. 이전 창이 보이는 것과 이 줄의 진행 권한은 별개다.
 public sealed partial class DialogueBoxPresentationController : IDisposable
 {
-    private const float FadeUpDuration = 0.25f;
-    private const float FadeDownDuration = 0.1f;
+    private float FadeUpDuration => _layouts ? _layouts.FadeInDuration : DialogueSurfaceLayoutPresetDBSO.DefaultFadeIn;
+    private float FadeDownDuration => _layouts ? _layouts.FadeOutDuration : DialogueSurfaceLayoutPresetDBSO.DefaultFadeOut;
     private readonly LineSurfaceTable _surfaces;
     private readonly DialogueSurfaceState _state;
     private readonly DialogueSpeakerPresentationPolicyDBSO _speakers;
@@ -32,6 +32,8 @@ public sealed partial class DialogueBoxPresentationController : IDisposable
     }
 
     public string ActivePrinterId => _state.ActiveId;
+    public string SectionPrinterId => _state.Section;
+    public string LinkedPrinter(string speaker) => _state.LinkedPrinter(speaker);
     public System.Collections.Generic.IEnumerable<string> PrinterIds => _surfaces.Ids;
 
     public bool TryGetPrinter(string id, out PrinterSnapshot result)
@@ -57,7 +59,7 @@ public sealed partial class DialogueBoxPresentationController : IDisposable
         DialogueSpeakerPresentationPolicyDBSO.Entry policy = default;
         bool known = ctx.HasCharacterName && _speakers && _speakers.TryFind(ctx.CharacterName, out policy);
         route = new PrinterDirective(ctx.Metadata, _state.Section,
-            known && policy.useBoxKindOverride ? policy.boxKind : null);
+            known && policy.useBoxKindOverride ? policy.boxKind : null, _state.LinkedPrinter(ctx.CharacterName));
         id = _surfaces.Resolve(route.Id);
         var surface = _surfaces.For(id);
         var kind = surface.ResolveKind(route);
@@ -67,7 +69,7 @@ public sealed partial class DialogueBoxPresentationController : IDisposable
         string name = known && !string.IsNullOrWhiteSpace(policy.fallbackDisplayName)
             ? policy.fallbackDisplayName : ctx.CharacterName;
         return _state.Prepare(id, appearance, line, name, ctx.HasCharacterName, traits.Accumulates,
-            route.Explicit, route.Transition != DialogueBoxTransitionKind.Hide, passThrough);
+            route.RetainHistory, route.Transition != DialogueBoxTransitionKind.Hide, passThrough);
     }
 
     public void ObservePassThroughLine(EpisodeLine line, string[] tags)
@@ -86,9 +88,10 @@ public sealed partial class DialogueBoxPresentationController : IDisposable
         var incoming = _surfaces.For(id);
         bool same = id == ActivePrinterId;
         var transition = route.ResolveTransition(ctx.UseImmediateTransition, ShowsLine, same);
+        bool alreadyVisible = !_restore && _state.Find(id)?.IsVisible == true;
         var leaving = same || !route.KeepOthers ? ActiveSurface : null;
         _pending = id;
-        if (leaving != null && ShowsLine && !_restore && !ctx.UseImmediateTransition &&
+        if (leaving != null && ShowsLine && !_restore && !ctx.UseImmediateTransition && FadeDownDuration > 0f &&
             transition is DialogueBoxTransitionKind.FadeOutIn or DialogueBoxTransitionKind.Hide)
         {
             await leaving.FadeOutAsync(FadeDownDuration, ctx.Run.VisualToken);
@@ -103,7 +106,7 @@ public sealed partial class DialogueBoxPresentationController : IDisposable
         }
 
         incoming.ShowLine(page.Content(!ctx.UseImmediateTransition && page.IsVisible));
-        if (transition is DialogueBoxTransitionKind.FadeIn or DialogueBoxTransitionKind.FadeOutIn)
+        if (route.ShouldFadeIn(transition, alreadyVisible) && FadeUpDuration > 0f)
         {
             incoming.PrepareHidden();
             await incoming.FadeInAsync(FadeUpDuration, ctx.Run.VisualToken);
@@ -142,7 +145,7 @@ public sealed partial class DialogueBoxPresentationController : IDisposable
     {
         if (!ShowsLine) return;
         var visible = ActiveSurface;
-        if (!immediate)
+        if (!immediate && FadeDownDuration > 0f)
         {
             await visible.FadeOutAsync(FadeDownDuration, run.VisualToken);
             if (!run.IsValid) return;

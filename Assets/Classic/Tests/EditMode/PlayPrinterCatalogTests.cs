@@ -18,6 +18,7 @@ namespace Ked.Classic.Tests
         {
             _parent = new GameObject("Printer test", typeof(RectTransform));
             _parent.SetActive(false);
+            ((RectTransform)_parent.transform).sizeDelta = new Vector2(1600, 900);
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab");
             _screen = Object.Instantiate(source, _parent.transform, false).GetComponent<PlayScreen>();
@@ -38,7 +39,9 @@ namespace Ked.Classic.Tests
             var bindings = new PresentationBindings();
             adapters.Bind(bindings, null, _layouts);
             var catalog = bindings.Printers;
-            CollectionAssert.AreEquivalent(new[] { "Subtitle", "Portrait" }, catalog.PlacedIds);
+            CollectionAssert.AreEquivalent(
+                new[] { "Subtitle", "Portrait", "Narration", "PortraitLeft", "PortraitRight", "Fullscreen" },
+                catalog.PlacedIds);
             Assert.IsTrue(catalog.TryGetPlaced("Subtitle", out var caption));
             Assert.IsTrue(catalog.TryGetPlaced("Portrait", out var portrait));
             Assert.IsFalse(catalog.TryGetPlaced("Main", out _));
@@ -52,6 +55,114 @@ namespace Ked.Classic.Tests
             Assert.AreEqual(30f, portrait.GetLineText().fontSize);
             Assert.IsInstanceOf<IPresentationActorView>(bindings.Messenger);
             Assert.IsInstanceOf<IPresentationActorView>(bindings.Stack);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SpeakerFollowsTheAuthoredVisibilityAcrossNarration(bool showName)
+        {
+            using var screen = new SerializedObject(_screen);
+            using var window = new SerializedObject(screen.FindProperty("printers.main").objectReferenceValue);
+            var speaker = (Component)window.FindProperty("speaker").objectReferenceValue;
+            speaker.gameObject.SetActive(showName);
+            var box = new PlayScreenAdapters(_screen, null).DialogueBox;
+            var layout = _layouts.FindByKind(DialogueBoxKind.Surface);
+            box.ApplySurfaceLayout(layout);
+            box.PrimeText("본문", "하나", true);
+            Assert.AreEqual(showName, speaker.gameObject.activeSelf);
+            box.PrimeText("지문", "", false);
+            Assert.IsFalse(speaker.gameObject.activeSelf);
+            box.ApplySurfaceLayout(layout);
+            box.PrimeText("다음", "유즈", true);
+            Assert.AreEqual(showName, speaker.gameObject.activeSelf);
+            if (showName) Assert.AreEqual("유즈", box.GetNameText().text);
+        }
+
+        [TestCase("Narration", DialogueBoxKind.Surface)]
+        [TestCase("Fullscreen", DialogueBoxKind.Surface)]
+        [TestCase("PortraitLeft", DialogueBoxKind.Portrait)]
+        [TestCase("PortraitRight", DialogueBoxKind.Portrait)]
+        public void PlacedAndClonedWindowsKeepTheirOwnLayout(string id, DialogueBoxKind kind)
+        {
+            var catalog = new PlayScreenAdapters(_screen, null).Printers;
+            Assert.IsTrue(catalog.TryGetPlaced(id, out var placed));
+            Assert.IsTrue(catalog.TryCreate(id, "Copy", out var copy));
+            Assert.AreNotSame(placed.GetLineText(), copy.GetLineText());
+            foreach (var window in new[] { placed, copy })
+            {
+                Assert.AreEqual(kind, ((IPresentationPrinterLayout)window).DefaultKind);
+                var root = ((IPresentationActorView)window).ActorRoot;
+                Assert.AreSame(_screen.Options.Root.parent, root.parent);
+                Assert.Less(root.GetSiblingIndex(), _screen.Options.Root.GetSiblingIndex());
+                var viewport = root.Find("DialogueTextViewport");
+                var input = root.Find("DialogueTextInput");
+                Assert.AreSame(viewport, window.GetLineText().transform.parent);
+                Assert.IsTrue(input.TryGetComponent<PlayLineScroll>(out _));
+                Assert.IsTrue(input.GetComponent<Graphic>().raycastTarget);
+                var body = BoundsOf(viewport);
+                Assert.AreEqual(body, BoundsOf(input));
+                window.ApplySurfaceLayout(_layouts.FindByKind(kind));
+                window.PrimeText("본문", "하나", true);
+                Assert.AreEqual(body, BoundsOf(viewport));
+                var next = BoundsOf(root.Find("NextMarker"));
+                Assert.Less(body.xMax, next.xMin);
+
+                var frame = ((IPresentationPortraitView)window).PortraitFrame;
+                if (kind == DialogueBoxKind.Surface)
+                {
+                    Assert.IsNull(window.GetNameText());
+                    Assert.IsNull(frame);
+                    continue;
+                }
+
+                Assert.IsTrue(frame.IsChildOf(root));
+                Assert.IsTrue(frame.parent.TryGetComponent<Mask>(out _));
+                var face = BoundsOf(frame);
+                var speaker = window.GetNameText();
+                Assert.IsTrue(speaker.gameObject.activeSelf);
+                Assert.AreEqual("하나", speaker.text);
+                var name = BoundsOf(speaker.transform);
+                Assert.Greater(name.yMin, body.yMax);
+                if (id == "PortraitLeft")
+                    Assert.Less(face.xMax, Mathf.Min(name.xMin, body.xMin));
+                else
+                    Assert.Greater(face.xMin, Mathf.Max(name.xMax, BoundsOf(root.Find("NextMarker/NextMarkerEcho")).xMax));
+            }
+            catalog.Release("Copy");
+        }
+
+        [TestCase(1600, 900)]
+        [TestCase(2100, 900)]
+        [TestCase(1600, 1080)]
+        public void FullscreenReplacesTheLineAndKeepsItsPageInsideTheScreen(int width, int height)
+        {
+            ((RectTransform)_parent.transform).sizeDelta = new Vector2(width, height);
+            var catalog = new PlayScreenAdapters(_screen, null).Printers;
+            Assert.IsTrue(catalog.TryGetPlaced("Fullscreen", out var window));
+            var root = ((IPresentationActorView)window).ActorRoot;
+            window.ApplySurfaceLayout(_layouts.FindByKind(DialogueBoxKind.Surface));
+            window.PrimeText("첫 문장", "", false);
+            window.PrimeText("다음 문장", "", false);
+            Assert.AreEqual("다음 문장", window.GetLineText().text);
+            Assert.AreEqual(1, root.GetComponentsInChildren<TMPro.TMP_Text>(true).Length);
+
+            var screen = BoundsOf(root.parent);
+            Assert.AreEqual(screen, BoundsOf(root));
+            Assert.AreEqual(screen, BoundsOf(root.Find("DialogueBox")));
+            var page = BoundsOf(window.GetLineText().transform.parent);
+            Assert.Greater(page.width, screen.width * .5f);
+            Assert.Greater(page.height, screen.height * .5f);
+            Assert.IsTrue(screen.Contains(page.min));
+            Assert.IsTrue(screen.Contains(page.max));
+            Assert.AreEqual(page, BoundsOf(root.Find("DialogueTextInput")));
+            Assert.IsTrue(screen.Contains(BoundsOf(root.Find("NextMarker/NextMarkerEcho")).max));
+        }
+
+        private static Rect BoundsOf(Transform target)
+        {
+            var corners = new Vector3[4];
+            ((RectTransform)target).GetWorldCorners(corners);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         [Test]

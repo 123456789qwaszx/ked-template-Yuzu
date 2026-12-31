@@ -6,6 +6,7 @@ public readonly struct PrinterSnapshot
     public readonly string Definition;
     public readonly bool Dynamic;
     public readonly bool Active;
+    public readonly bool SelectedForSection;
     public readonly bool Visible;
     public readonly string LayoutKey;
     public readonly DialogueBoxKind? Kind;
@@ -20,6 +21,7 @@ public readonly struct PrinterSnapshot
         Definition = definition;
         Dynamic = dynamicInstance;
         Active = id == state.ActiveId;
+        SelectedForSection = id == state.Section;
         Visible = !previewHidden && page?.IsVisible == true;
         LayoutKey = page == null ? state.LayoutFor(id) : page.Appearance.LayoutKey;
         Kind = page?.Appearance.Kind;

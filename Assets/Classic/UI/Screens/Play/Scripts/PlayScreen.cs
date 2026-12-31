@@ -61,7 +61,7 @@ namespace Ked.Samples.UI
             _optionsBox = _choices.Create();
             _narration = GetComponentInChildren<PlayStackView>(true);
             _stack = _narration?.Create(advance.gameObject);
-            _messenger = GetComponentInChildren<PlayMessengerView>(true)?.Create();
+            _messenger = GetComponentInChildren<PlayMessengerView>(true)?.Create(advance.gameObject);
 
             _optionsBox.VisibilityChanged += visible =>
             {
@@ -90,6 +90,7 @@ namespace Ked.Samples.UI
                 box.SetTextScale(_textScale);
             }
             _stack?.SetTextScale(theme.TextScale);
+            _messenger?.SetTextScale(theme.TextScale);
             _optionsBox?.RefreshLayout();
         }
 
@@ -144,9 +145,12 @@ namespace Ked.Samples.UI
             if (ReferenceEquals(target, _readingTarget)) SetReadingTarget(null);
         }
 
-        internal void RefreshReadingPages(bool allowInput)
+        internal void RefreshReadingPages(bool allowInput, bool messengerActive = false)
         {
-            var active = allowInput && !_hudHidden && !_optionsBox.IsShowing ? ReadingPages : null;
+            bool canRead = allowInput && !_hudHidden && !_optionsBox.IsShowing;
+            var active = canRead ? ReadingPages : null;
+            _messenger?.AllowInput(canRead && messengerActive);
+            _messenger?.RefreshSize();
             var windows = printers.Windows;
             for (int i = 0; i < windows.Count; i++)
             {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace Ked.Presentation.Core
@@ -47,7 +48,10 @@ namespace Ked.Presentation.Core
         private static readonly Regex Marker = new(@"\[beat=([a-z0-9]+)/\]");
         private static readonly Regex Pin = new(@"\[@([a-z0-9]+)\]");
         private static readonly Regex Header = new(@"^@([a-z0-9]+)(?:\s+(.+))?$");
-        private static readonly Regex Signs = new(@"(?m)^[ \t]*(?:@[a-z0-9]+(?:\s|$)|!(?:surface\.(?:layout|reset)|printer(?:\.(?:reset|spawn|release|show|hide|clear|style))?|if|endif|detour)(?:\s|$))|\[@[a-z0-9]+\]");
+        // 즉시 명령만 있는 원고도 같은 표에서 인식한다.
+        private static readonly Regex Signs = new(
+            @"(?m)^[ \t]*(?:@[a-z0-9]+|" + string.Join("|", KedCommands.Immediate.Keys.Select(Regex.Escape)) +
+            @")(?:\s|$)|\[@[a-z0-9]+\]");
         public static bool IsSource(string text) => text != null && Signs.IsMatch(text);
         public static string Compile(string text) => IsSource(text) ? Read(text).RequireProgram() : text;
 

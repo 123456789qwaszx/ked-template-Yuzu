@@ -23,6 +23,7 @@ namespace Ked.Samples.UI
         private readonly Image _box;
         private readonly TMP_Text _line;
         private readonly TMP_Text _name;
+        private readonly bool _speakerEnabled;
         private readonly GameObject _nextMarker;
         private readonly Vector2 _origin, _boxAnchorMin, _boxAnchorMax;
         private readonly bool _wideGradient;
@@ -102,6 +103,7 @@ namespace Ked.Samples.UI
                 _authoredAlpha = _boxAlpha = box.color.a;
             }
             _name = name;
+            _speakerEnabled = name && name.gameObject.activeSelf;
             _nextMarker = nextMarker;
             _rule = rule;
             _shade = shade;
@@ -256,7 +258,7 @@ namespace Ked.Samples.UI
                 lineMargin = _line.margin,
                 lineOverflowMode = _line.overflowMode,
                 lineTextWrappingMode = _line.textWrappingMode,
-                useName = _name != null,
+                useName = _speakerEnabled,
                 clearNameWhenHidden = true
             };
             if (!_name) return layout;
@@ -552,7 +554,7 @@ namespace Ked.Samples.UI
 
         private void ApplyNameLayout(in PlayDialogueLayout layout)
         {
-            _usesName = layout.useName && _name != null;
+            _usesName = layout.useName && _speakerEnabled;
             _clearNameWhenHidden = layout.clearNameWhenHidden;
 
             if (_name == null)

@@ -40,11 +40,7 @@ namespace Ked.Samples.UI
                 Stack = new KedStackView(stack);
 
             if (screen.Messenger is PlayMessengerPanel messenger)
-            {
-                messenger.AvatarResolver ??= key => Resources.Load<Sprite>("Messenger/Avatars/" + key);
-                messenger.PictureResolver ??= key => Resources.Load<Sprite>("Messenger/Images/" + key);
                 Messenger = new KedMessengerView(messenger);
-            }
         }
 
         /// <summary>화면과 레이아웃만 연결한다. 화자 정책과 무대, 입력 설정은 그대로 둔다.</summary>

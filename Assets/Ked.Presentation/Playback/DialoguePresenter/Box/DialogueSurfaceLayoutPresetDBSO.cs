@@ -418,7 +418,19 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
         }
     }
 
-    // 대사창에 서는 종류에 하나씩 대응한다 — 박스가 하나뿐이므로 이 배열이 곧 "박스 종류의 정의"다.
+    internal const float DefaultFadeIn = 0.25f;
+    internal const float DefaultFadeOut = 0.1f;
+
+    [Header("Printer Transitions")]
+    [Tooltip("출력기를 표시할 때의 페이드 시간(초). 0이면 즉시 표시한다.")]
+    [SerializeField, Min(0)] private float fadeInDuration = DefaultFadeIn;
+    [Tooltip("출력기를 감출 때의 페이드 시간(초). 0이면 즉시 감춘다.")]
+    [SerializeField, Min(0)] private float fadeOutDuration = DefaultFadeOut;
+
+    public float FadeInDuration => fadeInDuration;
+    public float FadeOutDuration => fadeOutDuration;
+
+    [Header("Layouts")]
     [SerializeField] private Entry[] entries =
     {
         Entry.CreateBottom(),          // Surface

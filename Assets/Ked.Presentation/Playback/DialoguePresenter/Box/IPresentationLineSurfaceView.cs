@@ -12,3 +12,10 @@ public interface IPresentationLineSurfaceView
     Awaitable FadeInAsync(float duration, CancellationToken token);
     Awaitable FadeOutAsync(float duration, CancellationToken token);
 }
+
+// 타자기 없이 내용을 공개하는 창의 선택 계약. 애니메이션은 창이, 다음 줄로 넘어가는 시점은 줄 흐름이 소유한다.
+public interface IPresentationLineReveal
+{
+    bool IsRevealing { get; }
+    void CompleteReveal();
+}

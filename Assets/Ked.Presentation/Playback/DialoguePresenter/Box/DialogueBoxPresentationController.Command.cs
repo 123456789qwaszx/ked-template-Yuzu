@@ -24,6 +24,18 @@ public sealed partial class DialogueBoxPresentationController
             _state.Section = null;
             return true;
         }
+        if (command.Name is "printer_link" or "printer_unlink")
+        {
+            string speaker = command.Arg(0);
+            bool link = command.Name == "printer_link";
+            string printer = command.Arg(1);
+            if (string.IsNullOrWhiteSpace(speaker) || command.Args.Count != (link ? 2 : 1) ||
+                (link && !_surfaces.Contains(printer)))
+                Debug.LogWarning($"[대사창] {command.Name}의 화자와 출력기 ID를 확인하세요. 기존 연결을 유지합니다.");
+            else if (link) _state.Link(speaker, printer);
+            else _state.Unlink(speaker);
+            return true;
+        }
         if (command.Name == "printer_spawn")
         {
             if (!_surfaces.Spawn(id, command.Arg(1)))
