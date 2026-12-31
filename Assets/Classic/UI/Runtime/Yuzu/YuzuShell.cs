@@ -141,6 +141,8 @@ namespace Ked.Samples.UI
         bool BackInYuzu()
         {
             if (_ui.CancelCapturedInput()) return true;
+            if (customizing) { CustomizeHud(false); return true; }
+            if (repeatingReverse) { repeatingReverse=false; return true; }
             if (_ui.TopPanel is StoryPanel && readerBack != null)
             {
                 readerBack();
@@ -153,6 +155,7 @@ namespace Ked.Samples.UI
         {
             if (!_configured) return false;
             ContinueSkip();
+            TickReverse();
             home?.Fit();
             sheet?.Fit();
             if (_dialog != null || _exiting || Blocked || !Application.isFocused || _ui.HasPanel ||
@@ -164,6 +167,16 @@ namespace Ked.Samples.UI
             if (_dialog != null || _exiting || Blocked || !Application.isFocused) return false;
             if (_ui.InputConsumed) return true;
             if (_ui.TopPanel is YuzuSettingsPanel) return SettingsInput();
+            if (_ui.TopPanel is BacklogPanel log)
+            {
+                var command=PressedCommand();
+                if (command is YuzuCommand.LogUp or YuzuCommand.LogDown)
+                    log.ScrollPage(command==YuzuCommand.LogUp);
+                else if (command is YuzuCommand.Cancel or YuzuCommand.Backlog or YuzuCommand.RightClick) ClosePanel();
+                else return false;
+                _ui.ConsumeInput();
+                return true;
+            }
             if (_ui.TopPanel is StoryPanel)
             {
                 if (readerBack != null)

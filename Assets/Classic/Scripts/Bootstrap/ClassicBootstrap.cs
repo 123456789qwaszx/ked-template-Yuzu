@@ -544,10 +544,10 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         {
             _library.Enter(line, normal && !_progressionLauncher.IsPreview);
             audioSystem.Voice.SpeakerId = KedUI.ClassicLibrary.Speaker(line);
-            if (!_library.WasRead && _kedUI.Flow.OnlyRead && _runtime.Features != null)
+            if (!_library.WasRead && _kedUI.Flow.ActiveSkipOnlyRead && _runtime.Features != null)
                 _runtime.Features.EndRapidSkip();
         };
-        _runtime.Features.AllowRapidSkip = () => !_kedUI.Flow.OnlyRead || _library.WasRead;
+        _runtime.Features.AllowRapidSkip = () => !_kedUI.Flow.ActiveSkipOnlyRead || _library.WasRead;
         _runtime.Features.BeforeReplayVoice = id =>
             audioSystem.Voice.SpeakerId = _scripts.TryFindLine(id, out var line) ? KedUI.ClassicLibrary.Speaker(line) : "";
         _runtime.LineFlow.LineDisplayed += () =>

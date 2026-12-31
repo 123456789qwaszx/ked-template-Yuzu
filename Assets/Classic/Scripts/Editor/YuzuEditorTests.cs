@@ -77,27 +77,51 @@ namespace Ked.Yuzu.Tests
             var keys=new YuzuBindings(scope);
             try
             {
-                Assert.AreEqual(3,keys.Row(YuzuCommand.QuickSave).Count);
-                Assert.AreEqual(YuzuCommand.QuickSave,keys.Resolve(new YuzuBindings.Chord(KeyCode.S)));
+                Assert.AreEqual(23,(int)YuzuCommand.Disabled);
+                Assert.AreEqual(27,YuzuCommands.Keyboard.Length);
+                string[] expected={
+                    "F2,Shift+S","F3,L","S","F11","F12","F8","F4","Enter,Space","F6,A","F7,F",
+                    "Ctrl","N","Q","F5,R","PageUp","PageDown","Backspace","D","P","B","W","F10",
+                    "Home","Delete","F9","V","Shift+V"
+                };
+                CollectionAssert.AreEqual(expected,YuzuCommands.Keyboard.Select(id=>
+                    string.Join(",",keys.Row(id).Where(k=>k.Key!=KeyCode.None).Select(k=>k.Label))));
+                foreach (var id in YuzuCommands.Keyboard)
+                    foreach (var chord in keys.Row(id).Where(k=>k.Key!=KeyCode.None))
+                        Assert.AreEqual(id,keys.Resolve(chord),chord.Label);
+                Assert.IsFalse(keys.TryAssign(YuzuCommand.Advance,0,default));
+                Assert.IsFalse(keys.TryAssign(YuzuCommand.Skip,1,new YuzuBindings.Chord(KeyCode.A)));
+                Assert.IsFalse(keys.TryAssign(YuzuCommand.Skip,1,new YuzuBindings.Chord(KeyCode.V,true)));
+                Assert.IsTrue(keys.TryAssign(YuzuCommand.Save,1,default));
+                keys=new YuzuBindings(scope);
+                Assert.AreEqual(YuzuCommand.Disabled,keys.Resolve(new YuzuBindings.Chord(KeyCode.S,true)));
+                Assert.AreEqual(YuzuCommand.DirectSave,keys.Resolve(new YuzuBindings.Chord(KeyCode.S)));
+                Assert.IsTrue(keys.TryAssign(YuzuCommand.Skip,0,default));
+                keys=new YuzuBindings(scope);
+                Assert.AreEqual(KeyCode.None,keys.Row(YuzuCommand.Skip)[0].Key);
+                Assert.AreEqual(KeyCode.F,keys.Row(YuzuCommand.Skip)[1].Key);
+                keys.ClearOverrides();
+                PlayerPrefs.SetInt(scope+"key.F6.slot",0);
+                PlayerPrefs.SetInt(scope+"key.F11.slot",1);
+                PlayerPrefs.SetInt(scope+"key.S.slot",2);
+                PlayerPrefs.SetInt(scope+"key.F7",9);
+                PlayerPrefs.SetInt(scope+"key.F4",22);
+                keys=new YuzuBindings(scope);
+                Assert.AreEqual(YuzuCommand.Fullscreen,keys.Resolve(new YuzuBindings.Chord(KeyCode.F4)));
+                Assert.AreEqual(YuzuCommand.Backlog,keys.Resolve(new YuzuBindings.Chord(KeyCode.F7)));
                 Assert.IsTrue(keys.TryAssign(YuzuCommand.QuickSave,0,default));
                 keys=new YuzuBindings(scope);
                 Assert.AreEqual(KeyCode.None,keys.Row(YuzuCommand.QuickSave)[0].Key);
                 Assert.AreEqual(KeyCode.F11,keys.Row(YuzuCommand.QuickSave)[1].Key);
                 Assert.AreEqual(KeyCode.S,keys.Row(YuzuCommand.QuickSave)[2].Key);
-                PlayerPrefs.SetInt(scope+"key.F7",9);
+                Assert.IsTrue(keys.TryAssign(YuzuCommand.QuickSave,2,default));
+                Assert.AreEqual(2,keys.Row(YuzuCommand.QuickSave).Count);
+                Assert.AreEqual(YuzuCommand.Disabled,new YuzuBindings(scope).Resolve(new YuzuBindings.Chord(KeyCode.S)));
+                keys.ClearOverrides();
                 keys=new YuzuBindings(scope);
-                Assert.AreEqual(YuzuCommand.Backlog,keys.Resolve(new YuzuBindings.Chord(KeyCode.F7)));
-                Assert.IsFalse(keys.TryAssign(YuzuCommand.Skip,1,new YuzuBindings.Chord(KeyCode.F7)));
-                Assert.IsFalse(keys.TryAssign(YuzuCommand.Skip,1,new YuzuBindings.Chord(KeyCode.V,true)));
-                Assert.IsFalse(keys.TryAssign(YuzuCommand.Skip,1,new YuzuBindings.Chord(KeyCode.A)));
-                var shiftS=new YuzuBindings.Chord(KeyCode.S,true);
-                Assert.IsTrue(keys.TryAssign(YuzuCommand.Skip,1,shiftS));
-                keys=new YuzuBindings(scope);
-                Assert.AreEqual(shiftS,keys.Row(YuzuCommand.Skip)[1]);
-                Assert.AreEqual(KeyCode.None,keys.Row(YuzuCommand.Skip)[0].Key);
-                Assert.AreEqual(YuzuCommand.QuickSave,keys.Resolve(new YuzuBindings.Chord(KeyCode.S)));
-                Assert.IsTrue(keys.TryAssign(YuzuCommand.Skip,1,default));
-                Assert.AreEqual(YuzuCommand.Disabled,new YuzuBindings(scope).Resolve(shiftS));
+                Assert.AreEqual(YuzuCommand.Resolution,keys.Resolve(new YuzuBindings.Chord(KeyCode.F4)));
+                Assert.AreEqual(YuzuCommand.Auto,keys.Resolve(new YuzuBindings.Chord(KeyCode.F6)));
+                Assert.AreEqual(YuzuCommand.Skip,keys.Resolve(new YuzuBindings.Chord(KeyCode.F7)));
             }
             finally { keys.ClearOverrides(); }
         }
@@ -115,14 +139,24 @@ namespace Ked.Yuzu.Tests
                 foreach (var graphic in page.GetComponentsInChildren<Graphic>(true))
                     Assert.IsTrue(graphic.TryGetComponent<CanvasRenderer>(out _),graphic.name);
             }
-            var commands=System.Enum.GetValues(typeof(YuzuCommand)).Cast<YuzuCommand>().ToArray();
-            CollectionAssert.AreEquivalent(commands,pages.OfType<YuzuGamepadPage>().Single().commands.Select(t=>t.command));
-            CollectionAssert.AreEquivalent(commands,pages.OfType<YuzuMousePage>().Single().commands.Select(t=>t.command));
-            CollectionAssert.AreEquivalent(commands.Except(new[]{YuzuCommand.Disabled}),
-                pages.OfType<YuzuKeyboardPage>().Single().rows.Select(t=>t.command));
+            var pad=pages.OfType<YuzuGamepadPage>().Single();
+            Assert.AreEqual(12,pad.slots.Length);
+            Assert.AreEqual(12,pad.buttonNames.Length);
+            Assert.AreEqual(30,pad.commands.Select(c=>c.command).Distinct().Count());
+            Assert.AreEqual(24,YuzuCommands.Mouse.Length);
+            Assert.AreEqual(YuzuCommands.LegacyKeyboard.Length,pages.OfType<YuzuKeyboardPage>().Single().legacy.Length);
+            CollectionAssert.AreEquivalent(Enumerable.Range(0,12),YuzuCommands.PadButtons);
+            Assert.AreEqual(System.Enum.GetValues(typeof(YuzuCommand)).Length,YuzuCommands.Korean.Length);
+            Assert.AreEqual(YuzuCommands.Korean.Length,YuzuCommands.English.Length);
+            CollectionAssert.AreEqual(YuzuCommands.Mouse.Concat(YuzuCommands.PadExtra),
+                pages.OfType<YuzuGamepadPage>().Single().commands.Select(t=>t.command));
+            CollectionAssert.AreEqual(YuzuCommands.Mouse,pages.OfType<YuzuMousePage>().Single().commands.Select(t=>t.command));
+            CollectionAssert.AreEqual(YuzuCommands.Keyboard,pages.OfType<YuzuKeyboardPage>().Single().rows.Select(t=>t.command));
             var play=AssetDatabase.LoadAssetAtPath<GameObject>(screens+"Play/Prefabs/PlayScreen.prefab");
             var hud=play.GetComponentsInChildren<YuzuHudView>(true).Single();
-            CollectionAssert.AreEquivalent(commands.Except(new[]{YuzuCommand.Fullscreen,YuzuCommand.Disabled}),
+            CollectionAssert.AreEquivalent(YuzuCommands.Keyboard.Except(new[]{YuzuCommand.Resolution,YuzuCommand.DirectSave,
+                YuzuCommand.HoldSkip,YuzuCommand.LogUp,YuzuCommand.LogDown,YuzuCommand.VoiceList,YuzuCommand.Advance})
+                .Concat(new[]{YuzuCommand.Pin,YuzuCommand.Customize}),
                 hud.controls.Select(c=>c.command));
             Assert.IsTrue(hud.controls.All(c=>c.button && c.button.image && c.button.image.canvasRenderer));
             Assert.AreEqual(12,hud.popup.slots.Length);
@@ -170,7 +204,7 @@ namespace Ked.Yuzu.Tests
             var keyboard=panel.GetComponentInChildren<YuzuKeyboardPage>();
             var key=keyboard.KeyButton(YuzuCommand.Skip,0);
             Assert.That(key,Is.Not.Null);
-            Assert.AreEqual(23,keyboard.rows.Length);
+            Assert.AreEqual(27,keyboard.rows.Length);
             key.onClick.Invoke();
             panel.back.onClick.Invoke();
             Assert.That(panel.isActiveAndEnabled);

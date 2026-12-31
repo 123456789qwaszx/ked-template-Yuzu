@@ -176,6 +176,11 @@ namespace Ked.Samples.UI
                 _modals.Notice(NoticePanel.Message.SaveFailed);
                 return;
             }
+            if (!Flag(!save ? "confirmLoad" : replace ? "confirmOverwrite" : "confirmSave"))
+            {
+                apply();
+                return;
+            }
             Dialog<SaveManagerDialog>(title, CloseDialog).Confirm(
                 target.Row == null ? _incoming : SlotPreview(target), replace ? _incoming : null, note, caption,
                 CloseDialog, () =>

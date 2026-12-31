@@ -29,6 +29,7 @@ namespace Ked.Samples.UI
         private bool _configured;
         public ClassicLibrary Library { get; set; }
         public bool OnlyRead => SettingsValues.ReadOnlySkip;
+        public bool ActiveSkipOnlyRead => _controls?.HeldSkipActive == true ? Flag("ctrlOnlyRead",OnlyRead) : OnlyRead;
         public bool Skipping => _playbackState?.IsRapidSkipMode == true;
 
         // 타이틀로 나가는 중(ExitAsync를 기다리는 동안). 정지와 되감기·메뉴가 겹치지 않게.

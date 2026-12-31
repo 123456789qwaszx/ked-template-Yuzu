@@ -13,9 +13,10 @@ public static partial class YuzuScreenAuthoring
         if (page is YuzuKeyboardPage keys) { Keyboard(keys,form); return; }
         if (page is YuzuMousePage mouse) { Mouse(mouse,form); return; }
 
-        float Y(int row) => 192+row*147;
-        form.Box(956,197,2,704,Hex("CDE6F2"),0);
-        if (page is YuzuBasicPage or YuzuSoundPage or YuzuDialogsPage)
+        float Y(int row) => page is YuzuTextPage ? 178+row*122 : 192+row*147;
+        if (page is not YuzuDialogsPage)
+            form.Box(956,197,2,704,Hex("CDE6F2"),0);
+        if (page is YuzuBasicPage or YuzuSoundPage)
             for (int i=1;i<5;i++)
             {
                 form.Box(121,Y(i)-24,759,2,Hex("D4E7EE"),0);
@@ -26,6 +27,14 @@ public static partial class YuzuScreenAuthoring
             YuzuUI.In(Rect(form.Root,name,122+col*891,Y(row),766,111),Font);
         Choice Option(string title, int col, int row, bool triple=false)
         {
+            if (page is YuzuDialogsPage)
+            {
+                var box=YuzuUI.In(Rect(form.Root,title,106+col*582,Y(row),540,112),Font);
+                return new Choice {
+                    title=box.Label(title,4,0,534,38,24,TextAlignmentOptions.Left,Ink,true),
+                    buttons=new[]{box.Key("On",0,48,250,52,Placeholder,true),box.Key("Off",256,48,250,52,Placeholder)}
+                };
+            }
             var area=Group(title,col,row);
             var buttons=triple
                 ? Enumerable.Range(0,3).Select(i=>area.Key((i+1).ToString(),i*258,46,248,52,Placeholder)).ToArray()
@@ -59,10 +68,11 @@ public static partial class YuzuScreenAuthoring
                 p.size=Option("Window size",0,1,true);
                 p.chapter=Option("Chapter",0,2);
                 p.portrait=Option("Portrait",0,3);
-                p.hover=Option("Hover popups",0,4);
+                p.hover=Option("Open popups",0,4);
+                p.motion=Option("Animation",1,4);
                 p.heading=form.Label("Preview",1013,Y(0),768,55);
-                p.preview=form.Picture(null,1013,265,765,430);
-                p.resolution=form.Label("1920 × 1080",1013,720,765,68);
+                p.preview=form.Picture(null,1013,258,765,405);
+                p.resolution=form.Label("1920 × 1080",1013,676,765,58);
                 break;
             case YuzuGeneralOnePage p:
                 p.skip=Option("Skip",0,0);
@@ -70,11 +80,12 @@ public static partial class YuzuScreenAuthoring
                 p.voice=Option("Wait for voice",0,2);
                 p.spoilers=Option("Show unread titles",1,0);
                 p.wheel=Option("Wheel opens backlog",1,1);
-                p.hover=Option("Hover popups",1,2);
+                p.hover=Option("Shortcut hints",1,2);
                 break;
             case YuzuGeneralTwoPage p:
                 p.delay=Delay(0);
                 p.rate=Option("Fast forward",0,1,true);
+                p.skipSpeed=Range("Skip speed",0,3,25,5,50,"0");
                 p.instant=Option("Instant text",0,2);
                 p.mute=Option("Mute",1,0);
                 p.loop=Option("Loop music room",1,1);
@@ -84,13 +95,16 @@ public static partial class YuzuScreenAuthoring
                 p.speed=Speed(0);
                 p.delay=Delay(1);
                 p.skip=Option("Skip",0,2);
-                p.outline=Option("Outline",0,3);
-                p.instant=Option("Instant text",0,4);
-                form.Stamp("inset",1013,192,764,204);
-                p.preview=form.Label("Preview",1048,209,697,165,32,TextAlignmentOptions.Left);
-                p.scale=Range("Text scale",1,2,1,.8f,1.3f);
-                p.opacity=Range("Opacity",1,3,1);
-                p.shade=Range("Narration shade",1,4);
+                p.ctrl=Option("Ctrl skip",0,3);
+                p.resumeSkip=Option("Skip after choice",0,4);
+                p.resumeAuto=Option("Auto after choice",0,5);
+                form.Stamp("inset",1013,173,764,111);
+                p.preview=form.Label("Preview",1048,182,697,99,32,TextAlignmentOptions.Left);
+                p.scale=Range("Text scale",1,1,1,.8f,1.3f);
+                p.opacity=Range("Opacity",1,2,1);
+                p.shade=Range("Narration shade",1,3);
+                p.outline=Option("Outline",1,4);
+                p.instant=Option("Instant text",1,5);
                 break;
             case YuzuSoundPage p:
                 p.volume=Volumes(0);
@@ -103,27 +117,57 @@ public static partial class YuzuScreenAuthoring
                 p.voices=Enumerable.Range(1,4).Select(i=>Range("Voice "+i,1,i)).ToArray();
                 break;
             case YuzuDialogsPage p:
-                p.title=Option("Return to title",0,0);
-                p.scene=Option("Next scene",0,1);
-                p.choice=Option("Next choice",0,2);
-                p.jump=Option("Jump into history",1,0);
-                p.after=Option("Close after story",1,1);
-                p.exit=Option("Exit game",1,2);
+                p.save=Option("Save",0,0);
+                p.overwrite=Option("Overwrite",0,1);
+                p.direct=Option("Direct save",0,2);
+                p.load=Option("Load",0,3);
+                p.quickSave=Option("Quick save",0,4);
+                p.quickLoad=Option("Quick load",1,0);
+                p.jump=Option("History",1,1);
+                p.choice=Option("Next choice",1,2);
+                p.previousChoice=Option("Previous choice",1,3);
+                p.scene=Option("Next scene",1,4);
+                p.previousScene=Option("Previous scene",2,0);
+                p.favorite=Option("Favorite voice",2,1);
+                p.title=Option("Return to title",2,2);
+                p.after=Option("After stories",2,3);
+                p.exit=Option("Exit game",2,4);
                 break;
             case YuzuGamepadPage p:
                 p.enabledPad=Option("Gamepad shortcuts",0,0);
-                p.slots=new[]{"X","Y","RB"}.Select((s,i)=>form.Key(s,132,352+i*143,700,98,Placeholder,false,26)).ToArray();
-                p.instructions=form.Label("Select a button",122,789,764,65,22,TextAlignmentOptions.Left,Muted);
+                p.slots=new YuzuButton[12];
+                p.buttonNames=new TMP_Text[12];
+                for(int i=0;i<12;i++)
+                {
+                    int x=95+i%6*140, y=i<6?330:622;
+                    p.slots[i]=form.Key(YuzuCommands.PadLabels[i],x,y,137,115,Placeholder,false,20,"tile");
+                    var caption=p.slots[i].GetComponentInChildren<TMP_Text>();
+                    caption.enableAutoSizing=true;
+                    caption.textWrappingMode=TextWrappingModes.NoWrap;
+                    caption.fontSizeMin=12;
+                    caption.fontSizeMax=21;
+                    int marker=i<6?478:536;
+                    form.Box(x+67,i<6?445:586,3,36,Mist,0);
+                    form.Stamp("navy",x+18,marker,102,50);
+                    p.buttonNames[i]=form.Label(YuzuCommands.PadLabels[i],x+18,marker,102,50,21,TextAlignmentOptions.Center,Color.white,true);
+                }
+                p.remap=form.Key("Rebind",280,764,455,60,Placeholder);
+                p.instructions=form.Label("Select a button",95,833,835,80,21,TextAlignmentOptions.Center,Muted);
                 p.heading=form.Label("Assign a command",1038,167,720,58,29,TextAlignmentOptions.Left,Ink,true);
                 form.Stamp("inset",975,246,852,672);
-                p.commands=Tiles(form,273,156,144);
+                p.commands=Tiles(form,270,126,118,true);
+                p.ghost=form.Stamp("navy",0,0,215,65);
+                p.ghost.rectTransform.pivot=Vector2.one*.5f;
+                p.ghostText=form.Label("",0,0,215,64,20,TextAlignmentOptions.Center,Color.white,true);
+                p.ghostText.transform.SetParent(p.ghost.transform,false);
+                p.ghost.gameObject.SetActive(false);
                 break;
         }
     }
 
-    static readonly int[] Palette={2,4,3,5,6,17,7,8,10,9,11,12,13,14,15,16,18,19,21,20,0,1,22,23};
     static readonly string[] CommandIcons={"pin","adjust","save","load","save","load","settings","prev3","prev2",
-        "book","prev1","next1","play","next2","next2","next3","flow","volume","voice","star","eye","home","art","unbind"};
+        "book","prev1","next1","play","next2","next2","next3","flow","volume","voice","star","eye","home","art","unbind",
+        "feather","play","prev1","next1","prev2","note","play","eye","home","adjust"};
 
     static YuzuButton CommandTile(YuzuUI form, int cmd,float x,float y,float w,float h)
     {
@@ -132,19 +176,29 @@ public static partial class YuzuScreenAuthoring
         var label=key.GetComponentInChildren<TMP_Text>();
         label.margin=new Vector4(6,icon+5,6,0);
         label.enableAutoSizing=true;
-        label.fontSizeMin=15;
+        label.textWrappingMode=TextWrappingModes.NoWrap;
+        label.fontSizeMin=12;
         label.fontSizeMax=w>200?24:20;
         var glyph=form.Stamp("icon-"+CommandIcons[cmd],x+(w-icon)/2,y+10,icon,icon);
         glyph.transform.SetParent(key.transform,true);
         key.Decorate(glyph);
+        if (cmd is (int)YuzuCommand.QuickSave or (int)YuzuCommand.QuickLoad or (int)YuzuCommand.Disabled)
+        {
+            var badge=YuzuUI.In(glyph.rectTransform,Font);
+            var tag=badge.Box(icon-3,-2,26,26,Ink,6);
+            var text=badge.Label("Q",icon-3,-2,26,26,17,TextAlignmentOptions.Center,Color.white,true);
+            text.transform.SetParent(tag.transform,true);
+            tag.name="Quick";
+            tag.gameObject.SetActive(cmd!=(int)YuzuCommand.Disabled);
+        }
         key.name="Command "+cmd;
         return key;
     }
 
 
-    static Tile[] Tiles(YuzuUI form, int y, int step, int height) =>
-        Palette.Select((cmd,i)=>new Tile {
-            command=(YuzuCommand)cmd, button=CommandTile(form,cmd,1000+i%6*134,y+i/6*step,128,height)
+    static Tile[] Tiles(YuzuUI form, int y, int step, int height,bool gamepad=false) =>
+        YuzuCommands.Mouse.Concat(gamepad ? YuzuCommands.PadExtra : System.Array.Empty<YuzuCommand>()).Select((cmd,i)=>new Tile {
+            command=cmd, button=CommandTile(form,(int)cmd,1000+i%6*134,y+i/6*step,128,height)
         }).ToArray();
 
     static void Mouse(YuzuMousePage page,YuzuUI form)

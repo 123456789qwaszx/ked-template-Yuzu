@@ -127,6 +127,19 @@ namespace Ked.Samples.UI
             scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + overflow / range);
         }
 
+        public void ScrollPage(bool up)
+        {
+            var scroll = View.Component<ScrollRect>(Refs.LogScroll);
+            Canvas.ForceUpdateCanvases();
+            float height = scroll.viewport.rect.height;
+            float range = scroll.content.rect.height - height;
+            if (range <= 0) return;
+            _scrollToEndPending = false;
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition +
+                (up ? 1 : -1) * height * .9f / range);
+        }
+
         private void ScrollToEnd()
         {
             ScrollRect scroll = View.Component<ScrollRect>(Refs.LogScroll);

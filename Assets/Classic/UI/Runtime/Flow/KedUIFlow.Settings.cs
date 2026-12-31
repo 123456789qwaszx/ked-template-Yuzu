@@ -363,6 +363,7 @@ namespace Ked.Samples.UI
 
         private void SetReadOnly(bool value)
         {
+            if (!PlayerPrefs.HasKey(YuzuKey+"ctrlOnlyRead")) FlagSet("ctrlOnlyRead",OnlyRead);
             SettingsValues.ReadOnlySkip = value;
             SettingsValues.Store();
         }

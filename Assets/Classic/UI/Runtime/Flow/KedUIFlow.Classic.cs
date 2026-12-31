@@ -140,15 +140,17 @@ namespace Ked.Samples.UI
             PollDialogue();
             WatchDisplay();
             if (TickYuzu()) return;
+            bool padBack=_configured && Application.isFocused && (_dialog!=null || _ui.HasPanel) &&
+                PressedPadCommand() is YuzuCommand.Cancel or YuzuCommand.RightClick;
             if (_dialog != null)
             {
                 if (!Application.isFocused || _dialog is RenameDialog { EditingComposition: true }) return;
-                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) _cancelDialog?.Invoke();
+                if (padBack || Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) _cancelDialog?.Invoke();
                 return;
             }
             if (Blocked || !_configured || _exiting || !Application.isFocused ||
                 _loadingQuick || _slotControls?.Busy == true) return;
-            if (Input.GetKeyDown(KeyCode.Escape) || (Input.GetMouseButtonDown(1) && (_ui.HasPanel || !IsPlayRoot)))
+            if (padBack || Input.GetKeyDown(KeyCode.Escape) || (Input.GetMouseButtonDown(1) && (_ui.HasPanel || !IsPlayRoot)))
             {
                 _lastInputFrame = Time.frameCount;
                 if (Input.GetKeyDown(KeyCode.Escape) && IsPlayRoot && !_ui.HasPanel && _controls.TryCloseTray())
@@ -189,19 +191,6 @@ namespace Ked.Samples.UI
                     (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)))
                     _playScreen.RestoreFocus();
                 return;
-            }
-            if (_playScreen.IsHudHidden)
-            {
-                if (Input.GetKeyDown(KeyCode.Space))
-                {
-                    _controls.RestoreHud();
-                    _lastInputFrame = Time.frameCount;
-                }
-                return;
-            }
-            if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.PageDown))
-            {
-                _playScreen.TurnPage(Input.GetKeyDown(KeyCode.PageUp) ? -1 : 1);
             }
         }
     }

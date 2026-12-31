@@ -8,8 +8,17 @@ namespace Ked.Samples.UI
 {
     public sealed partial class KedUIFlow
     {
-        static readonly int[] Defaults = { 6,9,12,13,10,13,12,2 };
-        int Binding(int i) => ReadCommand("button"+i,Defaults[i]);
+        // Persist by slot, independently of the current diagram and physical button order.
+        static readonly YuzuCommand[] DeviceDefaults =
+        {
+            YuzuCommand.Settings, // middle click
+            YuzuCommand.Save, YuzuCommand.Volume, YuzuCommand.Skip, // X, Y, RB
+            YuzuCommand.ReverseSkip, YuzuCommand.Skip, YuzuCommand.Auto, YuzuCommand.Save, // left, right, up, down
+            YuzuCommand.HoldSkip, YuzuCommand.Auto, YuzuCommand.ReplayVoice, YuzuCommand.Settings, // View, Menu, LS, RS
+            YuzuCommand.ReverseSkip, YuzuCommand.LeftClick, YuzuCommand.RightClick, // LB, A, B
+            YuzuCommand.LogUp, YuzuCommand.LogDown // L2, R2
+        };
+        int Binding(int i) => ReadCommand("button"+i,(int)DeviceDefaults[i]);
         int settingsTab, voicePage;
         YuzuSettingsPanel settingsPanel;
         YuzuSettingsPage settingsPage;
@@ -34,6 +43,7 @@ namespace Ked.Samples.UI
                 AddCleanup(panel, () =>
                 {
                     CancelKeyEdit();
+                    CancelPadCapture();
                     settingsPanel = null;
                     settingsPage = null;
                     PlayerPrefs.Save();
@@ -61,6 +71,7 @@ namespace Ked.Samples.UI
         void RequestResetAll()
         {
             CancelKeyEdit();
+            CancelPadCapture();
             Ask(T("설정을 초기화할까요?","Restore defaults?"),
                 T("이 작품의 감상 설정과 입력 배정을 초기화합니다.","Reset reading preferences and input bindings."),
                 T("초기화","Reset"),ResetYuzu);
@@ -70,6 +81,7 @@ namespace Ked.Samples.UI
         {
             if (settingsTab < 7) return;
             CancelKeyEdit();
+            CancelPadCapture();
             int device=settingsTab;
             Ask(DeviceName+T(" 설정을 초기화할까요?"," defaults?"),
                 T("다른 장치와 감상 설정은 유지합니다.","Other devices and reading preferences are kept."),
@@ -80,6 +92,7 @@ namespace Ked.Samples.UI
         {
             if (_ui.TopPanel != settingsPanel || _dialog != null) return;
             CancelKeyEdit();
+            CancelPadCapture();
             settingsTab=index;
             settingsPanel.Present(index,SettingsHint,
                 IsPlayRoot ? T("돌아가기","Return") : T("타이틀","Title screen"),
@@ -115,6 +128,14 @@ namespace Ked.Samples.UI
         {
             if (_ui.InputConsumed) return true;
             if (editingKey != null) return ReadKeyEdit();
+            if (padCapture!=null)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) _ui.CancelCapturedInput();
+                else if (Time.frameCount!=editStartFrame)
+                    for (int i=0;i<PadSlots.Length;i++) if (PadPressed(i)) { RemapPad(i); break; }
+                _ui.ConsumeInput();
+                return true;
+            }
             if (Input.GetKeyDown(KeyCode.Tab))
             {
                 _ui.ConsumeInput();
@@ -123,8 +144,8 @@ namespace Ked.Samples.UI
                 return true;
             }
             if (settingsTab==9)
-                for(int i=0;i<PadKeys.Length;i++)
-                    if(Input.GetKeyDown(PadKeys[i])) { binding=i+1; settingsPage.Refresh(); return true; }
+                for(int i=0;i<PadSlots.Length;i++)
+                    if(PadPressed(physicalButtons[i])) { binding=PadSlots[i]; settingsPage.Refresh(); return true; }
             return false;
         }
 
@@ -174,7 +195,8 @@ namespace Ked.Samples.UI
                     Display(p.mode,p.size);
                     Pref(p.chapter,T("장 제목 표시","Chapter display"),"chapter");
                     Pref(p.portrait,T("화자 표시","Speaker portrait"),"portrait");
-                    Pref(p.hover,T("포인터로 빠른 설정 열기","Hover popups"),"hover");
+                    Pair(p.hover,T("빠른 창 열기","Open quick popups"),()=>Flag("hover"),v=>FlagSet("hover",v),T("포인터 올리기","Hover"),T("우클릭","Right click"));
+                    Pair(p.motion,T("버튼과 빠른 창 애니메이션","Button and popup animation"),()=>Flag("motion"),v=>{ FlagSet("motion",v); YuzuButton.MotionEnabled=v; });
                     p.heading.text=T("화면 미리보기","Preview");
                     view.Watch(()=>
                     {
@@ -189,10 +211,12 @@ namespace Ked.Samples.UI
                     Pair(p.voice,T("음성이 끝날 때까지 대기","Wait for voice"),()=>SettingsValues.WaitForVoice,SetWaitForVoice);
                     Pref(p.spoilers,T("분기표에서 미열람 제목 표시","Show unread titles"),"spoilers",false);
                     Pref(p.wheel,T("마우스 휠로 기록 열기","Wheel opens backlog"),"wheel");
-                    Pref(p.hover,T("포인터로 빠른 설정 열기","Hover popups"),"hover");
+                    Pref(p.hover,T("단축키 안내","Shortcut hints"),"hints");
                     break;
                 case YuzuGeneralTwoPage p:
                     Delay(p.delay);
+                    view.Range(p.skipSpeed,T("스킵 속도 (초당 최대)","Skip rate limit / s"),()=>SkipRate,
+                        v=>{ PlayerPrefs.SetFloat(YuzuKey+"skipRate",Mathf.Round(v)); ApplySkipRate(); },"0");
                     var rates=_settings.SpeedChoices.ToArray();
                     view.Options(p.rate,T("고속 재생 배율","Fast forward rate"),rates.Select(r=>$"{r:0}×").ToArray(),
                         ()=>Array.IndexOf(rates,SettingsValues.SpeedUpMultiplier),i=>
@@ -210,6 +234,10 @@ namespace Ked.Samples.UI
                     Speed(p.speed);
                     Delay(p.delay);
                     Skip(p.skip);
+                    Pair(p.ctrl,T("Ctrl 유지 스킵","Hold to skip"),()=>Flag("ctrlOnlyRead",OnlyRead),v=>FlagSet("ctrlOnlyRead",v),
+                        T("읽은 대사만","Only read"),T("모든 대사","Everything"));
+                    Pref(p.resumeSkip,T("선택 후 토글 스킵 재개","Resume toggle skip after choice"),"resumeSkip",false);
+                    Pair(p.resumeAuto,T("선택 후 자동 재개","Resume auto after choice"),()=>SettingsValues.ResumeAutoAfterChoice,SetResumeAuto);
                     Pair(p.outline,T("글자 외곽선","Outline"),()=>SettingsValues.Outline,SetOutline);
                     Instant(p.instant);
                     p.preview.text=T("여기, 등대 방송실입니다.\n오늘은 두 사람이 함께합니다.","This is the lighthouse.\nTwo of us are here tonight.");
@@ -223,6 +251,15 @@ namespace Ked.Samples.UI
                     CharacterVolumes(p);
                     break;
                 case YuzuDialogsPage p:
+                    Pref(p.save,T("빈 슬롯에 저장","Save to empty slot"),"confirmSave");
+                    Pref(p.overwrite,T("덮어쓰기","Overwrite"),"confirmOverwrite");
+                    Pref(p.load,T("불러오기","Load"),"confirmLoad");
+                    Pref(p.direct,T("직접 저장","Direct save"),"confirmDirect",false);
+                    Pref(p.quickSave,T("두 번째부터 퀵 저장","Subsequent quick saves"),"confirmQuickSave",false);
+                    Pref(p.quickLoad,T("퀵 로드","Quick load"),"confirmQuickLoad");
+                    Pref(p.previousScene,T("이전 장면","Previous scene"),"confirmPreviousScene");
+                    Pref(p.previousChoice,T("이전 선택","Previous choice"),"confirmPreviousChoice");
+                    Pref(p.favorite,T("음성 즐겨찾기 변경","Toggle favorite voice"),"confirmFavorite",false);
                     Pref(p.title,T("타이틀로 돌아가기","Return to title"),"confirmTitle");
                     Pref(p.scene,T("다음 장면으로 이동","Next scene"),"confirmScene");
                     Pref(p.choice,T("다음 선택까지 이동","Next choice"),"confirmChoice");
@@ -305,9 +342,15 @@ namespace Ked.Samples.UI
                 if (settingsPage is YuzuKeyboardPage keyboard) RefreshKeyboard(keyboard);
                 return;
             }
-            for(int i=0;i<Defaults.Length;i++)
-                if ((i is 1 or 2 or 3)==(device==9)) PlayerPrefs.DeleteKey(YuzuKey+"button"+i);
-            if (device==9) { PlayerPrefs.DeleteKey(YuzuKey+"pad"); binding=1; }
+            for(int i=0;i<DeviceDefaults.Length;i++)
+                if ((PadIndex(i)>=0)==(device==9)) PlayerPrefs.DeleteKey(YuzuKey+"button"+i);
+            if (device==9)
+            {
+                foreach (var id in PadSlots) PlayerPrefs.DeleteKey(YuzuKey+"padKey"+id);
+                PlayerPrefs.DeleteKey(YuzuKey+"pad");
+                YuzuCommands.PadButtons.CopyTo(physicalButtons,0);
+                binding=1;
+            }
             else
             {
                 PlayerPrefs.DeleteKey(YuzuKey+"gestures");
@@ -316,12 +359,26 @@ namespace Ked.Samples.UI
             }
         }
 
+        float SkipRate => Mathf.Clamp(PlayerPrefs.GetFloat(YuzuKey+"skipRate",25),5,50);
+
+        void ApplySkipRate()
+        {
+            var settings=_playbackState?.PlaybackSettings;
+            if (settings==null) return;
+            settings.rapidSkipAdvanceRateLimitSec=settings.rapidSkipCooldownAfterHurryUpSec=
+                settings.rapidSkipCooldownAfterNextLineSec=1f/SkipRate;
+        }
+
         void ResetYuzu()
         {
-            foreach(var key in new[]{"chapter","portrait","hover","spoilers","loop","confirmTitle","confirmScene","confirmChoice","confirmJump","confirmAfter","confirmExit","pinned"})
+            foreach(var key in new[]{"chapter","portrait","hover","spoilers","loop","confirmTitle","confirmScene","confirmChoice","confirmJump","confirmAfter","confirmExit","pinned",
+                "confirmSave","confirmOverwrite","confirmLoad","confirmDirect","confirmQuickSave","confirmQuickLoad",
+                "confirmPreviousScene","confirmPreviousChoice","confirmFavorite","skipRate","ctrlOnlyRead","resumeSkip",
+                "motion","hints","hudOrder"})
                 PlayerPrefs.DeleteKey(YuzuKey+key);
             for(int i=7;i<=9;i++) ResetDevice(i);
             pinned=false;
+            if (hud) hud.ApplyOrder("");
             _settings.Adopt(_settings.Defaults.Clone());
             Volume?.SetBgmVolume(.8f); Volume?.SetVoiceVolume(.8f); Volume?.SetSfxVolume(.8f);
             ApplySettings();

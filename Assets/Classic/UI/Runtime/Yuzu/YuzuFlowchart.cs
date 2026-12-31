@@ -60,14 +60,14 @@ namespace Ked.Samples.UI
                 if(n==null || current==null) continue;
                 if(choice ? n!=current && n.NextOptions.Any(o=>!o.IsAuto) : n.SceneId!=current.SceneId)
                 {
-                    Jump(entries[i]);
+                    Jump(entries[i],choice?"confirmPreviousChoice":"confirmPreviousScene");
                     return;
                 }
             }
             QuickFeedback(T("이전 위치가 없습니다.","No earlier location."));
         }
 
-        void Jump(DialogueLogEntry entry)
+        void Jump(DialogueLogEntry entry,string confirmation="confirmJump")
         {
             async void Apply()
             {
@@ -79,7 +79,7 @@ namespace Ked.Samples.UI
                 }
                 catch(Exception e) { Debug.LogException(e); _modals.Notice(NoticePanel.Message.ForkFailed); }
             }
-            if (Flag("confirmJump") || !Features.CanJumpTo(entry))
+            if (Flag(confirmation) || !Features.CanJumpTo(entry))
                 Ask(T("이 위치로 돌아갈까요?","Return to this line?"),entry.rawText,T("이동","Jump"),Apply);
             else Apply();
         }

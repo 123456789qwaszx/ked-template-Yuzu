@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,36 +10,56 @@ namespace Ked.Samples.UI
     {
         internal ClassicQuickSave Quick;
         private bool _loadingQuick;
-        private int _quickMessage;
 
         private bool QuickPlayback => !_disposed && !_exiting && !_loadingQuick && _dialog == null &&
             IsPlayRoot && !_ui.HasPanel && !_playScreen.Options.IsShowing && !_playScreen.IsHudHidden &&
             !_launcher.IsPreview && !_launcher.IsTransitioning && _launcher.IsRunning;
 
-        // 본편의 장 제목 자리를 잠시 사용한다. 알림이 겹치면 마지막 것만 닫는다.
-        private async void QuickFeedback(string message)
+        private void QuickFeedback(string message)
         {
-            var tag = KedUIUtil.FindChild<Transform>(_playScreen, "ChapterTag");
-            var label = KedUIUtil.FindChild<TMP_Text>(tag, "ChapterTagText");
-            if (tag == null || label == null) return;
-            int request = ++_quickMessage;
-            label.text = message;
-            tag.gameObject.SetActive(true);
-            double until = Time.realtimeSinceStartupAsDouble + 1.6;
-            while (!_disposed && request == _quickMessage && tag != null && tag.gameObject.activeInHierarchy &&
-                IsPlayRoot && !_ui.HasPanel && _dialog == null && Time.realtimeSinceStartupAsDouble < until)
+            if (hud) hud.Notice(message);
+        }
+
+        // Direct save always appends a manual slot. Never repurpose a locked or selected record.
+        private void DirectSave()
+        {
+            if (!QuickPlayback || !CanWriteSlot || _saves?.CanSave != true) { ShowSaveWait(); return; }
+            StopFastForward();
+            if (Flag("confirmDirect",false))
+                Ask(T("직접 저장할까요?","Create a direct save?"),T("새 수동 기록을 추가합니다.","A new manual slot will be added."),
+                    T("저장","Save"),AppendManual);
+            else AppendManual();
+        }
+
+        private void AppendManual()
+        {
+            if (!QuickPlayback || !CanWriteSlot || _saves?.CanSave != true) { ShowSaveWait(); return; }
+            bool written=false;
+            try
             {
-                await Awaitable.NextFrameAsync();
-                if (label == null || label.text != message) break;
+                if (_saves.TryReadSlots(out var before) && SlotIndex.Sync(before))
+                {
+                    var known=before.Select(row=>row.Id).ToHashSet();
+                    written=_saves.TryCreate();
+                    if (written && _saves.TryReadSlots(out var after) && SlotIndex.Sync(after))
+                    {
+                        var added=after.SingleOrDefault(row=>!known.Contains(row.Id));
+                        if (added!=null)
+                        {
+                            Library?.SaveSlotArt(added.DataKey);
+                            QuickFeedback(T("직접 저장 완료","Direct save complete")+$"  ·  {SlotIndex.Number(added.Id):00}");
+                            return;
+                        }
+                    }
+                }
             }
-            if (request != _quickMessage || tag == null) return;
-            tag.gameObject.SetActive(false);
-            if (!_disposed && IsPlayRoot) _playScreen.SetChapterLabel(ChapterLabel());
+            catch (Exception ex) { Debug.LogException(ex); }
+            QuickFeedback(written ? T("저장됨 · 목록을 확인해 주세요.","Saved. Check the slot list.") : T("저장 실패","Save failed"));
         }
 
         private void QuickSave()
         {
-            if (!QuickPlayback || Quick == null || !Quick.CanSave) return;
+            if (!QuickPlayback || Quick == null || !Quick.CanSave) { ShowSaveWait(); return; }
             if (!CanWriteSlot) { ShowSaveWait(); return; }
             _lastInputFrame = Time.frameCount;
             StopFastForward();
@@ -51,7 +72,8 @@ namespace Ked.Samples.UI
                 return;
             }
 
-            var old = Quick.Entry;
+            var history=Quick.Entries();
+            var old = history[0];
             if (Quick.Exists)
             {
                 if (old == null)
@@ -59,14 +81,13 @@ namespace Ked.Samples.UI
                     QuickFeedback(T("빠른 기록을 읽을 수 없습니다.", "Quick save is unreadable."));
                     return;
                 }
-                Write();
-                return;
+                if (!Flag("confirmQuickSave",false)) { Write(); return; }
             }
 
             Dialog<SaveManagerDialog>(T("빠른 저장", "Quick save"), CloseDialog).Confirm(
                 CurrentRecord(), null,
-                T("이 장면을 저장할까요? 다음부터 빠른 저장을 하면 이 기록을 바로 교체합니다.",
-                  "Save this scene? Future quick saves will replace this slot without asking."),
+                T("최근 12건을 보관합니다. 가득 차면 가장 오래된 빠른 기록부터 교체합니다.",
+                  "Keep the 12 most recent quick saves. The oldest will be replaced when full."),
                 T("저장", "Save"), CloseDialog, () => { CloseDialog(); Write(); });
 
             void Write()
@@ -88,7 +109,7 @@ namespace Ked.Samples.UI
                     return;
                 }
                 Library?.SaveSlotArt("quick-" + saved.DataKey);
-                if (old != null) Library?.DeleteSlotArt("quick-" + old.DataKey);
+                if (history[^1] != null) Library?.DeleteSlotArt("quick-" + history[^1].DataKey);
                 QuickFeedback(T("빠른 저장 완료", "Quick save complete"));
             }
         }
@@ -105,15 +126,16 @@ namespace Ked.Samples.UI
             ConfirmQuickLoad(null);
         }
 
-        private void ConfirmQuickLoad(string displayedKey)
+        private void ConfirmQuickLoad(string displayedKey, int slot=0, string popupKey=null)
         {
             bool Ready() => displayedKey == null ? QuickPlayback :
                 !_disposed && !_exiting && !_loadingQuick && _dialog == null && !_launcher.IsTransitioning &&
                 _ui.TopPanel is RecordPanel && _recordTab == RecordPanel.Tab.Load;
             if (!Ready()) return;
 
-            var entry = Quick.Entry;
-            if (entry == null || (displayedKey != null && displayedKey != entry.DataKey) || !Quick.CanLoad)
+            var entry = Quick.EntryAt(slot);
+            if (entry == null || (displayedKey != null && displayedKey != entry.DataKey) ||
+                (popupKey != null && popupKey != entry.DataKey) || !Quick.CanLoadAt(slot))
             {
                 if (displayedKey == null) QuickFeedback(T("빠른 기록을 열 수 없습니다.", "Cannot load quick save."));
                 else _modals.Notice(NoticePanel.Message.LoadFailed);
@@ -121,7 +143,8 @@ namespace Ked.Samples.UI
             }
 
             StopFastForward();
-            var preview = Describe(entry, T("빠른 저장", "Quick save"), Library?.SlotArt("quick-" + entry.DataKey));
+            var preview = Describe(entry, T("빠른 저장", "Quick save") + $" {slot+1:00}", Library?.SlotArt("quick-" + entry.DataKey));
+            if (!Flag("confirmQuickLoad")) { Load(); return; }
             Dialog<SaveManagerDialog>(T("빠른 불러오기", "Load quick save"), CloseDialog).Confirm(
                 preview, null, T("이 장면부터 새 회차로 전환할까요? 빠른 기록은 그대로 남습니다.",
                     "Switch to a new run at this scene? Your quick save will be kept."),
@@ -140,7 +163,7 @@ namespace Ked.Samples.UI
                     {
                         changed = true;
                         if (!_disposed) BeginSlotTransition();
-                    }, entry.DataKey);
+                    }, entry.DataKey, slot);
                 }
                 catch (Exception e) { Debug.LogException(e); }
                 finally { _loadingQuick = false; }
@@ -182,8 +205,8 @@ namespace Ked.Samples.UI
             SetLabel(page, "QuickNote", Quick?.Exists == true && !canLoad
                 ? T("이 장면을 열 수 없습니다. 기존 기록은 보존됩니다.",
                     "This scene cannot be loaded. Your quick save has been kept.")
-                : T("본편에서 F6으로 빠른 기록 한 칸을 교체하고, F8로 불러옵니다. 수동 기록은 유지됩니다.",
-                    "In the story, F6 replaces the quick save and F8 loads it. Manual saves are kept."));
+                : T("최근 빠른 기록입니다. 본편의 Q.LOAD에서 최대 12건을 선택할 수 있습니다.",
+                    "Latest quick save. Choose from up to 12 records in Q.LOAD during play."));
             SpecialButton(KedUIUtil.FindChild<Button>(page, "QuickLoad"), T("불러오기", "Load"),
                 canLoad ? () => ConfirmQuickLoad(entry.DataKey) : null);
         }

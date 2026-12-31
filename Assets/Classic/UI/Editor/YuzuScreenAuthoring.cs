@@ -62,32 +62,26 @@ public static partial class YuzuScreenAuthoring
 
     static void Keyboard(YuzuKeyboardPage page, YuzuUI surface)
     {
-        var commands = new[] {
-            YuzuCommand.Save, YuzuCommand.Load, YuzuCommand.QuickSave, YuzuCommand.QuickLoad,
-            YuzuCommand.Settings, YuzuCommand.Fullscreen, YuzuCommand.Advance, YuzuCommand.Auto,
-            YuzuCommand.Skip, YuzuCommand.PreviousLine, YuzuCommand.PreviousScene, YuzuCommand.PreviousChoice,
-            YuzuCommand.NextScene, YuzuCommand.NextChoice, YuzuCommand.Backlog, YuzuCommand.Flowchart,
-            YuzuCommand.Title, YuzuCommand.Volume, YuzuCommand.HideWindow, YuzuCommand.ReplayVoice,
-            YuzuCommand.FavoriteVoice, YuzuCommand.Pin, YuzuCommand.Customize
-        };
+        var commands = YuzuCommands.Keyboard;
         page.rows = new YuzuKeyboardPage.BindingRow[commands.Length];
         page.extras = new YuzuButton[commands.Length];
         for (int i=0; i<commands.Length; i++)
         {
             var id = commands[i];
-            float x=100+i/9*579, y=187+i%9*77;
-            surface.Stamp("inset",x,y,560,68);
-            var name=surface.Label(id.ToString(),x+14,y,206,68,22,TextAlignmentOptions.Left,Ink,true);
+            float x=100+i/10*579, y=177+i%10*72;
+            surface.Stamp("inset",x,y,560,64);
+            var name=surface.Label(id.ToString(),x+14,y,215,64,22,TextAlignmentOptions.Left,Ink,true);
             name.name = id+"Label";
             name.enableAutoSizing=true;
             name.fontSizeMin=15;
             name.fontSizeMax=22;
             YuzuButton KeyAt(int slot)
             {
-                var key=surface.Key("—",x+221+slot*111,y+4,108,60,Placeholder,false,20,"tile");
+                var key=surface.Key("—",x+229+slot*108,y+3,106,58,Placeholder,false,20,"tile");
                 key.name=id+"Slot"+slot;
                 var text=key.GetComponentInChildren<TMP_Text>();
                 text.enableAutoSizing=true;
+                text.textWrappingMode=TextWrappingModes.NoWrap;
                 text.fontSizeMin=13;
                 text.fontSizeMax=21;
                 return key;
@@ -96,14 +90,37 @@ public static partial class YuzuScreenAuthoring
             page.extras[i]=KeyAt(2);
             page.extras[i].gameObject.SetActive(false);
         }
-        page.reserved=new TMP_Text[4];
-        for (int i=0;i<4;i++)
+        // Compact map of eligible keys. The fixed keys are shown on the command rows.
+        var guide=YuzuUI.In(Rect(surface.Root,"Key guide",1268,685,556,138),Font);
+        string[] lines={"1234567890","QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
+        for(int row=0;row<5;row++)
         {
-            float y=187+(5+i)*77;
-            surface.Stamp("inset",1258,y,560,68);
-            page.reserved[i]=surface.Label("Fixed",1272,y,524,68,21,TextAlignmentOptions.Left,Muted,true);
+            int count=row==0 ? 12 : lines[row-1].Length;
+            for(int col=0;col<count;col++)
+            {
+                float x=(12-count)*14+col*28;
+                string key=row==0 ? "F"+(col+1) : lines[row-1][col].ToString();
+                guide.Box(x,row*27,26,25,Hex("D1EAF5"),3).name="Key "+key;
+                guide.Label(key,x,row*27,26,25,row==0 ? 13 : 16,TextAlignmentOptions.Center,Ink,true).name=key;
+            }
+        }
+        page.reserved=new TMP_Text[3];
+        for (int i=0;i<3;i++)
+        {
+            float y=685+i*44;
+            page.reserved[i]=surface.Label("Fixed",1612,y,222,44,17,TextAlignmentOptions.Center,Muted,true);
             page.reserved[i].name="Fixed"+i;
         }
+        page.legacy=YuzuCommands.LegacyKeyboard.Select((id,index)=>
+        {
+            var key=surface.Key(id.ToString(),1267+index*184,826,183,53,Placeholder);
+            var label=key.GetComponentInChildren<TMP_Text>();
+            label.enableAutoSizing=true;
+            label.fontSizeMin=12;
+            label.fontSizeMax=20;
+            key.gameObject.SetActive(false);
+            return key;
+        }).ToArray();
         page.instructions=surface.Label("",100,887,1718,65,23,TextAlignmentOptions.Center,Blue);
     }
 
@@ -144,29 +161,52 @@ public static partial class YuzuScreenAuthoring
         var popup=root.gameObject.AddComponent<YuzuQuickPopupView>();
         view.popup=popup;
         var surface=YuzuUI.In(root,Font);
-        YuzuUI Body(string name,float x,out YuzuQuickPopupView.Body body)
+        popup.group=root.gameObject.AddComponent<CanvasGroup>();
+        YuzuUI Body(string name,float x,float w,float h,out YuzuQuickPopupView.Body body)
         {
-            var plate=surface.Stamp("panel",x,666,566,352);
+            var plate=surface.Stamp("panel",x,1001-h,w,h);
             plate.raycastTarget=true;
             plate.name=name;
             var ui=YuzuUI.In(plate.rectTransform,Font);
             body=new YuzuQuickPopupView.Body {
-                frame=plate.rectTransform,close=ui.Key("×",489,30,52,42,Placeholder)
+                frame=plate.rectTransform,close=ui.Key("×",w-51,13,39,36,Placeholder,false,18)
             };
             return ui;
         }
-        var load=Body("Load",692,out popup.load);
-        popup.heading=load.Label("Quick / Manual",28,27,440,48,22);
+        var load=Body("Load",692,452,252,out popup.load);
+        popup.heading=load.Label("Quick saves",25,12,360,36,19);
         popup.slots=Enumerable.Range(0,12).Select(i=>
-            load.Key(i==0?"Q":i.ToString("00"),27+i%4*128,89+i/4*80,121,68,Placeholder,i==0,22)).ToArray();
-        var sound=Body("Volume",1332,out popup.sound);
-        popup.volume=new[]{"Master","Music","Voice","Effects"}.Select((title,i)=>
-            sound.Range(title,30,29+i*77,442,.8f,0,1,null)).ToArray();
-        var settings=Body("Settings",814,out popup.settings);
-        popup.speed=settings.Range("Text speed",28,30,440,20,10,90,null,"0");
-        popup.delay=settings.Range("Auto delay",28,117,440,1.5f,.5f,5,null,"0.0");
-        popup.opacity=settings.Range("Window opacity",28,204,440,1,0,1,null);
-        popup.skip=settings.Key("Read only",30,294,437,38,Placeholder,false,19);
+            load.Key($"Q {i+1:00}",21+i%4*104,52+i/4*61,99,57,Placeholder,i==0,19)).ToArray();
+        RangeRow Compact(YuzuUI ui,string name,int index,float level=.8f,float min=0,float max=1,string format="P0")
+        {
+            float y=17+index*46;
+            int first=ui.Root.childCount;
+            var row=ui.Range(name,185,y-40,236,level,min,max,null,format);
+            row.title.rectTransform.anchoredPosition=new Vector2(18,-y);
+            row.title.rectTransform.sizeDelta=new Vector2(173,39);
+            row.title.fontSize=19;
+            var bg=(RectTransform)ui.Root.GetChild(first+1);
+            bg.anchoredPosition=new Vector2(423,-y);
+            bg.sizeDelta=new Vector2(76,40);
+            row.output.rectTransform.anchoredPosition=bg.anchoredPosition;
+            row.output.rectTransform.sizeDelta=bg.sizeDelta;
+            row.output.fontSize=17;
+            return row;
+        }
+        var sound=Body("Volume",1340,556,211,out popup.sound);
+        popup.volume=new[]{"Master","Music","Voice","Effects"}.Select((title,i)=>Compact(sound,title,i)).ToArray();
+        var settings=Body("Settings",814,556,211,out popup.settings);
+        popup.speed=Compact(settings,"Text speed",0,20,10,90,"0");
+        popup.delay=Compact(settings,"Auto delay",1,1.5f,.5f,5,"0.0");
+        popup.opacity=Compact(settings,"Window opacity",2,1);
+        popup.skip=settings.Key("Read only",45,156,218,39,Placeholder,false,19);
+        popup.all=settings.Key("All text",278,156,218,39,Placeholder,false,19);
+        var secondary=Body("Alternate",580,286,93,out popup.secondary);
+        popup.alternate=secondary.Key("Direct save",15,13,218,68,Placeholder,false,19);
+        popup.secondary.frame.gameObject.SetActive(false);
+        popup.pointer=surface.Stamp("icon-next1",0,0,24,24,Blue).rectTransform;
+        popup.pointer.pivot=Vector2.one*.5f;
+        popup.pointer.localRotation=Quaternion.Euler(0,0,-90);
         popup.load.frame.gameObject.SetActive(false);
         popup.sound.frame.gameObject.SetActive(false);
         root.gameObject.SetActive(false);
@@ -190,16 +230,16 @@ public static partial class YuzuScreenAuthoring
         var actions = new[] {
             YuzuCommand.Pin, YuzuCommand.Customize, YuzuCommand.Save, YuzuCommand.Load,
             YuzuCommand.QuickSave, YuzuCommand.QuickLoad, YuzuCommand.Settings, YuzuCommand.PreviousChoice,
-            YuzuCommand.PreviousScene, YuzuCommand.Backlog, YuzuCommand.PreviousLine, YuzuCommand.Advance,
+            YuzuCommand.PreviousScene, YuzuCommand.ReverseSkip, YuzuCommand.PreviousLine, YuzuCommand.Backlog,
             YuzuCommand.Auto, YuzuCommand.Skip, YuzuCommand.NextScene, YuzuCommand.NextChoice,
             YuzuCommand.Flowchart, YuzuCommand.Volume, YuzuCommand.ReplayVoice,
             YuzuCommand.FavoriteVoice, YuzuCommand.HideWindow, YuzuCommand.Title
         };
         view.controls = new YuzuHudView.Control[actions.Length];
-        string[] labels = { "", "", "SAVE","LOAD","Q.SAVE","Q.LOAD","SYSTEM","","","LOG","","","AUTO","SKIP","","","","","","","","" };
-        string[] icons = { "pin","adjust",null,null,null,null,null,"prev3","prev2",null,"prev1","next1",null,null,
+        string[] labels = { "", "", "SAVE","LOAD","Q.SAVE","Q.LOAD","SYSTEM","","","","","LOG","AUTO","SKIP","","","","","","","","" };
+        string[] icons = { "pin","adjust",null,null,null,null,null,"prev3","prev2","prev1","prev1",null,null,null,
             "next2","next3","flow","volume","voice","star","eye","home" };
-        int[] widths = {57,57,84,86,104,107,116,56,56,78,56,56,86,79,56,56,59,59,57,57,57,57};
+        int[] widths = {57,57,84,86,104,107,116,56,56,56,56,78,86,79,56,56,59,59,57,57,57,57};
         float x = 1910-widths.Sum();
         for (int i=0;i<labels.Length;i++)
         {
@@ -214,7 +254,13 @@ public static partial class YuzuScreenAuthoring
                 glyph.transform.SetParent(key.transform,true);
                 key.Decorate(glyph);
             }
-            if (i is 2 or 7 or 16 or 20) hud.Box(x-2,1036,2,28,Hex("7AD3E0"),0);
+            if (id==YuzuCommand.ReverseSkip)
+            {
+                key.Icon.rectTransform.anchoredPosition+=Vector2.left*6;
+                key.Decorate(key.Icon);
+                var twin=hud.Stamp("icon-prev1",x+w/2-9,1035,29,29);
+                twin.transform.SetParent(key.Icon.transform,true);
+            }
             key.navigation = new Navigation { mode = Navigation.Mode.None };
 
             x += widths[i];

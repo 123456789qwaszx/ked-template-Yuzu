@@ -20,7 +20,18 @@ namespace Ked.Samples.UI
         public TMP_Text instructions;
         public event Action<YuzuCommand, int> Edit;
         public event Action<YuzuCommand> More;
-        public YuzuButton[] extras;
+        public YuzuButton[] extras, legacy;
+
+        public void ClearConflict()
+        {
+            foreach (var row in rows) row.title.color=YuzuUI.Ink;
+        }
+        public void HighlightConflict(YuzuCommand id)
+        {
+            ClearConflict();
+            foreach (var row in rows)
+                if (row.command==id) row.title.color=YuzuUI.Pink;
+        }
 
         protected override void OnInitialize()
         {
@@ -36,15 +47,18 @@ namespace Ked.Samples.UI
         public void PresentRow(YuzuCommand id, string title, YuzuBindings keys, int selected = -1, int extraSlot = 2)
         {
             int index = Array.FindIndex(rows, r => r.command == id);
+            if (index<0) return;
             var row = rows[index];
             row.title.text = title;
             var bindings = keys.Row(id);
             void Show(YuzuButton key, int slot)
             {
                 bool active = slot == selected;
-                string caption = bindings[slot].Key == KeyCode.None ? "—" : bindings[slot].ToString();
-                key.SetAppearance(active ? "…" : caption, active ? "coral" : "tile",
-                    active ? Color.white : YuzuUI.Ink, active);
+                bool locked=YuzuBindings.Fixed(bindings[slot].Key);
+                string caption=bindings[slot].Label;
+                if (slot>1 && bindings.Count>3) caption+=$"  {slot+1}/{bindings.Count}";
+                key.SetAppearance(active ? "…" : caption, active ? "coral" : locked ? "navy" : "tile",
+                    active || locked ? Color.white : YuzuUI.Ink, active || locked);
             }
             Show(row.first,0);
             Show(row.second,1);

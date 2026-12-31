@@ -6,7 +6,7 @@ using Ked.Progression.Save;
 using Newtonsoft.Json;
 using UnityEngine;
 
-// 빠른 기록은 작품마다 한 건이다. 회차 포착·검증·분기는 수동 저장과 같은 길로 보내고
+// 기존 quick.json의 현재 기록과 최대 11건의 이전 기록을 한 번에 교체한다. 회차 포착·검증·분기는 수동 저장과 같은 길로 보내고
 // 한 번의 요청에서 읽은 본문과 목록만 같은 파일에 묶는다.
 public sealed class ClassicQuickSave
 {
@@ -29,13 +29,24 @@ public sealed class ClassicQuickSave
     }
 
     public bool Exists => File.Exists(_path);
-    public SaveSlotEntry Entry => Read()?.Entry;
+    public const int Capacity = 12;
+    public SaveSlotEntry Entry => EntryAt(0);
+    public SaveSlotEntry EntryAt(int slot) => Read()?.At(slot)?.Entry;
+    public SaveSlotEntry[] Entries()
+    {
+        var head=Read();
+        var slots=new SaveSlotEntry[Capacity];
+        for (int i=0;i<Capacity;i++) slots[i]=head?.At(i)?.Entry;
+        return slots;
+    }
     public bool CanSave => _host.IsRunning && !_host.IsPreview && !_host.IsTransitioning;
 
     public bool TrySave()
     {
-        if (!CanSave || (Exists && !CanLoad)) return false;
-        try { return Flow(null).TryCreate(); }
+        if (!CanSave) return false;
+        var previous=Read();
+        if (Exists && (previous==null || !Flow(previous).CanLoad(previous.Entry.Id))) return false;
+        try { return Flow(null,previous).TryCreate(); }
         catch (Exception error) when (SaveError(error))
         {
             Debug.LogWarning("[빠른 저장] " + error.Message);
@@ -43,35 +54,39 @@ public sealed class ClassicQuickSave
         }
     }
 
-    public bool CanLoad
+    public bool CanLoad => CanLoadAt(0);
+
+    public bool CanLoadAt(int slot)
     {
-        get
-        {
-            if (_host.IsPreview || _host.IsTransitioning) return false;
-            var record = Read();
-            return record != null && Flow(record).CanLoad(record.Entry.Id);
-        }
+        if (_host.IsPreview || _host.IsTransitioning) return false;
+        var record=Read()?.At(slot);
+        return record!=null && Flow(record).CanLoad(record.Entry.Id);
     }
 
     // 확인 창을 열고 있는 사이에 바뀐 기록은 열지 않는다.
-    public Task<bool> LoadAsync(Action started = null, string expectedDataKey = null)
+    public Task<bool> LoadAsync(Action started = null, string expectedDataKey = null, int slot = 0)
     {
         if (_host.IsPreview || _host.IsTransitioning) return Task.FromResult(false);
-        var record = Read();
+        var record = Read()?.At(slot);
         if (record == null || (expectedDataKey != null && record.Entry.DataKey != expectedDataKey))
             return Task.FromResult(false);
 
         return Flow(record).LoadAsync(record.Entry.Id, started);
     }
 
-    private ManualSaveFlow Flow(Record record) =>
-        new(_host.Saves, new SaveSlotService(new QuickStore(this, record), _version), _fork, _host);
+    private ManualSaveFlow Flow(Record record, Record previous = null) =>
+        new(_host.Saves, new SaveSlotService(new QuickStore(this, record, previous), _version), _fork, _host);
 
     private sealed class Record
     {
         public string Project;
         public SaveSlotEntry Entry;
         public SaveSlotFile Body;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<Record> History;
+
+        public Record At(int slot) => slot==0 ? this :
+            slot>0 && History!=null && slot<=History.Count ? History[slot-1] : null;
 
         public SaveSlotIndexFile Index() => new()
         {
@@ -82,7 +97,7 @@ public sealed class ClassicQuickSave
 
     private void Validate(Record record)
     {
-        if (record == null || record.Project != _project)
+        if (record?.Entry == null || record.Body == null || record.Project != _project)
             throw new InvalidDataException("이 작품의 빠른 기록이 아닙니다.");
         SaveDataValidator.ValidateSlotIndex(record.Index());
         SaveDataValidator.ValidateSlot(record.Body, record.Entry.Id);
@@ -104,6 +119,15 @@ public sealed class ClassicQuickSave
             if (json == null) return null;
             var record = SaveJson.Deserialize<Record>(json);
             Validate(record);
+            if (record.History!=null)
+            {
+                if (record.History.Count>=Capacity) return null;
+                foreach(var item in record.History)
+                {
+                    Validate(item);
+                    if (item.History!=null) return null;
+                }
+            }
             return record;
         }
         catch (Exception error) when (SaveError(error)) { return null; }
@@ -114,12 +138,13 @@ public sealed class ClassicQuickSave
     private sealed class QuickStore : ILocalSaveStore
     {
         private readonly ClassicQuickSave _owner;
-        private readonly Record _record;
+        private readonly Record _record, _previous;
 
-        public QuickStore(ClassicQuickSave owner, Record record)
+        public QuickStore(ClassicQuickSave owner, Record record, Record previous)
         {
             _owner = owner;
             _record = record;
+            _previous = previous;
         }
 
         public PlaythroughSave LoadActive()
@@ -144,6 +169,12 @@ public sealed class ClassicQuickSave
                 Entry = entry,
                 Body = new SaveSlotFile { FormatVersion = SaveFormat.SaveSlotVersion, Data = data },
             };
+            if (_previous!=null)
+            {
+                next.History = new List<Record>();
+                for (int i=0; i<Capacity-1 && _previous.At(i) is { } old; i++)
+                    next.History.Add(new Record {Project=old.Project,Entry=old.Entry,Body=old.Body});
+            }
             _owner.Validate(next);
             if (!_owner.Flow(next).CanLoad(entry.Id))
                 throw new InvalidDataException("현재 장면의 복원 위치를 확인할 수 없습니다.");

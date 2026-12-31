@@ -19,7 +19,7 @@ namespace Ked.Samples.UI
 
         public void Hover(YuzuCommand id, bool over, bool allowed)
         {
-            if (id is not (YuzuCommand.QuickLoad or YuzuCommand.Settings or YuzuCommand.Volume)) return;
+            if (id is not (YuzuCommand.QuickLoad or YuzuCommand.Settings or YuzuCommand.Volume or YuzuCommand.Save or YuzuCommand.FavoriteVoice)) return;
             if (over && allowed)
             {
                 Pending=id;
@@ -41,6 +41,8 @@ namespace Ked.Samples.UI
             Hovering=hover;
             closeAt=Time.unscaledTime+.14f;
         }
+
+        public bool Dragging => dragging;
 
         public void Hide()
         {

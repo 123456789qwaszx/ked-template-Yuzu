@@ -7,8 +7,15 @@ namespace Ked.Samples.UI
     public sealed partial class KedUIFlow
     {
         const int DisabledCommand = (int)YuzuCommand.Disabled;
-        static readonly KeyCode[] PadKeys = { KeyCode.JoystickButton2, KeyCode.JoystickButton3, KeyCode.JoystickButton5 };
-        static readonly string[] PadLabels = { "X / 3", "Y / 4", "RB / 6" };
+        static int[] PadSlots => YuzuCommands.PadSlots;
+        static string[] PadLabels => YuzuCommands.PadLabels;
+        readonly int[] physicalButtons = new int[YuzuCommands.PadSlots.Length];
+        int PadIndex(int slot) => Array.IndexOf(PadSlots,slot);
+        string PadLabel(int slot) => PadLabels[Array.IndexOf(YuzuCommands.PadButtons,physicalButtons[PadIndex(slot)])];
+        IDisposable padCapture;
+        bool repeatingReverse, reverseFromKey;
+        float nextReverse;
+        long lastReverseIndex;
         YuzuBindings keymap;
         IDisposable editingKey;
         YuzuCommand editingCommand;
@@ -17,23 +24,86 @@ namespace Ked.Samples.UI
         int gestureButton;
         static bool ShiftHeld => Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
-        void LoadShortcuts() => keymap = new YuzuBindings(YuzuKey);
+        void LoadShortcuts()
+        {
+            keymap = new YuzuBindings(YuzuKey);
+            YuzuButton.MotionEnabled=Flag("motion");
+            ApplySkipRate();
+            for(int i=0;i<PadSlots.Length;i++)
+                physicalButtons[i]=PlayerPrefs.GetInt(YuzuKey+"padKey"+PadSlots[i],YuzuCommands.PadButtons[i]);
+            if (!physicalButtons.OrderBy(v=>v).SequenceEqual(Enumerable.Range(0,12)))
+                YuzuCommands.PadButtons.CopyTo(physicalButtons,0);
+        }
+
+        static bool PadPressed(int number,bool held=false)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var pad=UnityEngine.InputSystem.Gamepad.current;
+            if (pad!=null)
+            {
+                var button=number switch
+                {
+                    0=>pad.buttonSouth, 1=>pad.buttonEast, 2=>pad.buttonWest, 3=>pad.buttonNorth,
+                    4=>pad.leftShoulder, 5=>pad.rightShoulder, 6=>pad.selectButton, 7=>pad.startButton,
+                    8=>pad.leftStickButton, 9=>pad.rightStickButton, 10=>pad.leftTrigger, _=>pad.rightTrigger
+                };
+                return held ? button.isPressed : button.wasPressedThisFrame;
+            }
+#endif
+            var key=(KeyCode)((int)KeyCode.JoystickButton0+number);
+            return held ? Input.GetKey(key) : Input.GetKeyDown(key);
+        }
+
+        void CancelPadCapture()
+        {
+            padCapture?.Dispose();
+            padCapture=null;
+            if (settingsPage is YuzuGamepadPage view && view) view.Refresh();
+        }
+
+        void RemapPad(int number)
+        {
+            int current=PadIndex(binding), other=Array.IndexOf(physicalButtons,number);
+            if (current<0 || other<0) return;
+            physicalButtons[other]=physicalButtons[current];
+            physicalButtons[current]=number;
+            for(int i=0;i<PadSlots.Length;i++)
+                PlayerPrefs.SetInt(YuzuKey+"padKey"+PadSlots[i],physicalButtons[i]);
+            CancelPadCapture();
+        }
+
+        bool Held(YuzuCommand command)
+        {
+            if (keymap==null || !Application.isFocused) return false;
+            var keys=keymap.Row(command);
+            for(int i=0;i<keys.Count;i++)
+            {
+                var c=keys[i];
+                if (c.Key==KeyCode.LeftControl)
+                {
+                    if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) return true;
+                }
+                else if (c.Key!=KeyCode.None && !UnsupportedModifier && c.Shift==ShiftHeld && Input.GetKey(c.Key)) return true;
+            }
+            if (Flag("pad"))
+                for(int i=0;i<PadSlots.Length;i++)
+                    if (PadPressed(physicalButtons[i],true) && Binding(PadSlots[i])==(int)command) return true;
+            return false;
+        }
 
         int ReadCommand(string name,int fallback)
         {
             int value=PlayerPrefs.GetInt(YuzuKey+name,fallback);
-            return value is >=0 and <=DisabledCommand ? value : fallback;
+            return value is >=0 and <=(int)YuzuCommand.RightClick ? value : fallback;
         }
 
         string ShortcutHint(YuzuCommand id)
         {
-            var fixedKey=id switch {
-                YuzuCommand.PreviousLine=>"R", YuzuCommand.Advance=>"Space",
-                YuzuCommand.Auto=>"A", YuzuCommand.Skip=>T("Ctrl 유지","Hold Ctrl"),
-                YuzuCommand.FavoriteVoice=>"Shift+V", _=>""
-            };
-            var keys = keymap.Row(id).Where(k=>k.Key!=KeyCode.None).Select(k=>k.ToString());
-            string hint = string.Join(" / ",keys.Prepend(fixedKey).Where(k=>k.Length>0));
+            var keys=keymap.Row(id).Where(c=>c.Key!=KeyCode.None).Select(c=>c.Label);
+            if (id==YuzuCommand.Skip)
+                keys=keymap.Row(YuzuCommand.HoldSkip).Where(c=>c.Key!=KeyCode.None)
+                    .Select(c=>c.Label+T(" 유지"," hold")).Concat(keys);
+            string hint=string.Join(" / ",keys);
             return Commands[(int)id] + (hint.Length==0 ? "" : "\n"+hint);
         }
 
@@ -45,10 +115,20 @@ namespace Ked.Samples.UI
             AddBinding(keyboard, p=>p.Edit+=EditKey, p=>p.Edit-=EditKey);
             AddBinding(keyboard, p=>p.More+=EditExtraKey, p=>p.More-=EditExtraKey);
             keyboard.instructions.text=KeyboardGuide;
-            keyboard.reserved[0].text=T("Ctrl 유지   ·   스킵      A   ·   자동","Ctrl hold  ·  Skip       A  ·  Auto");
-            keyboard.reserved[1].text=T("Space   ·   진행      R   ·   한 줄 뒤로","Space  ·  Advance       R  ·  Back");
-            keyboard.reserved[2].text=T("T   ·   현재 줄 재생      D   ·   저속","T  ·  Replay line       D  ·  Slow");
-            keyboard.reserved[3].text=T("Shift+V   ·   음성 보관      Esc   ·   복귀","Shift+V  ·  Favorite       Esc  ·  Back");
+            keyboard.reserved[0].text=T("남색 키는 고정","Navy keys are fixed");
+            keyboard.reserved[1].text="Space  ·  Home  ·  End";
+            keyboard.reserved[2].text="Insert  ·  Delete  ·  Shift+";
+            for(int i=0;i<keyboard.legacy.Length;i++)
+            {
+                var id=YuzuCommands.LegacyKeyboard[i];
+                keyboard.Click(keyboard.legacy[i],()=>
+                {
+                    var row=keymap.Row(id);
+                    for(int slot=0;slot<row.Count;slot++)
+                        if (row[slot].Key!=KeyCode.None) { keymap.TryAssign(id,slot,default);break; }
+                    RefreshKeyboard(keyboard);
+                });
+            }
             RefreshKeyboard(keyboard);
             inputFocus=keyboard.rows[0].first;
             AddCleanup(keyboard,CancelKeyEdit);
@@ -56,6 +136,13 @@ namespace Ked.Samples.UI
 
         void RefreshKeyboard(YuzuKeyboardPage keyboard)
         {
+            for(int i=0;i<keyboard.legacy.Length;i++)
+            {
+                var id=YuzuCommands.LegacyKeyboard[i];
+                var first=keymap.Row(id).FirstOrDefault(k=>k.Key!=KeyCode.None);
+                keyboard.legacy[i].gameObject.SetActive(first.Key!=KeyCode.None);
+                keyboard.legacy[i].SetAppearance(Commands[(int)id]+"  "+first.Label+T(" 해제"," Clear"),"pearl",YuzuUI.Ink,false);
+            }
             foreach(var row in keyboard.rows)
                 keyboard.PresentRow(row.command,Commands[(int)row.command],keymap);
         }
@@ -71,6 +158,12 @@ namespace Ked.Samples.UI
         {
             if (settingsPage is not YuzuKeyboardPage keyboard || _dialog != null || _ui.InputOwner != keyboard) return;
             CancelKeyEdit();
+            if (YuzuBindings.Fixed(keymap.Row(id)[slot].Key))
+            {
+                keyboard.instructions.text=T("고정 키입니다. 다른 칸을 선택하세요.","Fixed key. Select another slot.");
+                return;
+            }
+            keyboard.ClearConflict();
             editingKey = _ui.CaptureInput(keyboard, CancelKeyEdit);
             _ui.ConsumeInput();
             editStartFrame = Time.frameCount;
@@ -78,7 +171,7 @@ namespace Ked.Samples.UI
             editingSlot = slot;
             keyboard.PresentRow(id, Commands[(int)id], keymap,slot,slot);
             var current=keymap.Row(id)[slot];
-            string label=Commands[(int)id]+"   /   "+(current.Key==KeyCode.None ? "—" : current.ToString());
+            string label=Commands[(int)id]+"   /   "+(current.Key==KeyCode.None ? "—" : current.Label);
             keyboard.instructions.text=label+T("     새 키 입력   ·   Backspace 해제   ·   Esc 취소",
                 "     Press a key   ·   Backspace clears   ·   Esc cancels");
             KedUIUtil.ClearFocus();
@@ -90,6 +183,7 @@ namespace Ked.Samples.UI
             editingKey.Dispose();
             editingKey=null;
             if (settingsPage is not YuzuKeyboardPage keyboard || !keyboard) return;
+            keyboard.ClearConflict();
             keyboard.PresentRow(editingCommand, Commands[(int)editingCommand], keymap,-1,editingSlot);
             keyboard.instructions.text=KeyboardGuide;
             var key=keyboard.KeyButton(editingCommand,editingSlot);
@@ -104,7 +198,8 @@ namespace Ked.Samples.UI
             if (!keymap.TryAssign(editingCommand,editingSlot,chord))
             {
                 var conflict=keymap.Resolve(chord);
-                keyboard.instructions.text=chord+"  ·  "+(conflict==YuzuCommand.Disabled
+                keyboard.HighlightConflict(conflict);
+                keyboard.instructions.text=chord.Label+"  ·  "+(conflict==YuzuCommand.Disabled
                     ? T("고정된 키입니다.","Reserved key.")
                     : Commands[(int)conflict]+T("에 배정되어 있습니다. 먼저 해제하세요."," already uses this key. Clear it first."));
                 return false;
@@ -120,11 +215,11 @@ namespace Ked.Samples.UI
                 return _ui.CancelCapturedInput();
             if (Input.GetKeyDown(KeyCode.Backspace)) { AssignKey(default); return true; }
             if (!Input.anyKeyDown) return true;
-            foreach (var key in YuzuBindings.Keys)
-                if (Input.GetKeyDown(key)) { AssignKey(new YuzuBindings.Chord(key,ShiftHeld)); return true; }
-            if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.R) ||
-                Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.T) || Input.GetKeyDown(KeyCode.Space))
-                ((YuzuKeyboardPage)settingsPage).instructions.text=T("고정된 키입니다. 다른 키를 누르세요.","Reserved key. Press another key.");
+            if (!UnsupportedModifier)
+                foreach (var key in YuzuBindings.Keys)
+                    if (Input.GetKeyDown(key)) { AssignKey(new YuzuBindings.Chord(key,ShiftHeld)); return true; }
+            if (!Input.GetKeyDown(KeyCode.LeftShift) && !Input.GetKeyDown(KeyCode.RightShift) && !Input.GetMouseButtonDown(0))
+                ((YuzuKeyboardPage)settingsPage).instructions.text=T("사용할 수 없는 키입니다. 다른 키를 누르세요.","Unavailable key. Press another key.");
             return true;
         }
 
@@ -145,6 +240,16 @@ namespace Ked.Samples.UI
 
         bool TryShortcut()
         {
+            if (quickPopup.Dragging) return false;
+            if (_playScreen.Options.IsShowing && !_playScreen.IsHudHidden) HidePopup();
+            if (Input.GetMouseButtonDown(1) && hovered is { } cmd && !Flag("hover") && !_launcher.IsPreview &&
+                cmd is YuzuCommand.Save or YuzuCommand.Settings or YuzuCommand.Volume or YuzuCommand.QuickLoad or YuzuCommand.FavoriteVoice)
+            {
+                gesture=null;
+                if (quickPopup.Current==cmd) HidePopup();
+                else ShowPopup(cmd);
+                return true;
+            }
             if (Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))
             {
                 gestureButton=Input.GetMouseButtonDown(1)?1:2;
@@ -160,26 +265,73 @@ namespace Ked.Samples.UI
                 return true;
             }
             if (Flag("wheel") && Input.mouseScrollDelta.y>0) { RunHud(YuzuCommand.Backlog); return true; }
-            if (Input.GetKeyDown(KeyCode.V) && ShiftHeld)
-            {
-                RunHud(YuzuCommand.FavoriteVoice);
-                return true;
-            }
-            if (Input.anyKeyDown)
+            var command=PressedCommand();
+            if (command==YuzuCommand.Disabled || command==YuzuCommand.HoldSkip) return false;
+            if (_playScreen.IsHudHidden && command==YuzuCommand.Advance) _controls.RestoreHud();
+            else if (command==YuzuCommand.Advance && KedUIUtil.CurrentFocus() is { } focused &&
+                focused.transform.IsChildOf(hud.popup.transform)) return false;
+            else RunHud(command, true);
+            return true;
+        }
+
+        static bool UnsupportedModifier => Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
+            Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt) ||
+            Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand);
+
+        YuzuCommand PressedCommand()
+        {
+            // At a choice Ctrl may still be held. Only an explicit confirm passes through it.
+            bool confirming=IsPlayRoot && !_ui.HasPanel && _playScreen.Options.IsShowing &&
+                (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
+            if (Input.anyKeyDown && (!UnsupportedModifier || confirming))
                 foreach(var key in YuzuBindings.Keys)
                 {
-                    if (!Input.GetKeyDown(key)) continue;
+                    if (!Input.GetKeyDown(key) || key==KeyCode.LeftControl) continue;
                     var command=keymap.Resolve(new YuzuBindings.Chord(key,ShiftHeld));
-                    if (command==YuzuCommand.Disabled && ShiftHeld)
-                        command=keymap.Resolve(new YuzuBindings.Chord(key));
-                    if (command==YuzuCommand.Disabled) continue;
-                    RunHud(command);
-                    return true;
+                    if (command!=YuzuCommand.Disabled && (!confirming || command==YuzuCommand.Advance)) return command;
                 }
+            return PressedPadCommand();
+        }
+
+        YuzuCommand PressedPadCommand()
+        {
             if (Flag("pad"))
-                for(int i=0;i<PadKeys.Length;i++)
-                    if(Input.GetKeyDown(PadKeys[i])) { RunHud((YuzuCommand)Binding(i+1)); return true; }
-            return false;
+                for(int i=0;i<PadSlots.Length;i++)
+                    if(PadPressed(physicalButtons[i])) return (YuzuCommand)Binding(PadSlots[i]);
+            return YuzuCommand.Disabled;
+        }
+
+        void StartReverse(bool fromKey)
+        {
+            if (repeatingReverse) { repeatingReverse=false; return; }
+            if (!_controls.CanRewind) { QuickFeedback(T("이전 위치가 없습니다.","No earlier location.")); return; }
+            _controls.StopPlaybackModes();
+            repeatingReverse=true;
+            reverseFromKey=fromKey;
+            lastReverseIndex=_runtime.Unit.LastHistoryIndex;
+            nextReverse=Time.unscaledTime+.32f;
+            _controls.Rollback();
+        }
+
+        void TickReverse()
+        {
+            if (!repeatingReverse) return;
+            if (_ui.HasPanel || _dialog!=null || !IsPlayRoot || _playScreen.IsHudHidden ||
+                _playScreen.Options.IsShowing || !Application.isFocused || (reverseFromKey && !Held(YuzuCommand.ReverseSkip)))
+            {
+                repeatingReverse=false;
+                return;
+            }
+            if (_controls.Rewinding || _launcher.IsTransitioning || _runtime.Unit.IsSeeking ||
+                Time.unscaledTime<nextReverse) return;
+            if (!_controls.CanRewind || _runtime.Unit.LastHistoryIndex>=lastReverseIndex)
+            {
+                repeatingReverse=false;
+                return;
+            }
+            lastReverseIndex=_runtime.Unit.LastHistoryIndex;
+            nextReverse=Time.unscaledTime+.14f;
+            _controls.Rollback();
         }
     }
 }

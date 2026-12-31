@@ -17,7 +17,15 @@ namespace Ked.Samples.UI
         Coroutine motion, pulse;
         [SerializeField] Vector2 captionRest, glyphRest;
         float lift;
-        bool flashing;
+        bool flashing, unavailable;
+        public static bool MotionEnabled { get; set; } = true;
+
+        public void SetAvailable(bool value)
+        {
+            if (unavailable==!value) return;
+            unavailable=!value;
+            Paint(currentSelectionState);
+        }
 
         public void Style(TMP_Text label, string face, Color text, bool selected)
         {
@@ -65,7 +73,7 @@ namespace Ked.Samples.UI
 
         public void Pulse()
         {
-            if (!isActiveAndEnabled || !IsInteractable()) return;
+            if (!isActiveAndEnabled || !IsInteractable() || !MotionEnabled) return;
             if (pulse!=null) StopCoroutine(pulse);
             pulse=StartCoroutine(Flash());
         }
@@ -112,7 +120,7 @@ namespace Ked.Samples.UI
 
         void Paint(SelectionState state,bool instant=true)
         {
-            bool disabled = state == SelectionState.Disabled;
+            bool disabled = state == SelectionState.Disabled || unavailable;
             bool pressed = !disabled && (flashing || state == SelectionState.Pressed);
             bool hot = !disabled && (pressed || state != SelectionState.Normal);
             bool title = star;
@@ -124,12 +132,12 @@ namespace Ked.Samples.UI
             if (dock || normal=="tile" || (glyph && !title))
             {
                 float y=pressed?-2:hot?2:0;
-                bool animate=!instant && isActiveAndEnabled && Application.isPlaying;
+                bool animate=MotionEnabled && !instant && isActiveAndEnabled && Application.isPlaying;
                 if (motion!=null) StopCoroutine(motion);
                 motion=null;
                 if (animate && y!=lift) motion=StartCoroutine(Ease(y,pressed ? .045f : .105f));
                 else Lift(y);
-                if (dock) image.CrossFadeAlpha(hot || latched ? 1 : 0,animate && !pressed ? .09f : 0,true);
+                if (dock) image.CrossFadeAlpha(!disabled && (hot || latched) ? 1 : 0,animate && !pressed ? .09f : 0,true);
             }
             var text = disabled ? YuzuUI.Muted : pressed || (hot && title) ? Color.white :
                 hot && !latched && !dock ? YuzuUI.Ink : ink;

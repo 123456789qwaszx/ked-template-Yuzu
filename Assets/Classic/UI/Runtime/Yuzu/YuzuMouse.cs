@@ -97,7 +97,8 @@ namespace Ked.Samples.UI
                 view.Watch(()=>
                 {
                     int value=Binding(id);
-                    key.Icon.sprite=icons[value];
+                    key.Icon.transform.Find("Quick").gameObject.SetActive(value is (int)YuzuCommand.QuickSave or (int)YuzuCommand.QuickLoad);
+                    key.Icon.sprite=icons[value] ?? Asset("icon-adjust");
                     SetTile(key,names[value],id==mouseSlot);
                     if (id==mouseSlot) inputFocus=key;
                 });
@@ -128,30 +129,64 @@ namespace Ked.Samples.UI
         void GamepadPage(YuzuGamepadPage view)
         {
             var names=Commands;
+            void Assign(int slot,int command)
+            {
+                if (padCapture!=null) return;
+                binding=slot;
+                PlayerPrefs.SetInt(YuzuKey+"button"+binding,command);
+                view.Refresh();
+            }
+            view.Click(view.remap,()=>
+            {
+                if (padCapture!=null) { CancelPadCapture(); return; }
+                padCapture=_ui.CaptureInput(view,CancelPadCapture);
+                editStartFrame=Time.frameCount;
+                _ui.ConsumeInput();
+                KedUIUtil.ClearFocus();
+                view.Refresh();
+            });
+            AddCleanup(view,()=>
+            {
+                padCapture?.Dispose();
+                padCapture=null;
+                if (view) view.ghost.gameObject.SetActive(false);
+            });
             for(int i=0;i<view.slots.Length;i++)
             {
-                int index=i+1;
+                int index=PadSlots[i];
                 var key=view.slots[i];
-                view.Click(key,()=>{binding=index;view.Refresh();});
+                var label=view.buttonNames[i];
+                view.Click(key,()=>{if (padCapture==null) {binding=index;view.Refresh();}});
+                var drop=key.GetComponent<YuzuCommandDrop>() ?? key.gameObject.AddComponent<YuzuCommandDrop>();
+                drop.Assign=cmd=>Assign(index,cmd);
+                AddCleanup(view,()=>drop.Assign=null);
                 view.Watch(() =>
                 {
                     bool on=binding==index;
-                    key.SetAppearance(PadLabels[index-1]+"    /    "+names[Binding(index)],
-                        on?"coral":"pearl",on?YuzuUI.Light:Ink,on);
+                    label.text=PadLabel(index);
+                    SetTile(key,names[Binding(index)],on);
                     if (on) inputFocus=key;
                 });
             }
-            view.instructions.text=T("패드 버튼을 직접 누르거나 위에서 선택하세요.","Press a gamepad button or select one above.");
-            view.Watch(()=>view.heading.text=PadLabels[binding-1]+"    /    "+T("기능 선택","Assign a command"));
+            view.Watch(()=>
+            {
+                bool editing=padCapture!=null;
+                view.instructions.text=editing ? T("연결할 버튼을 누르세요. 기존 배정과 교환합니다.  Esc 취소","Press a button to swap its assignment.  Esc cancels.")
+                    : T("버튼을 선택하고 명령을 누르거나 왼쪽으로 끌어 놓으세요.","Select a slot or drag a command onto it.");
+                view.remap.SetAppearance(editing?T("취소","Cancel"):T("물리 버튼 재배정","Rebind button"),
+                    editing?"coral":"pearl",editing?YuzuUI.Light:Ink,editing);
+                view.heading.text=PadLabel(binding)+"    /    "+T("기능 선택","Assign a command");
+            });
             foreach (var tile in view.commands)
             {
                 int command=(int)tile.command;
-                view.Click(tile.button,()=>
-                {
-                    PlayerPrefs.SetInt(YuzuKey+"button"+binding,command);
-                    view.Refresh();
-                });
+                view.Click(tile.button,()=>Assign(binding,command));
                 view.Watch(()=>SetTile(tile.button,names[command],Binding(binding)==command));
+                var drag=tile.button.GetComponent<YuzuCommandDrag>() ?? tile.button.gameObject.AddComponent<YuzuCommandDrag>();
+                drag.Command=command;
+                drag.Ghost=view.ghost.rectTransform;
+                drag.Begin=id=>{view.ghostText.text=names[id];view.ghost.transform.SetAsLastSibling();};
+                AddCleanup(view,()=>drag.Begin=null);
             }
         }
     }

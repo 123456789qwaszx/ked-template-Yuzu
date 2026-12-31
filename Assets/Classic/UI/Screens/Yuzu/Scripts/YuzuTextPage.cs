@@ -4,7 +4,7 @@ namespace Ked.Samples.UI
     public sealed class YuzuTextPage : YuzuSettingsPage
     {
         public YuzuUI.RangeRow speed, delay, scale, opacity, shade;
-        public Choice skip, outline, instant;
+        public Choice skip, outline, instant, ctrl, resumeSkip, resumeAuto;
         public TMPro.TMP_Text preview;
     }
 }

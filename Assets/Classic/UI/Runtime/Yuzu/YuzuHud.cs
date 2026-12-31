@@ -12,14 +12,17 @@ namespace Ked.Samples.UI
         YuzuHudView hud;
         bool pinned;
         readonly YuzuPopupState quickPopup = new();
-        static readonly string[] CommandsEn = {"Pin","Customize","Save","Load","Quick save","Quick load","Settings","Previous choice","Previous scene","Backlog","Previous line","Advance","Auto","Skip","Next scene","Next choice","Flowchart","Volume","Replay voice","Favorite voice","Hide UI","Title screen","Fullscreen","Disabled"};
-        static readonly string[] CommandsKo = {"고정","버튼 편집","저장","불러오기","빠른 저장","빠른 로드","설정","이전 선택","이전 장면","대화 기록","이전 줄","다음 줄","자동 진행","건너뛰기","다음 장면","다음 선택","분기표","음량","다시 듣기","음성 보관","창 숨김","타이틀","전체 화면","사용 안 함"};
-        string[] Commands => English ? CommandsEn : CommandsKo;
+        string[] Commands => English ? YuzuCommands.English : YuzuCommands.Korean;
+        bool customizing;
+        YuzuCommand? moving, hovered;
 
         void ShowHud(bool entering)
         {
             hud ??= _playScreen.GetComponentInChildren<YuzuHudView>(true);
             hud.Initialize();
+            hud.ApplyOrder(PlayerPrefs.GetString(YuzuKey+"hudOrder",""));
+            if (customizing) CustomizeHud(false);
+            moving=hovered=null;
             hud.Chapter(ChapterLabel(),entering);
             pinned = Flag("pinned",false);
             hud.Pressed += PressHud;
@@ -36,13 +39,27 @@ namespace Ked.Samples.UI
         void PressHud(YuzuCommand command)
         {
             if (_ui.InputConsumed) return;
-            RunHud(command);
+            if (customizing && command!=YuzuCommand.Customize)
+            {
+                if (command==YuzuCommand.Pin) return;
+                if (moving.HasValue)
+                {
+                    hud.ButtonFor(moving.Value).SetLatched(false);
+                    PlayerPrefs.SetString(YuzuKey+"hudOrder",hud.Swap(moving.Value,command));
+                    moving=null;
+                }
+                else { moving=command; hud.ButtonFor(command).SetLatched(true); }
+            }
+            else RunHud(command);
             _ui.ConsumeInput();
         }
 
         void HoverHud(YuzuCommand command, bool over)
         {
-            hud.hint.text = over ? ShortcutHint(command) : "";
+            if (over) hovered=command;
+            else if (hovered==command) hovered=null;
+            hud.hint.text = over && Flag("hints") ? ShortcutHint(command) : "";
+            if (customizing) return;
             quickPopup.Hover(command,over, !pinned && !_launcher.IsPreview && Flag("hover"));
         }
 
@@ -51,27 +68,28 @@ namespace Ked.Samples.UI
         void ShowPopup(YuzuCommand command,bool hover=false)
         {
             var popup=hud.popup;
-            var panel=popup.Show(command,HidePopup);
+            var panel=popup.Show(command,HidePopup,hud.ButtonFor(command));
             quickPopup.Open(_ui,_playScreen,hud,command,panel,hover);
+            if (command is YuzuCommand.Save or YuzuCommand.FavoriteVoice)
+            {
+                var secondary=command==YuzuCommand.Save ? YuzuCommand.DirectSave : YuzuCommand.VoiceList;
+                popup.alternate.SetAppearance(ShortcutHint(secondary),"pearl",Ink,false);
+                popup.ActionButton(popup.alternate,()=>RunHud(secondary));
+                return;
+            }
             if (command == YuzuCommand.QuickLoad)
             {
-                popup.heading.text=T("빠른 기록  /  수동 저장","Quick / Manual");
-                var rows = _saves != null && _saves.TryReadSlots(out var slots) ? slots.ToArray() : null;
+                popup.heading.text=T("빠른 기록  /  최신순","Quick saves  /  Newest first");
+                var rows=Quick?.Entries();
                 for (int i=0;i<popup.slots.Length;i++)
                 {
-                    int n=i-1;
-                    Action load = null;
-                    if (n < 0 && Quick?.CanLoad == true) load = () => { HidePopup(); QuickLoad(); };
-                    if (n >= 0 && rows != null && n<rows.Length)
-                        load = () => {
-                            HidePopup();
-                            Ask(T("기록을 불러올까요?","Load this save?"),$"No. {n+1:00}",T("불러오기","Load"),
-                                async () => {
-                                    try { if (!await _saves.LoadAsync(rows[n].Id,CloseAllPanels)) QuickFeedback(T("로드 실패","Load failed")); }
-                                    catch (Exception e) { Debug.LogException(e); QuickFeedback(T("로드 실패","Load failed")); }
-                                });
-                        };
-                    popup.ActionButton(popup.slots[i],load);
+                    int slot=i;
+                    string key=rows?[i]?.DataKey;
+                    popup.ActionButton(popup.slots[i],key==null ? null : ()=>
+                    {
+                        HidePopup();
+                        ConfirmQuickLoad(null,slot,key);
+                    });
                 }
                 return;
             }
@@ -87,17 +105,26 @@ namespace Ked.Samples.UI
             popup.Range(popup.speed,T("글자 속도","Text speed"),SettingsValues.TypeSpeed,HandleTypeSpeedChanged,"0");
             popup.Range(popup.delay,T("자동 대기","Auto delay"),SettingsValues.AutoDelay,HandleAutoDelayChanged,"0.0");
             popup.Range(popup.opacity,T("창 불투명도","Window opacity"),SettingsValues.BoxOpacity,HandleBoxOpacityChanged);
-            void RefreshSkip() => popup.skip.SetAppearance(
-                OnlyRead ? T("읽은 대사만","Read only") : T("모두 건너뛰기","Skip all"),"pearl",Ink,false);
+            void Policy(bool value)
+            {
+                SetReadOnly(value);
+                RefreshSkip();
+            }
+            void RefreshSkip()
+            {
+                popup.skip.SetAppearance(T("읽은 대사만","Read only"),OnlyRead?"coral":"pearl",OnlyRead?YuzuUI.Light:Ink,OnlyRead);
+                popup.all.SetAppearance(T("모두","All text"),OnlyRead?"pearl":"coral",OnlyRead?Ink:YuzuUI.Light,!OnlyRead);
+            }
             RefreshSkip();
-            popup.ActionButton(popup.skip,()=>{SetReadOnly(!OnlyRead);RefreshSkip();});
+            popup.ActionButton(popup.skip,()=>Policy(true));
+            popup.ActionButton(popup.all,()=>Policy(false));
         }
 
         bool TickHud()
         {
             if (!hud) return false;
             if (_playScreen.ReadingPages is { } pages) pages.WheelUpOpensLog=Flag("wheel");
-            bool handled = !_launcher.IsStandPreview && TryShortcut();
+            bool handled = !_launcher.IsStandPreview && !customizing && TryShortcut();
             if (handled) _ui.ConsumeInput();
             bool show = !_playScreen.IsHudHidden && !_playScreen.Options.IsShowing && !_launcher.IsStandPreview;
             hud.gameObject.SetActive(show);
@@ -108,15 +135,31 @@ namespace Ked.Samples.UI
                 return handled;
             }
             if (_ui.HasPanel || _dialog!=null) return handled;
-            if (!handled && Input.GetKeyDown(KeyCode.Space)) hud.ButtonFor(YuzuCommand.Advance).Pulse();
-            if (!handled && Input.GetKeyDown(KeyCode.R)) hud.ButtonFor(YuzuCommand.PreviousLine).Pulse();
+            if (customizing)
+            {
+                hud.hint.text=moving==null ? T("바꿀 버튼 선택","Select a button") : T("교환할 버튼 선택","Select destination");
+                hud.modeText.text="EDIT";
+                return handled;
+            }
+            hud.ButtonFor(YuzuCommand.ReverseSkip).SetLatched(repeatingReverse);
+            bool writable=!_launcher.IsPreview && ReadingReady;
+            hud.ButtonFor(YuzuCommand.Save).SetAvailable(writable);
+            hud.ButtonFor(YuzuCommand.QuickSave).SetAvailable(writable);
+            hud.ButtonFor(YuzuCommand.Load).SetAvailable(!_launcher.IsPreview);
+            hud.ButtonFor(YuzuCommand.QuickLoad).SetAvailable(!_launcher.IsPreview);
+            var entries=Features.Backlogs;
+            bool voiced=entries.Count>0 && Features.CanReplayVoice(entries[entries.Count-1]);
+            hud.ButtonFor(YuzuCommand.ReplayVoice).SetAvailable(voiced);
+            hud.ButtonFor(YuzuCommand.FavoriteVoice).SetAvailable(voiced && !_launcher.IsPreview);
+            hud.ButtonFor(YuzuCommand.PreviousLine).SetAvailable(_controls.CanRewind);
+            hud.ButtonFor(YuzuCommand.ReverseSkip).SetAvailable(_controls.CanRewind || repeatingReverse);
             bool portraits=Flag("portrait");
             var speaker = _playScreen.Dialogue.Name;
             bool badge = portraits && speaker && speaker.isActiveAndEnabled &&
                 !string.IsNullOrWhiteSpace(speaker.text) && _playScreen.Dialogue.Group.alpha > .9f &&
                 !_playScreen.Dialogue.PortraitVisible;
             _playScreen.Dialogue.EnablePortrait(portraits);
-            string mode = Skipping ? "SKIP" : _playbackState.IsAutoMode ? "AUTO" : Features.PlaybackRate<1 ? $"{Features.PlaybackRate:0.##}×" : _launcher.IsPreview ? "PREVIEW"
+            string mode = repeatingReverse ? "REW" : Skipping ? "SKIP" : _playbackState.IsAutoMode ? "AUTO" : Features.PlaybackRate<1 ? $"{Features.PlaybackRate:0.##}×" : _launcher.IsPreview ? "PREVIEW"
                 : Library?.WasRead == true ? "READ" : "";
             hud.Present(pinned,_playbackState.IsAutoMode,Skipping,Flag("chapter"),badge,
                 _audio.Voice?.IsPlaying == true || Features.IsVoiceReplaying,mode);
@@ -128,18 +171,26 @@ namespace Ked.Samples.UI
         {
             if (_ui.InputOwner != _playScreen || _dialog != null || _launcher.IsTransitioning ||
                 _loadingQuick || !IsPlayRoot || command==YuzuCommand.Disabled) return false;
-            if (_playScreen.IsHudHidden) return command==YuzuCommand.HideWindow;
+            if (_playScreen.IsHudHidden) return command is YuzuCommand.HideWindow or YuzuCommand.RightClick or YuzuCommand.Cancel;
             return !_playScreen.Options.IsShowing || command is YuzuCommand.Settings or
-                YuzuCommand.Backlog or YuzuCommand.Flowchart or YuzuCommand.HideWindow;
+                YuzuCommand.Backlog or YuzuCommand.Flowchart or YuzuCommand.HideWindow or YuzuCommand.LogUp or
+                YuzuCommand.Advance or YuzuCommand.LeftClick or YuzuCommand.Cancel;
         }
 
-        void RunHud(YuzuCommand command)
+        void RunHud(YuzuCommand command,bool fromKey=false)
         {
             if (!CanRunHud(command)) return;
+            if (_playScreen.Options.IsShowing && command is YuzuCommand.Advance or YuzuCommand.LeftClick)
+            {
+                _playScreen.ConfirmFocusedOption();
+                return;
+            }
+            if (command!=YuzuCommand.ReverseSkip) repeatingReverse=false;
+            if (command==YuzuCommand.Cancel) { HandleCancel(); return; }
             bool closeVolume=command==YuzuCommand.Volume && quickPopup.Current==command && !quickPopup.Hovering;
             HidePopup();
             if (closeVolume) return;
-            if (_launcher.IsPreview && command is YuzuCommand.Save or YuzuCommand.Load or YuzuCommand.QuickSave or YuzuCommand.QuickLoad or YuzuCommand.FavoriteVoice)
+            if (_launcher.IsPreview && command is YuzuCommand.DirectSave or YuzuCommand.Save or YuzuCommand.Load or YuzuCommand.QuickSave or YuzuCommand.QuickLoad or YuzuCommand.FavoriteVoice)
             {
                 QuickFeedback(T("미리보기에서는 기록이 잠깁니다.","Unavailable in preview."));
                 return;
@@ -148,7 +199,15 @@ namespace Ked.Samples.UI
             switch (command)
             {
                 case YuzuCommand.Pin: pinned = !pinned; FlagSet("pinned",pinned); QuickFeedback(pinned ? "PIN ON" : "PIN OFF"); break;
-                case YuzuCommand.Customize: OpenYuzuSettings(7); break;
+                case YuzuCommand.Customize: CustomizeHud(!customizing); break;
+                case YuzuCommand.DirectSave: DirectSave(); break;
+                case YuzuCommand.LogUp: OpenBacklog(); break;
+                case YuzuCommand.LogDown: break; // Scroll only while the backlog is open.
+                case YuzuCommand.ReverseSkip: StartReverse(fromKey); break;
+                case YuzuCommand.VoiceList: OpenSheet(Sheet.Extra,3); break;
+                case YuzuCommand.LeftClick: _controls.Advance(); break;
+                case YuzuCommand.RightClick: ToggleSceneOnly(); break;
+                case YuzuCommand.Minimize: MinimizeWindow(); break;
                 case YuzuCommand.Save: if(CanWriteSlot) OpenPlaySave(); else ShowSaveWait(); break;
                 case YuzuCommand.Load: OpenLoad(); break;
                 case YuzuCommand.QuickSave: QuickSave(); break;
@@ -156,7 +215,10 @@ namespace Ked.Samples.UI
                 case YuzuCommand.Settings: YuzuSettings(); break;
                 case YuzuCommand.PreviousChoice: case YuzuCommand.PreviousScene: PreviousNode(command==YuzuCommand.PreviousChoice); break;
                 case YuzuCommand.Backlog: OpenBacklog(); break;
-                case YuzuCommand.PreviousLine: _controls.Rollback(); break;
+                case YuzuCommand.PreviousLine:
+                    if (_controls.CanRewind) _controls.Rollback();
+                    else QuickFeedback(T("이전 위치가 없습니다.","No earlier location."));
+                    break;
                 case YuzuCommand.Advance: _controls.Advance(); break;
                 case YuzuCommand.Auto: _controls.ToggleAuto(); break;
                 case YuzuCommand.Skip: _controls.ToggleSkip(); break;
@@ -166,9 +228,41 @@ namespace Ked.Samples.UI
                 case YuzuCommand.ReplayVoice: case YuzuCommand.FavoriteVoice: VoiceAction(command==YuzuCommand.FavoriteVoice); break;
                 case YuzuCommand.HideWindow: ToggleSceneOnly(); break;
                 case YuzuCommand.Title: HandleTitleClicked(); break;
+                case YuzuCommand.Resolution: OpenYuzuSettings(1); break;
                 case YuzuCommand.Fullscreen: TryDisplay(Screen.fullScreen?1280:Screen.currentResolution.width,
                     Screen.fullScreen?720:Screen.currentResolution.height,!Screen.fullScreen); break;
             }
+        }
+
+        void CustomizeHud(bool on)
+        {
+            if (on)
+            {
+                _controls.StopPlaybackModes();
+                foreach (var control in hud.controls) control.button.SetAvailable(true);
+            }
+            if (moving.HasValue) hud.ButtonFor(moving.Value).SetLatched(false);
+            moving=null;
+            hud.ButtonFor(YuzuCommand.Customize).SetLatched(on);
+            hud.hint.text="";
+            customizing=on;
+            if (!on) PlayerPrefs.Save();
+        }
+
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern IntPtr GetActiveWindow();
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool ShowWindow(IntPtr window,int mode);
+#endif
+        void MinimizeWindow()
+        {
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            var window=GetActiveWindow();
+            if (window!=IntPtr.Zero) ShowWindow(window,6);
+#else
+            QuickFeedback(T("Windows 플레이어 전용입니다.","Windows player only."));
+#endif
         }
 
         void VoiceAction(bool favorite)
@@ -181,8 +275,14 @@ namespace Ked.Samples.UI
             }
             if (!favorite) { Features.ReplayVoice(entry); return; }
             string key = "voice:"+entry.lineId;
-            if (!Library.ToggleFavorite(key)) QuickFeedback(T("저장 실패","Save failed"));
-            else QuickFeedback(Library.Favorite(key) ? T("음성 보관됨","Voice added") : T("음성 보관 해제","Voice removed"));
+            void Toggle()
+            {
+                if (!Library.ToggleFavorite(key)) QuickFeedback(T("저장 실패","Save failed"));
+                else QuickFeedback(Library.Favorite(key) ? T("음성 보관됨","Voice added") : T("음성 보관 해제","Voice removed"));
+            }
+            if (Flag("confirmFavorite",false))
+                Ask(T("음성 즐겨찾기를 변경할까요?","Toggle favorite voice?"),entry.rawText,T("변경","Change"),Toggle);
+            else Toggle();
         }
     }
 }

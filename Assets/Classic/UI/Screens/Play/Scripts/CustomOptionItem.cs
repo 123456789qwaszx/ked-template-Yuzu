@@ -140,8 +140,8 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
 
     public void OnSubmit(BaseEventData eventData)
     {
-        // Space는 읽기 전용이다. EventSystem Submit에도 매핑돼 있어도 선택하지 않는다.
-        if (Input.GetKey(KeyCode.Space) || Input.GetKeyDown(KeyCode.Space))
+        // The gameplay shortcut router owns explicit confirmation, including remapped keys.
+        if (GetComponentInParent<Ked.Samples.UI.PlayScreen>()?.RoutesOptionSubmit == true)
             return;
         TrySubmit();
     }
@@ -154,7 +154,7 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
         TrySubmit();
     }
 
-    private void TrySubmit()
+    internal void TrySubmit()
     {
         if (!CanInteract())
             return;

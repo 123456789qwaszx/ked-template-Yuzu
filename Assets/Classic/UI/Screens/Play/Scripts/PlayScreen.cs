@@ -365,6 +365,17 @@ namespace Ked.Samples.UI
             }
         }
 
+        // Yuzu resolves keyboard and controller bindings before committing a focused choice.
+        public bool RoutesOptionSubmit { get; set; }
+
+        public void ConfirmFocusedOption()
+        {
+            var current=KedUIUtil.CurrentFocus();
+            if (current && current.transform.IsChildOf(transform) && current.TryGetComponent<CustomOptionItem>(out var option))
+                option.TrySubmit();
+            else RestoreFocus();
+        }
+
         internal void RememberOption(CustomOptionItem item) => _lastOption = item.gameObject;
 
         /// <summary>선택지의 마지막 포커스를 복구한다. 해당 항목이 사라졌거나 잠겼으면 첫 선택 가능 항목으로 돌아간다.</summary>

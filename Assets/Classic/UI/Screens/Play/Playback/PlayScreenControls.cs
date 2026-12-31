@@ -23,7 +23,9 @@ namespace Ked.Samples.UI
         private bool _pinned;
         private int _uiInputFrame = -1;
         private int _readFrame = -1;
-        private bool _skipHeld;
+        private bool _skipHeld, _resumeSkip, _rewinding;
+        public bool HeldSkipActive { get; private set; }
+        public Func<bool> ResumeSkipAfterChoice { get; set; }
         private int _preparedFrame = -1;
         private bool _inputBlocked;
         private readonly EllipsisBreathTypewriter _typewriter;
@@ -74,17 +76,46 @@ namespace Ked.Samples.UI
             _inputBlocked = ProcessReadingInput();
 
             // 선택지는 Ctrl의 눌림을 해제한다. 일반 UI 차단이나 미독 정지는 누름 상태를 유지한다.
-            bool held = _bound && !_screen.Options.IsShowing && SkipHeld?.Invoke() == true;
+            if (!_bound || _ui.CurrentRoot != _screen)
+            {
+                _skipHeld = HeldSkipActive = _resumeSkip = false;
+                return;
+            }
+            if (_screen.Options.IsShowing)
+            {
+                PauseSkipForChoice();
+                return;
+            }
+            bool held = SkipHeld?.Invoke() == true;
             if (_skipHeld && !held)
             {
                 _skipHeld = false;
-                if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
+                if (HeldSkipActive && _state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
+                HeldSkipActive = false;
             }
-            else if (!_skipHeld && held && !_inputBlocked)
+            if (_inputBlocked) return;
+            if (held && !_skipHeld)
             {
                 _skipHeld = true;
+                _resumeSkip = false;
+                HeldSkipActive = true;
+                if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
                 BeginSkip();
             }
+            else if (_resumeSkip)
+            {
+                _resumeSkip = false;
+                HeldSkipActive = false;
+                BeginSkip();
+            }
+        }
+
+        private void PauseSkipForChoice()
+        {
+            if (_state.IsRapidSkipMode && !HeldSkipActive && ResumeSkipAfterChoice?.Invoke() == true)
+                _resumeSkip = true;
+            if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
+            _skipHeld = HeldSkipActive = false;
         }
 
         // UI가 같은 프레임에 뒤늦게 열리거나 입력을 소비하면 진행을 보류한다.
@@ -101,11 +132,6 @@ namespace Ked.Samples.UI
             if (!_bound) return false;
             if (_readFrame == Time.frameCount) return true;
 
-            if (Input.GetKeyDown(KeyCode.Space))
-            {
-                _readFrame = Time.frameCount;
-                return ReadMore();
-            }
             // 이전 면을 다시 읽으면 독자 Auto만 끈다. 일반 대사의 되감기·배속·스킵 키는 계속 받는다.
             var displayed = _runtime.LineFlow.DisplayedLine;
             if (displayed == null || _screen.ReadingPages?.MoreBelow != true || SkipPages) return false;
@@ -249,6 +275,7 @@ namespace Ked.Samples.UI
         public void ToggleSkip()
         {
             if (UiOwnsInput || _screen.Options.IsShowing || _state.IsTimePreview) return;
+            HeldSkipActive = _resumeSkip = false;
             if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
             else BeginSkip();
         }
@@ -262,6 +289,7 @@ namespace Ked.Samples.UI
 
         public void StopPlaybackModes()
         {
+            _resumeSkip = HeldSkipActive = false;
             var features = _runtime.Features;
             if (_state.IsRapidSkipMode) features.EndRapidSkip();
             if (_state.IsAutoMode) features.ToggleAuto();
@@ -301,8 +329,13 @@ namespace Ked.Samples.UI
         // S 키와 같은 동작. 배율은 환경설정이 관리한다.
         private void ToggleSpeed() => _runtime.Features.ToggleSpeedUpMode();
 
+        public bool Rewinding => _rewinding;
+        public bool CanRewind => _bound && !_rewinding && _runtime.Host?.IsRunning == true &&
+            !_state.IsTimePreview && !_runtime.Unit.IsSeeking && _runtime.Unit.LastHistoryIndex > 0;
         public async void Rollback()
         {
+            if (!CanRewind) return;
+            _rewinding = true;
             try
             {
                 // 실행 중인 호스트가 없으면 시크 표적도 남기지 않는다.
@@ -314,6 +347,7 @@ namespace Ked.Samples.UI
             {
                 Debug.LogException(error);
             }
+            finally { _rewinding = false; }
         }
 
         private void OnLineDisplayed()
@@ -337,7 +371,7 @@ namespace Ked.Samples.UI
                 // 선택 중에는 IsInputBlocked가 자동 진행도 정지한다. 재개 설정은 이미 켜 둔 자동만 유지한다.
                 if (_state.IsAutoMode && ResumeAutoAfterChoice?.Invoke() != true)
                     features.ToggleAuto();
-                if (_state.IsRapidSkipMode) features.EndRapidSkip();
+                PauseSkipForChoice();
                 if (!_pinned && !_quickFolded) ToggleFold();
             }
             _screen.SetModes(_state.IsAutoMode, _state.IsSpeedUpMode, _state.PlaybackSettings.speedupModeMultiplier,
