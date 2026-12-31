@@ -2,7 +2,7 @@
 
 조사 기준은 Yuzu `36e9039`, UIPresentationFlow `273aa92`, Feed-A-Blackhole-Client 팀 `dev` `27c09ab`, ked-presentation-runtime `ce37406`이다. 코드와 프리팹, 제공된 49장의 캡처를 대조했다. 아래에서 **관찰**과 **다음 설계 후보**를 구분한다. 실행 시간, 키 입력 지연, 애니메이션 길이는 측정하지 않았다.
 
-[49장 대조표와 키 배정](UI-REFERENCE.ko.md) · [현재 Hierarchy](design/README.md#hierarchy에서-실제-화면-찾기) · [최초 배치 조사](PLAN.ko.md)
+[구조의 장단점과 공통 개선 후보](UI-TRADEOFFS.ko.md) · [49장 대조표와 키 배정](UI-REFERENCE.ko.md) · [현재 Hierarchy](design/README.md#hierarchy에서-실제-화면-찾기) · [최초 배치 조사](PLAN.ko.md)
 
 ## 먼저 보이는 차이
 
