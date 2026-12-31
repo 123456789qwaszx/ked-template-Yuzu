@@ -19,6 +19,7 @@ public partial class ClassicBootstrap
 
     // <프로젝트>/game 의 절대 경로. null이면 프로젝트 폴더를 읽지 않는다(지금의 길).
     private string _gameFolder;
+    private string _pictureFolder;
     private string ScriptFolder => ProjectFilePath.ForIO(_index.Folder);
 
     private bool ReadsProjectFolder => _gameFolder != null;
@@ -33,7 +34,20 @@ public partial class ClassicBootstrap
             string project;
             if (Application.isEditor)
             {
-                if (string.IsNullOrWhiteSpace(projectFolder)) return true;
+                if (string.IsNullOrWhiteSpace(projectFolder))
+                {
+#if UNITY_EDITOR
+                    // Unity Play에서도 원고 옆의 그림과 character.json을 같은 키로 읽는다.
+                    string folder = (storyFolder ?? "").Trim().Replace('\\', '/').TrimEnd('/');
+                    if (folder.StartsWith("Assets/", StringComparison.Ordinal) && UnityEditor.AssetDatabase.IsValidFolder(folder))
+                    {
+                        string pictures = Path.Combine(Path.GetFullPath(folder), ProjectPictures.AssetsFolderName);
+                        if (Directory.Exists(pictures)) _pictureFolder = pictures;
+                    }
+                    ProjectPictures.UseFolder(_pictureFolder);
+#endif
+                    return true;
+                }
                 project = ProjectFilePath.ForIO(Path.GetFullPath(Path.Combine(Application.dataPath, "..", projectFolder)));
                 _index = ScriptIndex.Load(project, false);
             }
@@ -51,9 +65,9 @@ public partial class ClassicBootstrap
                 }
             }
             _gameFolder = Path.Combine(project, "game");
-            string assets = Path.Combine(project, ProjectPictures.AssetsFolderName);
-            ProjectPictures.UseFolder(assets);
-            ProjectSounds.UseFolder(assets);
+            _pictureFolder = Path.Combine(project, ProjectPictures.AssetsFolderName);
+            ProjectPictures.UseFolder(_pictureFolder);
+            ProjectSounds.UseFolder(_pictureFolder);
             return true;
         }
         catch (Exception error)
@@ -576,9 +590,9 @@ public partial class ClassicBootstrap
     private string _characterStamp = "";
     private string _pendingCharacterStamp;
 
-    // <프로젝트>/assets/portraits — 프로젝트를 읽지 않으면 null(표는 비고 모두 기본값이다).
-    private string ProjectPortraitsFolder => ReadsProjectFolder
-        ? Path.Combine(Path.GetDirectoryName(_gameFolder), ProjectPictures.AssetsFolderName, ProjectPictures.PortraitsFolder)
+    // 그림과 인물 설정은 항상 같은 폴더를 기준으로 찾는다.
+    private string ProjectPortraitsFolder => _pictureFolder != null
+        ? Path.Combine(_pictureFolder, ProjectPictures.PortraitsFolder)
         : null;
 
     // 표 둘을 짓고 채운다 — 조립할 때 한 번(ClassicBootstrap.Presentation.cs).

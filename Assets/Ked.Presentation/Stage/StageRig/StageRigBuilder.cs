@@ -129,6 +129,7 @@ public sealed class StageRigBuilder
 
             // 마스크 아래에는 Mount 하나와, 컷인을 연 화면이면 판 그림 노드가 있다(StageCutInSlot.SetPanel).
             int expected = maskNode.Find(StageCutInSlot.PanelNodeName(stageKey)) != null ? 2 : 1;
+            if (maskNode.Find(StageCutInSlot.ViewNodeName(stageKey)) != null) expected++;
 
             if (mount == null || maskNode.childCount != expected || !IsIdentityStretch(mount))
                 return false;
@@ -204,7 +205,7 @@ public sealed class StageRigBuilder
     }
 
     // 마스크 컴포넌트는 코드 기본값으로 선다 — 씬 값이 세 무대 모두 기본값과 같았다(2026-11-05 확인).
-    private static StageMaskSlot EnsureMask(RectTransform maskRoot, RectTransform edgeRoot)
+    internal static StageMaskSlot EnsureMask(RectTransform maskRoot, RectTransform edgeRoot)
     {
         if (!maskRoot.TryGetComponent(out StageMaskGraphic graphic))
         {

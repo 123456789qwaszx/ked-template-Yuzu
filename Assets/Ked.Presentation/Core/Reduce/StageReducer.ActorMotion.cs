@@ -29,6 +29,7 @@ namespace Ked.Presentation.Core
             reason = "출력기 ID가 없다";
             if (string.IsNullOrWhiteSpace(id)) return false;
             state.ResetActorMotion(id);
+            state.ClearCharacterView(false, id);
             reason = null;
             return true;
         }

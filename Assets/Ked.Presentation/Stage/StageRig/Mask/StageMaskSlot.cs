@@ -9,6 +9,7 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class StageMaskSlot : MonoBehaviour
 {
+    internal bool FramesCutIn { get; set; }
     [SerializeField] private StageMaskGraphic _graphic;
     [SerializeField] private StageMaskEdgeGraphic _edgeGraphic;
     [SerializeField] private Mask _mask;

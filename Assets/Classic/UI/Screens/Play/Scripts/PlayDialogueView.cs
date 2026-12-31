@@ -20,6 +20,8 @@ namespace Ked.Samples.UI
         [SerializeField] private RectTransform dialogueRule;
         [SerializeField] private RectTransform dialogueShade;
         [SerializeField] private RectTransform portraitMask;
+        [Tooltip("초상을 표시할 영역. 마스크를 쓸 때는 마스크 아래에 둡니다. 위치와 크기는 이 창의 RectTransform에서 조정합니다.")]
+        [SerializeField] private RectTransform portraitFrame;
         [SerializeField] private RectTransform dialogueTextViewport;
         [SerializeField] private RectTransform dialogueTextInput;
         [SerializeField] private RectTransform dialogueScrollThumb;
@@ -37,6 +39,9 @@ namespace Ked.Samples.UI
                          portraitMask, dialogueTextViewport, dialogueTextInput, dialogueScrollThumb, dialogueMoreMarker })
                 if (part && !part.transform.IsChildOf(transform))
                     problems.Add($"{id} 창 바깥의 {part.name}을 연결했습니다.");
+            var frameParent = portraitMask ? portraitMask : transform;
+            if (portraitFrame && (portraitFrame == frameParent || !portraitFrame.IsChildOf(frameParent)))
+                problems.Add($"{id} 초상 표시 영역은 {frameParent.name} 아래의 별도 자식으로 연결하세요.");
             if (dialogueTextViewport || dialogueTextInput)
             {
                 if (!dialogueTextViewport || !dialogueTextInput || !dialogueText ||
@@ -50,7 +55,7 @@ namespace Ked.Samples.UI
             var box = new PlayDialogueBox((RectTransform)transform, GetComponent<CanvasGroup>(),
                 dialogueBox, dialogueText, speaker, nextMarker ? nextMarker.gameObject : null,
                 dialogueRule ? dialogueRule.gameObject : null, dialogueShade ? dialogueShade.gameObject : null);
-            box.BindPortraitMask(portraitMask);
+            box.BindPortraitMask(portraitMask, portraitFrame);
             box.BindLineScroll(dialogueTextViewport, dialogueTextInput, dialogueScrollThumb,
                 dialogueMoreMarker, advance);
             box.SetVisibleImmediate(false);

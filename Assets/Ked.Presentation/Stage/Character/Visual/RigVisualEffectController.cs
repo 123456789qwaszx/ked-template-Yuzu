@@ -368,7 +368,7 @@ public sealed class RigVisualEffectController : IDisposable
         PushMaterialToGraphic(_companionImage);
     }
 
-    private void PushMaterialToGraphic(Image image)
+    internal void PushMaterialToGraphic(Image image)
     {
         if (image == null)
             return;

@@ -10,6 +10,7 @@ public sealed class LineSurfaceTable : IDisposable
         public IPresentationLineSurface Surface;
         public string Definition;
         public IDisposable Motion;
+        public IDisposable Binding;
         public bool Dynamic;
     }
 
@@ -69,7 +70,18 @@ public sealed class LineSurfaceTable : IDisposable
         var entry = new Entry { Surface = surface, Definition = id };
         if (_motion != null && surface.View is IPresentationActorView actor && actor.ActorRoot)
             entry.Motion = _motion.Register(id, actor.ActorRoot);
-        _entries.Add(id, entry);
+        try
+        {
+            if (surface is IPresentationPrinterBinding binding)
+                entry.Binding = binding.BindPrinter(id);
+            _entries.Add(id, entry);
+        }
+        catch
+        {
+            entry.Binding?.Dispose();
+            entry.Motion?.Dispose();
+            throw;
+        }
     }
 
     public bool Spawn(string id, string key)
@@ -100,6 +112,7 @@ public sealed class LineSurfaceTable : IDisposable
         _entries.Remove(id);
         _created.Remove(id);
         entry.Surface.CloseImmediate();
+        entry.Binding?.Dispose();
         entry.Motion?.Dispose();
         _catalog.Release(id);
         return true;
@@ -121,7 +134,11 @@ public sealed class LineSurfaceTable : IDisposable
     public void Dispose()
     {
         ReleaseDynamic();
-        foreach (var entry in _entries.Values) entry.Motion?.Dispose();
+        foreach (var entry in _entries.Values)
+        {
+            entry.Binding?.Dispose();
+            entry.Motion?.Dispose();
+        }
         _entries.Clear();
     }
 }

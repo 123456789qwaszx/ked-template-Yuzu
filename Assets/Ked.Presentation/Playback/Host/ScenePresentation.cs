@@ -63,7 +63,7 @@ public sealed class ScenePresentation : IPlaybackStage
         _frames.Popups.Dim = _rigDim;
 
         // 덮는 화면이 사라질 때 그 안에 선 리그를 장부에서 치운다 — 닫으면 판 · 인물이 함께 사라진다.
-        _stages.OverlayDestroying += overlay => _presentationStage.characterRigs.RemoveIn(overlay.Space);
+        _stages.OverlayDestroying += overlay => _presentationStage.RemoveOverlay(overlay.Space);
         _dialogueBox = dialogueBox;
         _presentationScope = presentationScope;
         _episodeSkipController = episodeSkipController;
@@ -140,6 +140,7 @@ public sealed class ScenePresentation : IPlaybackStage
         _dialogueBox?.ResetScene();
         _frames.Popups.Clear();
         _presentationStage.actorMotion.Reset();
+        _presentationStage.views.Reset();
         _rollbackHistory.ClearRollbackPoints();
         _shotResponseSystem.Clear();
 

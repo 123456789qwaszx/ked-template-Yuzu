@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 /// <summary>
@@ -16,13 +18,13 @@ using UnityEngine;
 /// 서 있든 구도가 같고, 그 아래의 연기(표정 · 몸짓 · 반전 · 이모지)는 그대로 찍힌다. 구도는 프리셋(PortraitFramePresetDBSO)이 정한다.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class PortraitStudio : MonoBehaviour
+public sealed class PortraitStudio : MonoBehaviour, IDisposable
 {
     /// <summary>촬영소의 무대 키. 대본의 어휘가 아니다 — 파서가 portrait를 풀 때 쓴다.</summary>
-    public const string StageKey = "studio";
+    public const string StageKey = StageRoles.StudioStageKey;
 
     /// <summary>초상 인물의 슬롯 키. `portrait`가 이 키로 세우고, 대본은 표정 · 몸짓을 이 키에 쓴다(`face portrait 2`).</summary>
-    public const string SlotKey = "portrait";
+    public const string SlotKey = StageRoles.PortraitSlotKey;
 
     // 화면 밖의 자리. 다른 카메라의 시야(원점 근처)에 들지 않게 멀리 둔다.
     private static readonly Vector3 Origin = new(20000f, 20000f, 0f);
@@ -46,7 +48,76 @@ public sealed class PortraitStudio : MonoBehaviour
     private RenderTexture _texture;
 
     /// <summary>찍힌 그림. 인물이 서 있는 동안 프레임마다 새로 찍힌다. 해상도가 바뀌어도 같은 객체다.</summary>
-    public Texture Texture => _texture;
+    public Texture Texture
+    {
+        get
+        {
+            if (!_texture)
+            {
+                PortraitFrame frame = _preset.Frame;
+                float requested = RequestedScale(frame);
+                _texture = CreateTexture(TextureSize(frame, requested > 0f ? requested : frame.cellScale));
+                _camera.targetTexture = _texture;
+            }
+            return _texture;
+        }
+    }
+
+    private readonly List<Display> _displays = new();
+
+    // 표시 창의 ID와 생성 수명은 출력기 등록부가 소유한다. 촬영소에는 실제 표시 수요만 알린다.
+    public IDisposable Register(string id, RectTransform frame, Func<bool> visible,
+        Func<bool> useStudio, Action<bool> shared)
+    {
+        var binding = frame ? _stage.views.Register(false, id, frame, visible, shared) : null;
+        var display = new Display(_displays, frame, visible, useStudio, binding);
+        _displays.Add(display);
+        return display;
+    }
+
+    private sealed class Display : IDisposable
+    {
+        private readonly List<Display> _displays;
+        private readonly RectTransform _frame;
+        private readonly Func<bool> _visible;
+        private readonly Func<bool> _useStudio;
+        private readonly IDisposable _binding;
+
+        public Display(List<Display> displays, RectTransform frame, Func<bool> visible,
+            Func<bool> useStudio, IDisposable binding)
+        {
+            _displays = displays;
+            _frame = frame;
+            _visible = visible;
+            _useStudio = useStudio;
+            _binding = binding;
+        }
+
+        public float Scale(in PortraitFrame shot, float fallback)
+        {
+            if (!_visible() || !_useStudio()) return 0;
+            if (ReferenceEquals(_frame, null)) return shot.cellScale * fallback;
+            if (!_frame || !_frame.gameObject.activeInHierarchy) return 0;
+            for (Transform node = _frame; node; node = node.parent)
+            {
+                if (!node.TryGetComponent<CanvasGroup>(out var group)) continue;
+                if (!group.enabled) continue;
+                if (group.alpha <= 0f) return 0;
+                if (group.ignoreParentGroups) break;
+            }
+            // 실측한 표시 영역에 비율을 유지해 맞춘 결과. 무대 캔버스와 대사창의 배율이 다르다.
+            Vector2 size = _frame.rect.size;
+            float width = _frame.TransformVector(Vector3.right * size.x).magnitude;
+            float height = _frame.TransformVector(Vector3.up * size.y).magnitude;
+            return Mathf.Min(width / shot.size.x, height / shot.size.y);
+        }
+
+        public void Dispose()
+        {
+            _binding?.Dispose();
+            _displays.Remove(this);
+        }
+    }
 
     /// <summary>
     /// 초상 칸의 자리와 크기(캔버스 px, 대사창 그림의 왼쪽 아래 귀 기준) — 지금의 프리셋 값.
@@ -54,7 +125,7 @@ public sealed class PortraitStudio : MonoBehaviour
     /// </summary>
     public Rect ReadCellRect() => _preset.Frame.CellRect;
 
-    /// <summary>촬영소에 선 인물이 있는가 — 없으면 카메라는 쉬고 텍스처는 투명이다.</summary>
+    /// <summary>현재 독립 초상을 촬영 중인가. 보는 창이나 인물이 없으면 카메라는 쉬고 텍스처는 투명이다.</summary>
     public bool HasSubject { get; private set; }
 
     /// <summary>
@@ -98,8 +169,7 @@ public sealed class PortraitStudio : MonoBehaviour
         studio._referenceCanvas = referenceCanvas;
         studio._rect = rect;
         studio.FitSizeToStage();
-        studio._texture = CreateTexture(studio.TextureSize(preset.Frame));
-        studio._camera = CreateCamera(rect, studio._texture, canvas);
+        studio._camera = CreateCamera(rect, canvas);
         studio._stageRig = stages.BuildOffscreen(rect, StageKey);
 
         // 촬영소의 마스크는 끈다 — 무대만 한 사각형이라 켜 두면 화면 위 끝에서 머리가 잘린다(본 무대에서는 그것이 화면 끝이다).
@@ -124,15 +194,20 @@ public sealed class PortraitStudio : MonoBehaviour
         _rect.sizeDelta = stageSize;
     }
 
-    // 텍스처의 px 수 = 범위(캔버스 px) × 칸의 배율 × 화면 배율(캔버스 px → 화면 px) × 해상도 배율.
-    // 칸이 화면에 그려지는 px 수에 맞춘다 — 고정해 두면 큰 화면에서 흐려지고 작은 화면에서 낭비다.
-    private Vector2Int TextureSize(in PortraitFrame frame)
+    private float RequestedScale(in PortraitFrame frame)
     {
-        float screenScale = _referenceCanvas != null && _referenceCanvas.scaleFactor > 0f
-            ? _referenceCanvas.scaleFactor
-            : 1f;
+        float scale = 0;
+        float fallback = _referenceCanvas ? _referenceCanvas.scaleFactor : 1f;
+        foreach (var display in _displays)
+            scale = Mathf.Max(scale, display.Scale(frame, fallback));
+        return scale;
+    }
 
-        float scale = screenScale * frame.cellScale * frame.textureScale;
+    private static Vector2Int TextureSize(in PortraitFrame frame, float displayScale)
+    {
+        // 자주 바뀌는 창의 등장 배율 때문에 프레임마다 버퍼를 만들지 않도록 폭을 64px 단위로 잡는다.
+        float scale = Mathf.Ceil(displayScale * frame.textureScale * frame.size.x / 64f) * 64f / frame.size.x;
+        scale = Mathf.Min(scale, MaxTextureSide / Mathf.Max(frame.size.x, frame.size.y));
 
         return new Vector2Int(
             Mathf.Clamp(Mathf.CeilToInt(frame.size.x * scale), 1, MaxTextureSide),
@@ -140,9 +215,9 @@ public sealed class PortraitStudio : MonoBehaviour
     }
 
     // 화면 크기나 구도가 바뀌면 텍스처를 다시 잡는다. 객체는 그대로다 — 초상 칸이 든 참조가 끊기지 않는다.
-    private void FitTextureToScreen(in PortraitFrame frame)
+    private void FitTextureToScreen(in PortraitFrame frame, float scale)
     {
-        Vector2Int size = TextureSize(frame);
+        Vector2Int size = TextureSize(frame, scale);
 
         if (_texture.width == size.x && _texture.height == size.y)
             return;
@@ -182,7 +257,7 @@ public sealed class PortraitStudio : MonoBehaviour
         RenderTexture.active = previous;
     }
 
-    private static Camera CreateCamera(RectTransform studioRoot, RenderTexture texture, Canvas canvas)
+    private static Camera CreateCamera(RectTransform studioRoot, Canvas canvas)
     {
         GameObject go = new("PortraitStudio_Camera", typeof(Camera));
         go.transform.SetParent(studioRoot, false);
@@ -196,7 +271,6 @@ public sealed class PortraitStudio : MonoBehaviour
         camera.allowHDR = false;
         camera.allowMSAA = false;
         camera.useOcclusionCulling = false;
-        camera.targetTexture = texture;
 
         // 인물이 설 때까지 찍지 않는다.
         camera.enabled = false;
@@ -209,12 +283,13 @@ public sealed class PortraitStudio : MonoBehaviour
     // 트윈(Update) · 커맨드 코루틴이 지난 뒤, 캔버스가 그려지기 전에 카메라를 맞춘다 — 같은 프레임의 연기가 찍힌다.
     private void LateUpdate()
     {
+        _stage.views.Refresh();
         PortraitFrame frame = _preset.Frame;
 
         FitSizeToStage();
-        FitTextureToScreen(frame);
-
-        if (!TryFindSubject(out CharacterRigRefs rig))
+        float requested = RequestedScale(frame);
+        if (requested <= 0f || !_texture || !TryFindSubject(out CharacterRigRefs rig) ||
+            !rig.CharacterPortraitSprite_Root.TryGetComponent<CanvasGroup>(out var group) || group.alpha <= 0f)
         {
             if (HasSubject)
                 Clear(_texture);
@@ -223,6 +298,8 @@ public sealed class PortraitStudio : MonoBehaviour
             _camera.enabled = false;
             return;
         }
+
+        FitTextureToScreen(frame, requested);
 
         string tuningKey = _stage.castRegistry.TryPeekCharacter(SlotKey, out string characterKey)
             ? characterKey
@@ -266,15 +343,30 @@ public sealed class PortraitStudio : MonoBehaviour
            && rig.Space == _stageRig.Space
            && rig.CharacterPortrait_VisualOffset != null;
 
-    private void OnDestroy()
+    public void Dispose()
     {
+        enabled = false;
+        ReleaseResources();
+        if (Application.isPlaying) Destroy(gameObject);
+        else DestroyImmediate(gameObject);
+    }
+
+    private void OnDestroy() => ReleaseResources();
+
+    private void ReleaseResources()
+    {
+        while (_displays.Count != 0) _displays[_displays.Count - 1].Dispose();
         if (_camera != null)
+        {
+            _camera.enabled = false;
             _camera.targetTexture = null;
+        }
 
         if (_texture != null)
         {
             _texture.Release();
-            Destroy(_texture);
+            if (Application.isPlaying) Destroy(_texture);
+            else DestroyImmediate(_texture);
             _texture = null;
         }
     }

@@ -153,7 +153,7 @@ public sealed class StageRigRegistry
         _stages.Remove(stageKey);
 
         // 돌고 있는 모션(마스크 전환 · 창)을 끊은 뒤에 부순다 — 틀은 구독한 쪽이 끊는다.
-        stage.Mask.StopMotion();
+        stage.StopMasks();
         OverlayDestroyed?.Invoke(stageKey);
 
         // 파괴 전에 뗀다 — 같은 프레임에 같은 이름으로 다시 세울 때 이름 찾기가 삭제 예정 노드를 잡지 않게.
@@ -180,7 +180,7 @@ public sealed class StageRigRegistry
     public void ResetAllMasksToBaseline()
     {
         for (int i = 0; i < _ordered.Count; i++)
-            _ordered[i].Mask.ResetToBaseline();
+            _ordered[i].ResetMasks();
     }
 
     /// <summary>이 rect를 품은 무대. 어느 무대에도 없으면 예외 — 무대 밖의 것을 무대 좌표로 재려는 것이다.</summary>

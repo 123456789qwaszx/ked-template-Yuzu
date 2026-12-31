@@ -14,10 +14,29 @@ namespace Ked.Presentation.Core
     /// SetPortraitPoseCommandCharR의 스프라이트 교체가 지금 비활성이라 이 시점엔
     /// 아무것도 바뀌지 않고, 다음 face/face_swap이 새 변형으로 resolver를 부를 때 바뀐다.
     ///
-    /// 표정은 상태가 아니다 — 런타임 CastBinding도 변형만 들고, 표정은 커맨드 인자로만 온다.
+    /// 연결된 창도 같은 표정을 조회하도록 마지막 표정 키를 슬롯에 보관한다.
     /// </summary>
     public static partial class StageReducer
     {
+        // 전용 촬영소의 독립 연기. 캐스팅과 앵커는 일반 리그를 따르고 카메라 샷은 받지 않는다.
+        private static bool ApplyStudioPortrait(
+            StageState state, in StageCommand cmd, StageReducerTuning tuning, out string reason)
+        {
+            const string slot = StageRoles.PortraitSlotKey;
+            string characterKey = cmd.Arg(0);
+            if (string.IsNullOrWhiteSpace(characterKey))
+            {
+                reason = "초상 인물이 없다";
+                return false;
+            }
+            if (!SpawnSlot(state, slot, tuning, StageRoles.StudioStageKey, null, DepthLevelLabels.Mid,
+                    depthDrivesSize: true, out reason)) return false;
+            var cast = new StageCommand("cast", new[] { slot, characterKey, cmd.Arg(1, "a"), cmd.Arg(2, "1") }, cmd.Source);
+            if (!ApplyCast(state, cast, tuning, out reason)) return false;
+            state.Apply(NodeTargets.FadeIn(StageState.NodeKeyOf(slot, NodeTargets.PortraitParentNodeId)));
+            return true;
+        }
+
         /// <summary>
         /// pose (target, variant) — 변형을 갱신하고 그 옷의 역할 앵커로 다시 선다(되돌리기 없이 — 런타임 브리지가
         /// pose 뒤에 SetAnchor(리셋 꺼짐)를 건다). 사이징은 다음 표정 커맨드의 몫이다.
@@ -51,6 +70,7 @@ namespace Ked.Presentation.Core
             StageState state, string slotKey, string emotionKey,
             StageReducerTuning tuning, out string reason)
         {
+            state.SetEmotion(slotKey, emotionKey ?? "1");
             if (!NodeTargets.TryPortraitSizing(
                     state, slotKey, emotionKey, tuning.PortraitDimensions,
                     out NodeTarget target, out reason))

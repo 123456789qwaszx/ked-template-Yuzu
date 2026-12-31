@@ -30,7 +30,16 @@ public sealed class StageCutInSlot
 
     private readonly StageMaskSlot _mask;
 
-    public bool IsOpen { get; private set; }
+    private bool _open;
+    public bool IsOpen
+    {
+        get => _open;
+        private set
+        {
+            _open = value;
+            if (_mask) _mask.FramesCutIn = value;
+        }
+    }
 
     public bool IsPlayingMotion => _motion != null;
 
@@ -47,11 +56,39 @@ public sealed class StageCutInSlot
     /// <summary>흰 덮개 노드의 이름 — 빌더가 창 아래에서 이 이름은 치우지 않는다(StageFrameBuilder).</summary>
     public static string FlashNodeName(string stageKey) => $"{stageKey}_CutInFlash";
 
-    public StageCutInSlot(string stageKey, RectTransform window, StageMaskSlot mask)
+    private readonly CharacterViewRegistry _views;
+    private RectTransform _frame;
+    private IDisposable _registration;
+    internal static string ViewNodeName(string key) => key + "_View";
+
+    public StageCutInSlot(string stageKey, RectTransform window, StageMaskSlot mask, CharacterViewRegistry views = null)
     {
         StageKey = stageKey;
         Window = window;
         _mask = mask;
+        _views = views;
+    }
+
+    private void SetViewRect(Vector2 center, Vector2 size)
+    {
+        if (_views == null || !_mask) return;
+        if (!_frame)
+        {
+            _frame = _mask.transform.Find(ViewNodeName(StageKey)) as RectTransform;
+            if (!_frame)
+                _frame = (RectTransform)new GameObject(ViewNodeName(StageKey), typeof(RectTransform)).transform;
+            _frame.SetParent(_mask.transform, false);
+            _frame.anchorMin = _frame.anchorMax = _frame.pivot = new Vector2(.5f, .5f);
+        }
+        _frame.sizeDelta = size;
+        _frame.anchoredPosition = center;
+        _registration ??= _views.Register(true, StageKey, _frame, () => IsOpen);
+    }
+
+    private void ReleaseView()
+    {
+        _registration?.Dispose();
+        _registration = null;
     }
 
     // ── 판 그림 ──────────────────────────────────────────────────────
@@ -187,6 +224,7 @@ public sealed class StageCutInSlot
         Vector2 min = Vector2.Min(Vector2.Min(bl, tl), Vector2.Min(tr, br));
         Vector2 max = Vector2.Max(Vector2.Max(bl, tl), Vector2.Max(tr, br));
         Vector2 box = max - min;
+        SetViewRect((min + max) * .5f, box);
 
         float cover = 1f;
 
@@ -307,12 +345,14 @@ public sealed class StageCutInSlot
     private void FinishClose()
     {
         SetClosed();
+        ReleaseView();
         Closed?.Invoke();
     }
 
     /// <summary>중립 — 창 항등. 마스크는 건드리지 않는다(부른 쪽이 정한다).</summary>
     public void Reset()
     {
+        ReleaseView();
         _motion?.Stop();
         _motion = null;
 
@@ -345,6 +385,7 @@ public sealed class StageCutInSlot
     private void LayoutWindow(CutInPresetDBSO preset, Vector2 center, float scale)
     {
         Vector2 size = preset.panelSize * scale;
+        SetViewRect(center, size);
         Vector2 bottomCenter = new(center.x, center.y - size.y * 0.5f);
 
         // 창은 무대 rect와 같다(늘림 앵커 · 위치 0 · 크기 증감 0) — 피벗을 옮겨도 rect는 그대로이고, 배율 · 회전의 중심만 옮겨 간다.

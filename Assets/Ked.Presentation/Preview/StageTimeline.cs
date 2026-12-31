@@ -180,6 +180,18 @@ namespace Ked.Presentation.Preview
                 case "stop_sfx": case "voice": case "pause": return;
             }
             var state = point.Goal = StageReducer.Apply(point.Goal, command, tuning);
+            if (command.Name is "cutin_close" or "bigcard_close" or "insert_close")
+            {
+                foreach (string removed in point.Images.Keys.Where(id => !state.HasSlot(id)).ToArray())
+                    point.Images.Remove(removed);
+                return;
+            }
+            if (command.Name == "portrait")
+            {
+                const string actor = StageRoles.PortraitSlotKey;
+                if (state.GetEmotion(actor) is string emotion) point.Images[actor] = emotion;
+                return;
+            }
             var key = command.Arg(0);
             if (key == null) return;
             if (!state.TryResolveSlot(key, out string slot)) slot = key;
@@ -187,8 +199,9 @@ namespace Ked.Presentation.Preview
             switch (command.Name)
             {
                 case "bg_spawn": case "bg_sprite": point.Images[slot] = command.Arg(1); break;
-                case "cast": point.Images[slot] = PortraitKeyNormalizer.EmotionCode(command.Arg(3, "1")); break;
-                case "face": case "face_swap": point.Images[slot] = PortraitKeyNormalizer.EmotionCode(command.Arg(1, "1")); break;
+                case "cast": case "face": case "face_swap":
+                    if (state.GetEmotion(slot) is string image) point.Images[slot] = image;
+                    break;
                 case "slot": point.Images.Remove(slot); break;
             }
         }
@@ -208,6 +221,24 @@ namespace Ked.Presentation.Preview
                     apply(s, (1 - phase) * cue.Duration <= TimeTolerance
                         ? 1f : EaseFunctions.Evaluate(cue.Ease, phase));
                 };
+            }
+            if (command.Name is "cutin_view" or "portrait_view")
+            {
+                if (end.Unhandled.Count == old.Unhandled.Count &&
+                    CharacterViewSpec.TryParse(command, tuning.ReferenceStageWidth, out var view, out _))
+                    writes?.Add(view.ChannelKey);
+                return;
+            }
+            if (command.Name is "cutin_close" or "bigcard_close" or "insert_close")
+            {
+                // 사라진 무대의 이동/페이드가 이후 샘플에서 삭제된 노드나 재사용 슬롯에 쓰지 못하게 한다.
+                foreach (string key in old.Nodes.Keys)
+                    if (!end.Nodes.Contains(key))
+                    {
+                        next.Writers.Remove(key);
+                        next.Writers.Remove(key + ":alpha");
+                    }
+                return;
             }
             if (ActorMotion.IsMotion(command.Name))
             {
@@ -265,8 +296,10 @@ namespace Ked.Presentation.Preview
             foreach (var key in end.Nodes.Keys)
             {
                 if (!old.Nodes.TryGetState(key, out var prev)) continue;
-                bool respawn = (command.Name == "slot" || command.Name == "bg_spawn") &&
-                    key.StartsWith(command.Arg(0) + "/", StringComparison.Ordinal);
+                bool respawn = command.Name == "portrait"
+                    ? key.StartsWith(StageRoles.PortraitSlotKey + "/", StringComparison.Ordinal)
+                    : command.Name is "slot" or "bg_spawn" &&
+                      key.StartsWith(command.Arg(0) + "/", StringComparison.Ordinal);
                 var x = from.Nodes.GetState(key);
                 var y = end.Nodes.GetState(key);
                 if (respawn || key == target || !prev.Equals(y))

@@ -15,6 +15,11 @@ public sealed partial class StageCommandBridge
         string stage,
         string durationToken)
     {
+        if (StageKeyParser.ParseStage(stage) == StageRoles.StudioStageKey)
+        {
+            Debug.LogWarning("[StageCommandBridge] 초상 촬영소에는 무대 전환을 적용할 수 없다.");
+            return;
+        }
         if (string.IsNullOrWhiteSpace(presetKey))
         {
             Debug.LogWarning("[StageCommandBridge] <<stage_mask>>에 프리셋이 없다. 건너뛴다.");
@@ -38,7 +43,7 @@ public sealed partial class StageCommandBridge
     {
         string stageKey = StageKeyParser.ParseStage(screen);
 
-        if (string.IsNullOrWhiteSpace(screen) || Ked.Presentation.Core.StageRoles.Of(stageKey) == Ked.Presentation.Core.StageRole.Main)
+        if (string.IsNullOrWhiteSpace(screen) || !StageRoles.CanOpenCutIn(stageKey))
         {
             Debug.LogWarning($"[StageCommandBridge] <<{command}>>에는 덮는 화면의 이름을 적는다 — 본 무대에는 쓰지 않는다. 건너뛴다.");
             return;

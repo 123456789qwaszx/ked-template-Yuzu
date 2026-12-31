@@ -18,6 +18,7 @@ public sealed class PresentationControlCommandFactory : INodeCommandFactory
             // ActorAlias
             SetPresentationActorAliasCommandSpec s => new SetPresentationActorAliasCommand(_stage, s),
             ActorMotionCommandSpec s => new ActorMotionCommand(_stage.actorMotion, s),
+            CharacterViewCommandSpec s => new CharacterViewCommand(_stage.views, s),
 
             WaitCommandSpec s =>  new WaitCommand(s),
 

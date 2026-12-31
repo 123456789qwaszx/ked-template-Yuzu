@@ -33,7 +33,9 @@ public sealed class StudioSceneCapture
             foreach (var pair in _rigs)
             {
                 var rig = pair.Value;
-                if (rig.Space == null || stage.characterRigs.IsOutsideFold(pair.Key)) continue;
+                // 촬영소는 복원 대상이지만 화면에 배치된 인물 목록에는 들어가지 않는다.
+                if (rig.Space == null || rig.Space.Key == StageRoles.StudioStageKey ||
+                    stage.characterRigs.IsOutsideFold(pair.Key)) continue;
                 var image = rig.CharacterPortraitSprite_Image;
                 var wipe = rig.CharacterPortraitSpriteOverlay_Image;
                 if (wipe != null && wipe.sprite != null && Visible(wipe)) image = wipe;

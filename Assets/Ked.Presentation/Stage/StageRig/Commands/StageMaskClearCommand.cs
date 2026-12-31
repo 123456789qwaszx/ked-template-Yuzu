@@ -48,11 +48,11 @@ public sealed class StageMaskClearCommand : CommandBase
     {
         if (!_spec.allStages)
         {
-            _stages.Get(_spec.stage).Mask.Clear(_spec.mode, _spec.hideEdge);
+            _stages.Get(_spec.stage).TransitionMask(false)?.Clear(_spec.mode, _spec.hideEdge);
             return;
         }
 
         for (int i = 0; i < _stages.All.Count; i++)
-            _stages.All[i].Mask.Clear(_spec.mode, _spec.hideEdge);
+            _stages.All[i].TransitionMask(false)?.Clear(_spec.mode, _spec.hideEdge);
     }
 }

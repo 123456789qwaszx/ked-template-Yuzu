@@ -21,6 +21,11 @@ namespace Ked.Presentation.Core
     public static class StageRoles
     {
         public const string MainStageKey = "stage00";
+        public const string StudioStageKey = "studio";
+        public const string PortraitSlotKey = "portrait";
+
+        public static bool CanOpenCutIn(string stageKey) =>
+            !string.IsNullOrWhiteSpace(stageKey) && Of(stageKey) == StageRole.Overlay && stageKey != StudioStageKey;
 
         public static StageRole Of(string stageKey)
             => string.Equals(stageKey, MainStageKey, StringComparison.Ordinal) ? StageRole.Main : StageRole.Overlay;

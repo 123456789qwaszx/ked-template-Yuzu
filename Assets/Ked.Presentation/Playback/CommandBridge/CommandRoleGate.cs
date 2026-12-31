@@ -74,7 +74,7 @@ public sealed class CommandRoleGate
                 _pendingSlots.Add(setup.roleKey ?? "");
                 break;
 
-            case CastCharacterCommandSpec cast:
+            case CastCharacterCommandSpec cast when !cast.slotOnly:
                 _pendingCharacters.Add(PresentationKeyNormalizer.NormalizeCharacterKey(cast.characterKey));
                 break;
 

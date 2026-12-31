@@ -13,13 +13,13 @@ using Object = UnityEngine.Object;
 /// </summary>
 public static class StageFrameBuilder
 {
-    public static StageCutInSlot Build(StageRigRefs stage)
+    public static StageCutInSlot Build(StageRigRefs stage, CharacterViewRegistry views = null)
     {
         RectTransform window = EnsureWindow(stage.Root, stage.StageKey);
-        return EnsureCutIn(window, stage.Root, stage.StageKey, stage.Mask);
+        return EnsureCutIn(window, stage.Root, stage.StageKey, stage.Mask, views);
     }
 
-    /// <summary>그 무대의 창 노드의 이름 — 무대 장부가 맨 위 노드를 찾을 때 쓴다.</summary>
+    /// <summary>그 무대의 창 노드의 이름 — 무대 장부가 맨 위 노드를 찾을 때 쓴다.</summary>
     public static string WindowNameOf(string stageKey) => $"{stageKey}_Window";
 
     // 창은 무대 루트의 **부모**다 — 무대 전체를 들고 움직이되 리그 좌표 계산(무대 루트까지)에는 들지 않는다.
@@ -47,14 +47,15 @@ public static class StageFrameBuilder
     }
 
     // 창 아래는 무대 루트 하나다(흰빛 컷인을 쓴 무대는 그 덮개 노드가 하나 더 있다). 묶을 때마다 중립으로 돌린다.
-    private static StageCutInSlot EnsureCutIn(RectTransform window, RectTransform root, string stageKey, StageMaskSlot mask)
+    private static StageCutInSlot EnsureCutIn(RectTransform window, RectTransform root, string stageKey, StageMaskSlot mask,
+        CharacterViewRegistry views)
     {
         // 스키마에 없는 자식은 경고하고 치운다 — 창 아래는 무대 루트뿐이다(컷인 판 그림은 무대 안의 리그다).
         for (int i = window.childCount - 1; i >= 0; i--)
         {
             Transform child = window.GetChild(i);
 
-            if (child == root)
+            if (child == root || child.name == StageRigRefs.TransitionEdgeName(stageKey))
                 continue;
 
             // 흰빛으로 여는 컷인의 덮개 — 슬롯이 처음 쓸 때 세우고, 다시 묶으면 이름으로 되찾는다(StageCutInSlot.EnsureFlash).
@@ -65,7 +66,7 @@ public static class StageFrameBuilder
             DestroyNode(child);
         }
 
-        StageCutInSlot slot = new(stageKey, window, mask);
+        StageCutInSlot slot = new(stageKey, window, mask, views);
         slot.Reset();
 
         return slot;

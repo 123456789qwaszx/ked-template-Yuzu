@@ -24,6 +24,7 @@ public sealed class AssembledPresentation : IDisposable
     private readonly EmojiRigCommandFactory _emojiFactory;
     private readonly EmojiPlaybackSystem _emojiPlayback;
     private readonly PortraitFramePresetDBSO _ownedPortraitFrame;
+    private readonly PortraitStudio _portrait;
     private bool _disposed;
 
     internal AssembledPresentation(
@@ -32,7 +33,7 @@ public sealed class AssembledPresentation : IDisposable
         RollbackHistory history, LinePresentationHost lineHost,
         DialogueBoxPresentationController dialogueBox, StageCommandBridge bridge,
         EmojiRigCommandFactory emojiFactory, EmojiPlaybackSystem emojiPlayback,
-        PortraitFramePresetDBSO ownedPortraitFrame)
+        PortraitFramePresetDBSO ownedPortraitFrame, PortraitStudio portrait)
     {
         Runtime = runtime;
         State = state;
@@ -47,6 +48,7 @@ public sealed class AssembledPresentation : IDisposable
         _emojiFactory = emojiFactory;
         _emojiPlayback = emojiPlayback;
         _ownedPortraitFrame = ownedPortraitFrame;
+        _portrait = portrait;
     }
 
     // 실시간 시크 중에는 저작 도구가 시각을 정한다.
@@ -74,6 +76,8 @@ public sealed class AssembledPresentation : IDisposable
             CommandTweens.StopAll();
         _lineHost.Dispose();
         _dialogueBox.Dispose();
+        Stage.views.Dispose();
+        if (_portrait) _portrait.Dispose();
         if (_ownedPortraitFrame != null)
             UnityEngine.Object.Destroy(_ownedPortraitFrame);
     }

@@ -16,6 +16,18 @@ public interface IPresentationPrinterLayout
     DialogueBoxKind DefaultKind { get; }
 }
 
+// 창이 소유하는 초상 영역. 프리팹에서 위치, 크기, 마스크를 정한다.
+public interface IPresentationPortraitView
+{
+    RectTransform PortraitFrame { get; }
+}
+
+// 인스턴스 ID가 정해진 뒤 연결하고 같은 ID를 재사용하기 전에 해제한다.
+public interface IPresentationPrinterBinding
+{
+    System.IDisposable BindPrinter(string id);
+}
+
 // 프리팹의 로컬 배치와 독립적인 장면 연출을 붙일 최상단 UI.
 public interface IPresentationActorView
 {

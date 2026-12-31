@@ -2,7 +2,8 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// 초상의 값 전부 — 카메라가 인물의 어디를 찍나(위 넷)와, 찍은 그림을 대사창의 어디에 얼마나 크게 보이나(아래 둘).
+/// 독립 초상 카메라의 구도. 표시 위치와 크기는 프리팹의 PortraitFrame에서 편집한다.
+/// 아래 두 값은 표시 영역을 지정하지 않은 기존 창에서만 사용한다.
 /// 찍는 범위는 리그의 캐스팅 축(CharacterPortrait_VisualOffset) 기준이다 — 중심은 그 캐릭터의 포커스 점
 /// (CharacterFocusTuningDB)에 centerOffset을 더한 자리, 크기는 그 노드의 로컬 px.
 /// 대본에는 숫자가 없다. 값의 집은 프리셋 에셋 하나다(PortraitFramePresetDBSO — docs/PLAN_portrait-capture.md §3 규칙 5).
@@ -22,13 +23,13 @@ public struct PortraitFrame
     [Tooltip("텍스처 해상도의 배율. 보통 1 — 칸이 화면에 그려지는 크기에 이미 맞춰져 있다.")]
     public float textureScale;
 
-    [Tooltip("칸을 옮긴다 — 대사창 그림의 왼쪽 아래 귀에서 칸의 왼쪽 아래 귀까지(캔버스 px). X를 줄이면 왼쪽, Y를 올리면 위.")]
+    [Tooltip("PortraitFrame이 없는 창 전용. 대사창 왼쪽 아래에서 초상 칸 왼쪽 아래까지의 거리(캔버스 px).")]
     public Vector2 cellOffset;
 
-    [Tooltip("칸의 크기 = 찍는 범위 × 이 값. 찍히는 내용은 그대로 두고 화면에서만 키우고 줄인다.")]
+    [Tooltip("PortraitFrame이 없는 창 전용. 찍는 범위에 곱할 표시 배율.")]
     public float cellScale;
 
-    /// <summary>가슴 위 — 소유자가 예제 대사창에서 맞춘 값이다(2026-11-18, Samples/Settings/PortraitFramePreset.asset과 같다).</summary>
+    /// <summary>프리셋이 없는 창의 기존 구도.</summary>
     public static PortraitFrame Default => new()
     {
         focus = CharacterFocusPreset.Face,

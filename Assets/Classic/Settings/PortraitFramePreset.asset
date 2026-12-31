@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Ked.Presentation.Stage::PortraitFramePresetDBSO
   frame:
     focus: 30
-    centerOffset: {x: 0, y: 400}
+    centerOffset: {x: 0, y: 0}
     size: {x: 800, y: 820}
     textureScale: 1
     cellOffset: {x: 46, y: 0}

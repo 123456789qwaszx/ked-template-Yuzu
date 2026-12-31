@@ -1,21 +1,6 @@
 using System;
 using UnityEngine;
 
-public enum CharacterFocusPreset
-{
-    Feet = 0,
-
-    Body = 10,
-    Bust = 20,
-    Face = 30,
-    
-    FaceAura = 31,
-
-    HandLeft = 40,
-    HandRight = 41,
-}
-
-
 [Serializable]
 public struct CharacterFocusOffsetSet
 {

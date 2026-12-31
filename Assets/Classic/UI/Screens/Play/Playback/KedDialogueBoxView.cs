@@ -16,7 +16,7 @@ namespace Ked.Samples.UI
     /// - 보이기·감추기(CanvasGroup)는 본체 컨트롤러가 부른다. UI 숨김(퀵메뉴)은 바깥 층(HudRoot)이 맡아 서로 겹치지 않는다.
     /// </summary>
     internal sealed class KedDialogueBoxView : IPresentationDialogueBoxView, IPresentationActorView, IPresentationPrinterLayout,
-        IPlayLinePages, IPlayBodyEditor, IDisposable
+        IPresentationPortraitView, IPlayLinePages, IPlayBodyEditor, IDisposable
     {
         // 초상 칸의 셰이더 — 촬영소의 텍스처는 알파가 곱해진 색이라 기본 UI 셰이더로는 가장자리가 어두워진다.
         private const string PortraitShaderPath = "KedUI/PortraitCapture";
@@ -42,6 +42,7 @@ namespace Ked.Samples.UI
         internal PlayDialogueBox Box => _box;
         public DialogueBoxKind DefaultKind { get; }
         public RectTransform ActorRoot => _box.Root;
+        public RectTransform PortraitFrame => _box.PortraitFrame;
         public PlayLineScroll Pages => _box.Pages;
         public void SetNextMarkerVisible(bool visible) => _box.SetNextMarkerVisible(visible);
         public bool TryReplaceDisplayedBody(string body) => _box.TryReplaceDisplayedBody(body);

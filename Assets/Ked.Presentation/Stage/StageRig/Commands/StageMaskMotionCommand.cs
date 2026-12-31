@@ -93,7 +93,7 @@ public sealed class StageMaskMotionCommand : CommandBase
             ? _spec.durationOverride
             : _entry.duration;
 
-        _slot = _stages.Get(_spec.stage).Mask;
+        _slot = _stages.Get(_spec.stage).TransitionMask(true);
     }
 
     private StageMaskMotionPresetDBSO.Entry ResolvePresetEntry()

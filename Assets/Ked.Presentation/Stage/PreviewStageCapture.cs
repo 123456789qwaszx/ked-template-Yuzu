@@ -26,6 +26,8 @@ public sealed class PreviewStageCapture
         {
             case ActorMotionCommandSpec actor:
                 return _stage.actorMotion.Capture(actor.Motion.Id);
+            case CharacterViewCommandSpec view:
+                return _stage.views.Capture(view.View);
 
             case MoveByCommandSpecCharR move:
                 RectTransform track = Rig(move).GetRect(move.node);

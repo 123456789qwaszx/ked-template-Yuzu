@@ -72,6 +72,9 @@ namespace Ked.Presentation.Core
             if (!TryGetCutInStage(cmd, out string stageKey, out reason))
                 return false;
 
+            // 같은 덮는 무대를 일반 insert 명령으로 닫아도 창과 표시 자리의 수명은 끝난다.
+            if (state.TryGetCutIn(stageKey, out var frame) && frame.IsOpen)
+                state.SetCutIn(stageKey, frame.Closed());
             RemoveSlotsOn(state, stageKey);
 
             reason = null;
@@ -156,6 +159,7 @@ namespace Ked.Presentation.Core
 
         private static void RemoveSlotsOn(StageState state, string stageKey)
         {
+            state.ClearCharacterView(true, stageKey);
             System.Collections.Generic.List<string> slots = state.SlotsOn(stageKey);
 
             for (int i = 0; i < slots.Count; i++)
@@ -167,9 +171,9 @@ namespace Ked.Presentation.Core
             string raw = (cmd.Arg(0, DefaultCutInStage) ?? "").Trim().ToLowerInvariant();
             stageKey = raw.Length == 0 ? DefaultCutInStage : raw;
 
-            if (StageRoles.Of(stageKey) == StageRole.Main)
+            if (!StageRoles.CanOpenCutIn(stageKey))
             {
-                reason = $"본 무대({stageKey})에는 컷인을 열고 닫을 수 없다 — 덮는 무대에 쓴다";
+                reason = $"본 무대나 촬영소({stageKey})에는 컷인을 열고 닫을 수 없다 — 덮는 무대에 쓴다";
                 return false;
             }
 

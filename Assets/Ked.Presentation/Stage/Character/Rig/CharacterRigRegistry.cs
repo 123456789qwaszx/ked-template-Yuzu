@@ -47,7 +47,7 @@ public sealed class CharacterRigRegistry
     }
 
     /// <summary>그 리그 공간에 선 리그를 모두 부수고 장부에서 뺀다 — 덮는 화면이 닫힐 때. 뺀 수를 돌려준다.</summary>
-    public int RemoveIn(RigSpaceRefs space)
+    public int RemoveIn(RigSpaceRefs space, Action<string> removing = null)
     {
         if (space == null)
             return 0;
@@ -62,6 +62,7 @@ public sealed class CharacterRigRegistry
 
         for (int i = 0; i < doomed.Count; i++)
         {
+            removing?.Invoke(doomed[i]);
             DestroyRig(_rigs[doomed[i]]);
             _rigs.Remove(doomed[i]);
             _outsideFold.Remove(doomed[i]);

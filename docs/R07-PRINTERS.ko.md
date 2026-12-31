@@ -41,7 +41,7 @@
 ## Unity에서 창 하나 추가하기
 
 1. [Play 화면 프리팹 폴더](../Assets/Classic/UI/Screens/Play/Prefabs)에서 구조가 가장 가까운 창을 복제한다. 일반 대사는 `PlayDialogueView`, 초상은 `PlayPortraitView`, 자막은 `PlaySubtitleView`에서 시작한다.
-2. 복제한 창의 `PlayDialogueView → Default Layout`에서 Surface, Portrait, Caption을 선택한다. 배경, 화자 이름, 본문 영역, 초상 마스크와 다음 표시를 창 안에서 편집한다. 자막처럼 이름이 본문에 들어가는 창은 이름표가 없어도 된다. 마스크 안에 들어갈 그림의 위치와 크기는 [PortraitFramePreset](../Assets/Classic/Settings/PortraitFramePreset.asset)에서 정한다.
+2. 복제한 창의 `PlayDialogueView → Default Layout`에서 Surface, Portrait, Caption을 선택한다. 배경, 화자 이름, 본문 영역, 초상 마스크와 다음 표시를 창 안에서 편집한다. 자막처럼 이름이 본문에 들어가는 창은 이름표가 없어도 된다. [R08](R08-CHARACTER-VIEWS.ko.md)부터 초상 표시 위치와 크기는 마스크 안의 `PortraitFrame`에서 정한다.
 3. [PlayScreen](../Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab)을 열고 `PlayScreen → Printers`에서 아래 두 방식 중 하나를 고른다. 하나의 프리팹을 두 방식에 모두 쓸 수도 있다.
 4. 첫 재생에서 해당 창에 한 줄을 보내고, 다른 창으로 바꾼 뒤 돌아와 배치와 글자 크기를 확인한다. 처음 등록할 때 중복 ID, 같은 뷰의 이중 연결, 필수 참조 누락과 프리팹 루트 연결을 검사한다.
 

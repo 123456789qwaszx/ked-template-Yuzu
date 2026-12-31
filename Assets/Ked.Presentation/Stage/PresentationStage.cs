@@ -9,15 +9,32 @@ public sealed class PresentationStage
     public readonly CharacterRoleAliasRegistry roleAliases = new();
 
     public readonly ActorMotionRegistry actorMotion = new();
+    public readonly CharacterViewRegistry views;
+
+    public PresentationStage(CharacterFocusTuningDBSO focus = null)
+    {
+        views = new CharacterViewRegistry(this, focus);
+    }
 
     // 슬롯에 딸린 이모지의 장부. 오브젝트는 슬롯의 리그 밑에 산다 — 리그가 부서지면 함께 부서진다.
     public readonly EmojiRigRegistry emojis = new();
+
+    public void RemoveOverlay(RigSpaceRefs space)
+    {
+        characterRigs.RemoveIn(space, key =>
+        {
+            if (castRegistry.TryPeekCharacter(key, out _)) castRegistry.UncastCharRig(key);
+            if (characterRigs.TryGetRig(key, out var rig))
+                emojis.RemoveAll(key, rig.CharacterPortrait_Shake, null);
+        });
+    }
 
     // 무대 위 모든 리그를 파괴하고 cast를 비운다.
     // session 경계(롤백 재시작, 에피소드 종료)에서만 호출.
     public void Clear()
     {
         actorMotion.Reset();
+        views.Reset();
         roleAliases.Clear();
         castRegistry.Clear();
         characterRigs.Clear();

@@ -64,6 +64,8 @@ namespace Ked.Presentation.Core
             ["actor.alpha"] = "actor_alpha",
             ["portrait.open"] = "portrait",
             ["portrait.close"] = "portrait_close",
+            ["cutin.view"] = "cutin_view",
+            ["portrait.view"] = "portrait_view",
             ["camera.zoom"] = "shot_zoom",
             ["camera.pan"] = "shot_pan",
             ["camera.focus"] = "shot_focus",

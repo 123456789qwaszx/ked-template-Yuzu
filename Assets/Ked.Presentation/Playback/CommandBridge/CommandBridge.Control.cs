@@ -2,6 +2,14 @@ using Ked.Presentation.Core;
 
 public sealed partial class StageCommandBridge
 {
+    private void EnqueueCharacterView(StageCommand command)
+    {
+        if (CharacterViewSpec.TryParse(command, UnitToken.DefaultReferenceStageWidth, out var view, out var reason))
+            Collect(new CharacterViewCommandSpec(view));
+        else
+            UnityEngine.Debug.LogWarning($"[StageCommandBridge] {command} — {reason}");
+    }
+
     private void EnqueueActorMotion(StageCommand command)
     {
         if (ActorMotion.TryParse(command, UnitToken.DefaultReferenceStageWidth, out var motion, out var reason))

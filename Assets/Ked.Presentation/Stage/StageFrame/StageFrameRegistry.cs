@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Ked.Presentation.Core;
 
 /// <summary>
 /// 무대 키 → 그 무대의 틀(컷인 창). 무대 리그가 선 무대마다 하나씩이다 — 이미 선 무대는 만들 때, 덮는 화면은 설 때 세우고 사라질 때 잊는다.
@@ -13,24 +14,26 @@ public sealed class StageFrameRegistry
     /// <summary>그림 팝업 — 화면 위의 그림. 무대의 틀과 같은 수명(조립부터 끝까지)이라 여기 둔다.</summary>
     public PopupLayer Popups { get; }
 
-    public StageFrameRegistry(StageRigRegistry stages, ActorMotionRegistry actorMotion = null)
+    public StageFrameRegistry(StageRigRegistry stages, ActorMotionRegistry actorMotion = null,
+        CharacterViewRegistry views = null)
     {
         _stages = stages;
         Popups = new PopupLayer(stages, actorMotion);
 
-        foreach (StageRigRefs stage in stages.All)
-            _frames[stage.StageKey] = StageFrameBuilder.Build(stage);
-
-        stages.OverlayBuilt += stage =>
+        void Register(StageRigRefs stage)
         {
-            StageCutInSlot slot = StageFrameBuilder.Build(stage);
+            StageCutInSlot slot = StageFrameBuilder.Build(stage, views);
             string stageKey = stage.StageKey;
 
             // 컷인이 닫히면 그 화면이 사라진다 — 판 · 인물까지(docs/PLAN_overlay-screens.md D6).
-            slot.Closed += () => stages.DestroyOverlay(stageKey);
+            if (stage.Role == StageRole.Overlay)
+                slot.Closed += () => stages.DestroyOverlay(stageKey);
 
             _frames[stageKey] = slot;
-        };
+        }
+
+        foreach (StageRigRefs stage in stages.All) Register(stage);
+        stages.OverlayBuilt += Register;
         stages.OverlayDestroyed += stageKey =>
         {
             if (_frames.TryGetValue(stageKey, out StageCutInSlot slot))

@@ -424,6 +424,7 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
             StageState captured = StageStateCapture.Capture(
                 _stage.characterRigs, _shotSystem, _tuning.BaseResolution);
             _stage.actorMotion.CopyTo(captured);
+            _stage.views.CopyTo(captured);
 
             // 샷이 무대에 쓴 것(카메라 · 층)까지 판정한다 — 기대값은 접힌 샷 의도를 코어 식으로 푼 값이다.
             StageViewSnapshot capturedView = StageStateCapture.CaptureStageView(_stageRigs, _stage.characterRigs);

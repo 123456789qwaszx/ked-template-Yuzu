@@ -75,6 +75,8 @@ namespace Ked.Presentation.Core
             }
 
             CompareShot(folded.Shot, captured.Shot, result);
+            CompareViews("cutin", folded.CutInViews, captured.CutInViews, result);
+            CompareViews("portrait", folded.PortraitViews, captured.PortraitViews, result);
 
             foreach (var pair in captured.ActorMotions)
             {
@@ -88,6 +90,28 @@ namespace Ked.Presentation.Core
             }
 
             return result;
+        }
+
+        private static void CompareViews(string kind,
+            IReadOnlyDictionary<string, CharacterViewSpec> expected,
+            IReadOnlyDictionary<string, CharacterViewSpec> actual, Result result)
+        {
+            foreach (var pair in expected)
+            {
+                var id = $"{kind}:{pair.Key}";
+                if (!actual.TryGetValue(pair.Key, out var captured))
+                {
+                    result.Mismatches.Add($"{id}: 장면에 연결된 뷰가 없다");
+                    continue;
+                }
+                var view = pair.Value;
+                if (view.Slot != captured.Slot || view.Focus != captured.Focus)
+                    result.Mismatches.Add($"{id}: {view.Slot}/{view.Focus} ≠ {captured.Slot}/{captured.Focus}");
+                CompareVec2(id, "offset", view.Offset, captured.Offset, PositionEpsilon, result);
+                CompareScalar(id, "zoom", view.Zoom, captured.Zoom, ScalarEpsilon, result);
+            }
+            foreach (string id in actual.Keys)
+                if (!expected.ContainsKey(id)) result.Mismatches.Add($"{kind}:{id}: 접힌 상태에 뷰가 없다");
         }
 
         /// <summary>

@@ -98,9 +98,11 @@ namespace Ked.Presentation.Core
         // 별칭 축: actor가 "@3" 같은 기호를 캐릭터/슬롯 키에 잇는다.
         private readonly Dictionary<string, string> _aliases;
 
-        // 초상 축: pose가 슬롯의 현재 변형을 정한다. 표정은 상태가 아니다 —
-        // 런타임 CastBinding도 변형만 들고, 표정은 커맨드마다 인자로 온다.
+        // pose로 정한 변형과 마지막으로 표시한 표정 키. 전환 중 두 그림의 혼합은 화면이 맡는다.
         private readonly Dictionary<string, string> _variantBySlot;
+        private readonly Dictionary<string, string> _emotionBySlot;
+        private readonly Dictionary<string, CharacterViewSpec> _cutInViews;
+        private readonly Dictionary<string, CharacterViewSpec> _portraitViews;
 
         // 컷인 축: 덮는 무대마다 컷인 끝 상태(열림/닫힘 · 판 · 자리 · 배율). 창 모션의 도중은 접지 않는다(docs/PLAN_cutin.md §6).
         private readonly Dictionary<string, CutInState> _cutIns;
@@ -118,6 +120,20 @@ namespace Ked.Presentation.Core
 
         /// <summary>무대 키 → 컷인 끝 상태. 한 번도 열지 않은 무대는 없다.</summary>
         public IReadOnlyDictionary<string, CutInState> CutIns => _cutIns;
+        public IReadOnlyDictionary<string, CharacterViewSpec> CutInViews => _cutInViews;
+        public IReadOnlyDictionary<string, CharacterViewSpec> PortraitViews => _portraitViews;
+
+        public void SetCharacterView(in CharacterViewSpec spec)
+        {
+            if (spec.IsClear) ClearCharacterView(spec.IsCutIn, spec.Id);
+            else (spec.IsCutIn ? _cutInViews : _portraitViews)[spec.Id] = spec;
+        }
+
+        public bool TryGetCharacterView(bool isCutIn, string id, out CharacterViewSpec spec)
+            => (isCutIn ? _cutInViews : _portraitViews).TryGetValue(id ?? "", out spec);
+
+        public bool ClearCharacterView(bool isCutIn, string id)
+            => (isCutIn ? _cutInViews : _portraitViews).Remove(id ?? "");
 
         /// <summary>무대 키 → 그림 팝업 끝 상태. 한 번도 열지 않은 무대는 없다.</summary>
         public IReadOnlyDictionary<string, PopupState> Popups => _popups;
@@ -145,6 +161,9 @@ namespace Ked.Presentation.Core
             _characterBySlot = new Dictionary<string, string>(StringComparer.Ordinal);
             _aliases = new Dictionary<string, string>(StringComparer.Ordinal);
             _variantBySlot = new Dictionary<string, string>(StringComparer.Ordinal);
+            _emotionBySlot = new Dictionary<string, string>(StringComparer.Ordinal);
+            _cutInViews = new Dictionary<string, CharacterViewSpec>(StringComparer.OrdinalIgnoreCase);
+            _portraitViews = new Dictionary<string, CharacterViewSpec>(StringComparer.Ordinal);
             _cutIns = new Dictionary<string, CutInState>(StringComparer.Ordinal);
             _popups = new Dictionary<string, PopupState>(StringComparer.Ordinal);
             _actorMotions = new Dictionary<string, ActorMotionState>(StringComparer.Ordinal);
@@ -165,6 +184,9 @@ namespace Ked.Presentation.Core
             _characterBySlot = new Dictionary<string, string>(source._characterBySlot, StringComparer.Ordinal);
             _aliases = new Dictionary<string, string>(source._aliases, StringComparer.Ordinal);
             _variantBySlot = new Dictionary<string, string>(source._variantBySlot, StringComparer.Ordinal);
+            _emotionBySlot = new Dictionary<string, string>(source._emotionBySlot, StringComparer.Ordinal);
+            _cutInViews = new Dictionary<string, CharacterViewSpec>(source._cutInViews, StringComparer.OrdinalIgnoreCase);
+            _portraitViews = new Dictionary<string, CharacterViewSpec>(source._portraitViews, StringComparer.Ordinal);
             _cutIns = new Dictionary<string, CutInState>(source._cutIns, StringComparer.Ordinal);
             _popups = new Dictionary<string, PopupState>(source._popups, StringComparer.Ordinal);
             _actorMotions = new Dictionary<string, ActorMotionState>(source._actorMotions, StringComparer.Ordinal);
@@ -295,6 +317,7 @@ namespace Ked.Presentation.Core
             Nodes.RemoveWithPrefix(prefix);
 
             ClearCast(slotKey);
+            _emotionBySlot.Remove(slotKey);
             ClearEmojis(slotKey);
 
             _attachments.Remove(slotKey);
@@ -330,19 +353,22 @@ namespace Ked.Presentation.Core
             if (string.IsNullOrEmpty(characterKey))
                 throw new ArgumentException("캐릭터 키가 비어 있다.", nameof(characterKey));
 
-            // 슬롯 재사용과 캐릭터 이동 양쪽을 정리해야 두 맵이 어긋나지 않는다.
-            if (_characterBySlot.TryGetValue(slotKey, out string previousCharacter))
-                _slotByCharacter.Remove(previousCharacter);
-
-            if (_slotByCharacter.TryGetValue(characterKey, out string previousSlot))
-                _characterBySlot.Remove(previousSlot);
-
+            // 덮는 화면의 독립 연기가 본편의 캐릭터명 명령을 가로채지 않는다.
+            // 먼저 선 덮는 화면도 뒤늦게 본편에 같은 배역이 오면 슬롯 키로는 계속 조작할 수 있다.
+            ClearCast(slotKey);
             _characterBySlot[slotKey] = characterKey;
-            _slotByCharacter[characterKey] = slotKey;
-
-            // 재배역은 변형을 비운다 — 런타임 CastRegistry.CastCharRig이 새 바인딩을
-            // 빈 변형으로 만드는 것과 같다. 뒤따르는 pose가 다시 채운다.
             _variantBySlot.Remove(slotKey);
+            if (_attachments.TryGetValue(slotKey, out var attachment) && attachment.StageKey == StageRoles.StudioStageKey)
+                return;
+            if (_slotByCharacter.TryGetValue(characterKey, out string previousSlot))
+            {
+                if (StageRoles.Of(attachment.StageKey ?? StageRoles.MainStageKey) == StageRole.Overlay)
+                    return;
+                if (!_attachments.TryGetValue(previousSlot, out var previous) ||
+                    StageRoles.Of(previous.StageKey) == StageRole.Main)
+                    _characterBySlot.Remove(previousSlot);
+            }
+            _slotByCharacter[characterKey] = slotKey;
         }
 
         /// <summary>
@@ -355,9 +381,20 @@ namespace Ked.Presentation.Core
                 return false;
 
             _characterBySlot.Remove(slotKey);
-            _slotByCharacter.Remove(characterKey);
+            if (_slotByCharacter.TryGetValue(characterKey, out string current) && current == slotKey)
+                _slotByCharacter.Remove(characterKey);
             _variantBySlot.Remove(slotKey);
+            _emotionBySlot.Remove(slotKey);
             return true;
+        }
+
+        public string GetEmotion(string slotKey)
+            => slotKey != null && _emotionBySlot.TryGetValue(slotKey, out var key) ? key : null;
+
+        public void SetEmotion(string slotKey, string emotion)
+        {
+            if (string.IsNullOrEmpty(emotion)) _emotionBySlot.Remove(slotKey);
+            else _emotionBySlot[slotKey] = PortraitKeyNormalizer.EmotionCode(emotion);
         }
 
         /// <summary>pose — 슬롯의 현재 초상 변형. 빈 값이면 기본 변형으로 되돌린다.</summary>

@@ -2,6 +2,8 @@
 
 공통 버튼·모션·효과음과 모달·빠른 창의 변경 사항은 [R01~R06 기록](UI-R01-R06.ko.md)을 먼저 확인한다. 이 문서의 이전 구현 설명은 해당 기록과 대조한다.
 
+출력기와 창의 수명은 [R07](R07-PRINTERS.ko.md), 하나의 캐릭터를 본편·컷인·초상에 동시에 표시하는 방법과 검증 상태는 [R08](R08-CHARACTER-VIEWS.ko.md)을 확인한다.
+
 ## UI와 런타임 수정 위치
 
 Unity Play는 이 저장소 안의 소스를 사용한다. 새 화면 전용 코드를 추가하기 전에 `Assets/Classic/UI/Common`과 아래 두 폴더에서 기존 구현과 호출부를 확인한다.
@@ -32,7 +34,7 @@ Unity Play는 이 저장소 안의 소스를 사용한다. 새 화면 전용 코
 - [play.yarn](../Assets/Classic/Dialogue/play.yarn)의 start 노드에 대사와 연출 명령을 쓴다. 기존 줄을 수정할 때는 `#line:` ID를 유지하고 추가한 줄에는 고유 ID를 준다. [play.progression.json](../Assets/Classic/Dialogue/play.progression.json)은 시작 노드를 지정한다.
 - [PlayScreen.prefab](../Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab)의 PlayScreen → Printers에서 Main과 사전 배치 창(Placed), 동적 생성용 프리팹(Templates)을 연결한다. [PlayDialogueView.prefab](../Assets/Classic/UI/Screens/Play/Prefabs/PlayDialogueView.prefab)에서 배경, 본문 칸(DialogueTextViewport), 화자(Speaker), 글자 크기와 NextMarker를 편집한다. 초상과 자막은 같은 폴더의 PlayPortraitView와 PlaySubtitleView에서 편집한다. 각 창의 PlayDialogueView → Default Layout에서 Surface(일반), Portrait(초상), Caption(자막) 중 하나를 고른다. 창 ID나 프리팹 키를 바꿔도 이 설정은 유지된다.
 - [Ked.PlayScreenLayout.asset](../Assets/Classic/UI/Screens/Play/Presentation/Ked.PlayScreenLayout.asset)에는 하단 조작 메뉴 HudControls 배치만 남겨 두었다.
-- [KedSurfaceLayoutPresetDB.asset](../Assets/Classic/Settings/KedSurfaceLayoutPresetDB.asset)의 Use Prefab Layout이 켜진 항목은 창에서 글자 배치를 읽는다. Bare, OnlyText, BlackBook은 기존 별도 배치를 사용한다. 초상 마스크는 창 안에서, 초상 위치와 크기는 [PortraitFramePreset.asset](../Assets/Classic/Settings/PortraitFramePreset.asset)에서 조정한다. 출력기 선택과 수명은 [R07 출력 규칙](R07-PRINTERS.ko.md)을 확인한다.
+- [KedSurfaceLayoutPresetDB.asset](../Assets/Classic/Settings/KedSurfaceLayoutPresetDB.asset)의 Use Prefab Layout이 켜진 항목은 창에서 글자 배치를 읽는다. Bare, OnlyText, BlackBook은 기존 별도 배치를 사용한다. 초상 마스크와 표시 위치·크기는 창 프리팹의 PortraitFrame에서, 독립 촬영 구도는 [PortraitFramePreset.asset](../Assets/Classic/Settings/PortraitFramePreset.asset)에서 조정한다.
 - 이전 로고, 배경, 마스코트, 고정 문구, 작품 전용 음악과 표지 처리, 지난 시안 및 화면 캡처를 제거했다. 기본 판은 기존 프리팹 연결과 입력 상태를 구분하기 위한 단색 자원이다. 일부 조작 아이콘, 설정의 글꼴 확인용 문자, 기존 화면 구조와 좌표는 남아 있다. 현재 외형은 확정 시안이 아니다.
 - 창 크기별 검토에서 발견한 4:3 대사와 HUD 겹침, 선택지 4개일 때 위아래가 잘리는 현상은 이전 구현에서의 관찰이다. 이번 제거 작업은 그 배치를 수정하지 않았다.
 - [입력과 화면 책임](UI-OWNERSHIP.ko.md), [설정 및 HUD 프리팹 안내](../Assets/Classic/README.md)를 기능 파악에 쓸 수 있다. 편집할 위치는 [타이틀](../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs), [설정](../Assets/Classic/UI/Screens/Yuzu/Prefabs), [본편](../Assets/Classic/UI/Screens/Play/Prefabs)이다.
@@ -42,6 +44,6 @@ Unity Play는 이 저장소 안의 소스를 사용한다. 새 화면 전용 코
 
 Unity 6000.3.16f1에서 위 씬을 열고 Play를 누른다. 설정 탭 전환과 복귀를 확인한다. 기존에 열려 있던 씬의 직렬화 상태가 다르면 디스크에 저장된 씬 경로부터 확인한다. 공통 Unity 패키지는 [Packages/manifest.json](../Packages/manifest.json)을 따른다. 외부 데이터 제작 도구를 실행할 필요는 없다.
 
-[에디터 검증 코드](../Assets/Classic/Scripts/Editor/YuzuEditorTests.cs)의 `StandaloneSceneOpensTitleAndSettings`가 실제 Play 모드로 진입한다. 작업자의 열린 씬을 건드리지 않도록 배치 모드에서 실행한다.
+Unity Test Runner의 EditMode에서 `Ked.Samples.UI.Tests.EditMode`와 `Ked.Presentation.Tests.EditMode`를 확인한다. 출력기와 프리팹 연결은 [PlayPrinterCatalogTests.cs](../Assets/Classic/Tests/EditMode/PlayPrinterCatalogTests.cs)에서 검사한다. 이전 Play 진입 시험은 56e63cd에서 제거됐다.
 
-이번 검증은 `sample-project`가 없는 별도 Unity 프로젝트 사본에서 수행했다. 에디터 테스트 105개가 통과했다. 그중 Play 진입 시험에서 타이틀과 설정, 탭 10개, 키 배정 취소, 포커스 복귀를 확인했다. 그래픽 출력 없이 실행한 기능 검사다. 화면 외형과 실기 조작감에 대한 승인을 의미하지 않는다.
+이전 단계에서는 `sample-project`가 없는 별도 Unity 프로젝트 사본에서 에디터 테스트 105개가 통과했다. 그중 Play 진입 시험에서 타이틀과 설정, 탭 10개, 키 배정 취소, 포커스 복귀를 확인했다. 그래픽 출력 없이 실행한 과거 기록이다. 현재 구도 기능의 확인 범위는 [R08 검증 결과](R08-CHARACTER-VIEWS.ko.md)를 참조한다.

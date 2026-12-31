@@ -220,32 +220,17 @@ public sealed class InlineCommandTrack : ILineRevealHandler
         new(lineId, lifetime, _anchors, ReadPreviewAnchor, capture, _playbackDriver.TryApplyPreview);
 
     // 앵커 하나를 통째로 해석해야 같은 묶음의 slot과 cast가 뒤 명령의 대상 판정에 쓰인다.
-    private LinePreviewSession.Batch ReadPreviewAnchor(LineAnchor anchor)
+    internal LinePreviewSession.Batch ReadPreviewAnchor(LineAnchor anchor)
     {
         bool partial = false;
         var specs = new List<CommandSpecBase>();
         foreach (AtCommand at in anchor.Commands)
         {
-            switch (at.Command.Name)
-            {
-                case "voice": case "stop_voice": case "sfx": case "stop_all_sfx": case "bgm": case "stop_bgm":
-                    continue;
-                case "actor": case "slot": case "cast": case "pose": case "face": case "face_swap":
-                case "place": case "char_move_to": case "left": case "right": case "up": case "down": case "move_reset":
-                case "focus_move": case "focus_scale": case "focus_reset":
-                case "dim": case "stage_dim": case "stage_dim_reset":
-                case "fade": case "fade_in": case "fade_out":
-                case "bg_spawn": case "bg_sprite": case "bg_move": case "bg_fade_in": case "bg_fade_out":
-                case "shot_reset": case "shot_reset_all": case "shot_dolly": case "shot_track":
-                case "pause": case "screen_cover": case "screen_cover_clear":
-                    if (!_bridge.TryParseInline(at.Command, at.ToString(), specs))
-                        partial = true;
-                    break;
-                default:
-                    partial = true;
-                    Debug.LogWarning($"[시각 미리 보기] 지원하지 않는 명령을 건너뛴다. {at}");
-                    break;
-            }
+            // 소리는 정지 화면에서 재생하지 않는다. 시각 명령은 재생과 같은 표를 사용한다.
+            if (at.Command.Name is "voice" or "stop_voice" or "sfx" or "stop_all_sfx" or "bgm" or "stop_bgm")
+                continue;
+            if (!_bridge.TryParseInline(at.Command, at.ToString(), specs))
+                partial = true;
         }
 
         var cues = new List<(CommandSpecBase, float)>(specs.Count);

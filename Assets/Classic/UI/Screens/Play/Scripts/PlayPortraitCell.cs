@@ -1,20 +1,31 @@
 using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 대사창의 초상 칸 — 자리와 크기를 프레임마다 다시 맞춘다. PlayDialogueBox가 칸을 세울 때 붙인다.
-    /// 값은 앱이 넘긴 함수가 낸다(대사창 그림의 왼쪽 아래 귀 기준, 캔버스 px). 값의 집을 재생 중에 고치면 바로 따라가고,
-    /// 대사창의 자리가 바뀌어도(화면 크기) 귀에 붙어 있다. 칸의 모양은 찍힌 그림과 같은 비율로 온다 — 찌그러지지 않는다.
-    /// 칸은 초상의 창(대사창 안쪽 모양의 마스크 — PlaySpec) 안에 서서 아래 · 옆이 대사창 모양으로 잘리고, 위로는 대사창 밖으로 솟는다(머리).
-    /// 창이 없는 옛 프리팹에서는 대사창 그림의 형제로 서고 잘리지 않는다. 귀는 칸의 부모 좌표로 옮겨 잰다 — 어느 쪽이든 같은 자리다.
+    /// 프리팹의 초상 표시 영역은 그대로 두고 독립 촬영 결과만 안쪽에 맞춘다.
+    /// 표시 영역이 없는 기존 창은 대사창 기준 좌표를 사용한다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayPortraitCell : MonoBehaviour
     {
         private RectTransform _box;
         private Func<Rect> _readCell;
+        private RawImage _image;
+        private AspectRatioFitter _fit;
+
+        internal void BindToFrame(RawImage image)
+        {
+            _image = image;
+            if (!_fit)
+            {
+                _fit = gameObject.AddComponent<AspectRatioFitter>();
+                _fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            }
+            Fit();
+        }
 
         public void Bind(RectTransform box, Func<Rect> readCell)
         {
@@ -24,10 +35,25 @@ namespace Ked.Samples.UI
             Fit();
         }
 
+        internal void Unbind()
+        {
+            _box = null;
+            _readCell = null;
+            enabled = false;
+        }
+
         private void LateUpdate() => Fit();
 
         private void Fit()
         {
+            if (_fit)
+            {
+                // 촬영 크기를 바꿀 때 텍스처 객체는 유지된다. 비율이 달라지면 자식 그림만 다시 맞춘다.
+                if (_image.enabled && _image.texture && _image.texture.height > 0)
+                    _fit.aspectRatio = (float)_image.texture.width / _image.texture.height;
+                return;
+            }
+
             if (_readCell == null)
                 return;
 

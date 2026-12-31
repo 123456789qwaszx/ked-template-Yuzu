@@ -31,9 +31,9 @@ public sealed partial class StageCommandBridge
     {
         string stageKey = StageKeyParser.ParseStage(stage);
 
-        if (StageRoles.Of(stageKey) == StageRole.Main)
+        if (!StageRoles.CanOpenCutIn(stageKey))
         {
-            Debug.LogWarning($"[StageCommandBridge] <<cutin_open>> 본 무대({stageKey})에는 컷인을 열 수 없다 — 덮는 무대(stage01 · stage02)에 쓴다. 건너뛴다.");
+            Debug.LogWarning($"[StageCommandBridge] <<cutin_open>> 예약된 무대({stageKey})에는 컷인을 열 수 없다 — 덮는 무대(stage01 · stage02)에 쓴다. 건너뛴다.");
             return;
         }
 
@@ -99,9 +99,9 @@ public sealed partial class StageCommandBridge
     {
         string stageKey = StageKeyParser.ParseStage(stage);
 
-        if (StageRoles.Of(stageKey) == StageRole.Main)
+        if (!StageRoles.CanOpenCutIn(stageKey))
         {
-            Debug.LogWarning($"[StageCommandBridge] <<cutin_close>> 본 무대({stageKey})에는 컷인이 없다. 건너뛴다.");
+            Debug.LogWarning($"[StageCommandBridge] <<cutin_close>> 예약된 무대({stageKey})에는 컷인이 없다. 건너뛴다.");
             return;
         }
 
@@ -113,9 +113,9 @@ public sealed partial class StageCommandBridge
     {
         string stageKey = StageKeyParser.ParseStage(stage);
 
-        if (StageRoles.Of(stageKey) == StageRole.Main)
+        if (!StageRoles.CanOpenCutIn(stageKey))
         {
-            Debug.LogWarning($"[StageCommandBridge] <<bigcard_open>> 본 무대({stageKey})에는 큰 카드를 열 수 없다 — 덮는 화면에 쓴다. 건너뛴다.");
+            Debug.LogWarning($"[StageCommandBridge] <<bigcard_open>> 예약된 무대({stageKey})에는 큰 카드를 열 수 없다 — 덮는 화면에 쓴다. 건너뛴다.");
             return;
         }
 
@@ -162,9 +162,9 @@ public sealed partial class StageCommandBridge
     {
         string stageKey = StageKeyParser.ParseStage(stage);
 
-        if (StageRoles.Of(stageKey) == StageRole.Main)
+        if (!StageRoles.CanOpenCutIn(stageKey))
         {
-            Debug.LogWarning($"[StageCommandBridge] <<cutin_panel>> 본 무대({stageKey})에는 컷인이 없다. 건너뛴다.");
+            Debug.LogWarning($"[StageCommandBridge] <<cutin_panel>> 예약된 무대({stageKey})에는 컷인이 없다. 건너뛴다.");
             return;
         }
 

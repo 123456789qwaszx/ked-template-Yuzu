@@ -60,6 +60,7 @@ namespace Ked.Presentation.Core
             }
 
             state.SetAttachment(slotKey, new SlotAttachment(stageKey));
+            state.SetEmotion(slotKey, null);
 
             // 처음 깊이 — 세울 때 적은 숫자(level 눈금). 생략하면 인물 mid(14) · 배경 far(0), 읽지 못해도 그 생략값이다.
             // 다시 세운 슬롯도 여기로 돌아간다(새 리그다). 런타임 StageKeyParser.ParseSlotDepth와 같은 값이다.

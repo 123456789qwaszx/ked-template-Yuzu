@@ -22,6 +22,8 @@ public sealed partial class StageCommandBridge
         ["pause"] = c => EnqueueWaitSpec(c.Arg(0)),
         ["actor"] = c => EnqueuePresentationActorAliasSpec(c.Arg(0), c.Arg(1)),
         ["actor_move"] = EnqueueActorMotion,
+        ["cutin_view"] = EnqueueCharacterView,
+        ["portrait_view"] = EnqueueCharacterView,
         ["actor_scale"] = EnqueueActorMotion,
         ["actor_rotate"] = EnqueueActorMotion,
         ["actor_alpha"] = EnqueueActorMotion,

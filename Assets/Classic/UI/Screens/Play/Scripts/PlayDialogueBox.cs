@@ -33,9 +33,10 @@ namespace Ked.Samples.UI
         private readonly GameObject _rule;
         private readonly GameObject _shade;
 
-        // 초상 칸은 처음 쓰일 때 세운다 — 프리팹에 두지 않는다(초상을 안 쓰는 대본에는 없다).
+        // 프레임은 프리팹이 소유한다. 독립 촬영용 그림만 처음 쓸 때 만든다.
         private RawImage _portrait;
         private bool _portraitsEnabled = true;
+        private bool _authoredPortraitActive;
         private PlayPortraitCell _portraitCell;
 
         // 초상의 창 — 대사창 안쪽 모양의 UI Mask(BindPortraitMask). 프리팹에 없으면 null이다(빌더로 다시 굽기 전):
@@ -113,11 +114,13 @@ namespace Ked.Samples.UI
         }
 
         public RectTransform Root => _root;
+        public RectTransform PortraitFrame { get; private set; }
         public bool PortraitVisible => _portrait != null && _portrait.isActiveAndEnabled;
         public void EnablePortrait(bool show)
         {
             _portraitsEnabled = show;
-            if (_portrait) _portrait.canvasRenderer.SetAlpha(show ? 1 : 0);
+            if (PortraitFrame) KedUIUtil.SetActive(PortraitFrame, show && _authoredPortraitActive);
+            else if (_portrait) _portrait.canvasRenderer.SetAlpha(show ? 1 : 0);
         }
         public CanvasGroup Group => _group;
         public float VisibleAlpha { get; }
@@ -339,16 +342,20 @@ namespace Ked.Samples.UI
         }
 
         /// <summary>
-        /// 초상 칸에 그림을 보인다. null이면 끈다. 칸은 대사창 그림 바로 위에 서고, 대사창의 자식이라 대사창과 함께 보이고 숨는다.
-        /// 자리와 크기는 앱이 넘긴 readCell이 정한다(대사창 그림의 왼쪽 아래 귀 기준, 캔버스 px) — 칸이 프레임마다 다시 읽는다.
-        /// 아래 · 옆은 찍힌 범위의 변에서 잘려 있고, 위로는 칸이 대사창 밖으로 솟는다(머리). 재질이 없으면 기본 UI 재질이다.
+        /// 독립 촬영 결과를 표시한다. 그림을 지워도 같은 프레임의 공유 연기는 유지한다.
+        /// 프레임이 없는 기존 창만 대사창 그림의 왼쪽 아래를 기준으로 readCell을 적용한다.
         /// </summary>
         public void SetPortrait(Texture texture, Func<Rect> readCell, Material material)
         {
-            if (texture == null || readCell == null)
+            if (texture == null || (!PortraitFrame && readCell == null))
             {
                 if (_portrait != null)
+                {
+                    _portraitCell.Unbind();
                     _portrait.enabled = false;
+                    _portrait.texture = null;
+                    _portrait.material = null;
+                }
 
                 return;
             }
@@ -358,9 +365,15 @@ namespace Ked.Samples.UI
 
             _portrait.texture = texture;
             _portrait.material = material;
-            _portraitCell.Bind(_box != null ? _box.rectTransform : null, readCell);
             _portrait.enabled = true;
-            EnablePortrait(_portraitsEnabled);
+            _portraitCell.enabled = true;
+            if (PortraitFrame)
+                _portraitCell.BindToFrame(_portrait);
+            else
+            {
+                _portraitCell.Bind(_box != null ? _box.rectTransform : null, readCell);
+                EnablePortrait(_portraitsEnabled);
+            }
         }
 
         /// <summary>
@@ -384,18 +397,21 @@ namespace Ked.Samples.UI
         /// 초상의 창을 묶는다 — 초상 칸이 그 안에 서서 아래 · 옆이 대사창 모양으로 잘린다(위로는 솟는다). 칸을 세우기 전에 부른다.
         /// null이면(옛 프리팹) 묶지 않는다.
         /// </summary>
-        public void BindPortraitMask(RectTransform mask)
+        public void BindPortraitMask(RectTransform mask, RectTransform frame = null)
         {
+            PortraitFrame = frame;
+            _authoredPortraitActive = frame && frame.gameObject.activeSelf;
             _portraitMask = mask;
             _portraitMaskComponent = mask != null ? mask.GetComponent<Mask>() : null;
             _portraitMaskGraphic = mask != null ? mask.GetComponent<Graphic>() : null;
             ApplyPortraitMask();
         }
 
-        // 창은 대사창 그림이 서는 틀(Box)에서만 자른다. 끌 때는 Mask와 그 그림을 함께 끈다 — 그림만 끄면 자식이 모두 가려지고,
-        // Mask만 끄면 그림(흰 면)이 보인다.
+        // 프리팹에 둔 초상 프레임은 독립적으로 잘라야 한다. 대사 배치를 바꿔도 마스크와 그림 설정을 유지한다.
+        // 이전 창만 대사창 그림의 유무에 맞춰 마스크와 그림을 함께 전환한다.
         private void ApplyPortraitMask()
         {
+            if (PortraitFrame) return;
             bool on = _frame == PlayDialogueFrame.Box;
 
             if (_portraitMaskComponent != null)
@@ -409,8 +425,9 @@ namespace Ked.Samples.UI
         {
             // 초상의 창이 있으면 그 안에 선다. 없으면 대사창 그림의 형제로, 바로 다음 순서에 선다 — 그림보다 위, 뒤의 형제(이름표 · 글자)보다 아래.
             // 초상의 창도 대사창 그림 바로 다음 형제라 그리는 차례는 같다.
-            Transform parent = _portraitMask != null ? _portraitMask : _box != null ? _box.transform.parent : _root;
-            int siblingIndex = _portraitMask != null ? 0 : _box != null ? _box.transform.GetSiblingIndex() + 1 : 0;
+            var mount = PortraitFrame ? PortraitFrame : _portraitMask;
+            Transform parent = mount ? mount : _box != null ? _box.transform.parent : _root;
+            int siblingIndex = mount ? 0 : _box != null ? _box.transform.GetSiblingIndex() + 1 : 0;
 
             GameObject go = new("PortraitCell", typeof(RectTransform), typeof(RawImage), typeof(PlayPortraitCell));
             RectTransform rect = (RectTransform)go.transform;
@@ -418,7 +435,7 @@ namespace Ked.Samples.UI
             rect.SetSiblingIndex(siblingIndex);
 
             rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = Vector2.zero;
+            rect.pivot = PortraitFrame ? new Vector2(0.5f, 0.5f) : Vector2.zero;
 
             _portrait = go.GetComponent<RawImage>();
             _portrait.raycastTarget = false;

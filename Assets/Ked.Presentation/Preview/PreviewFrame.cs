@@ -9,11 +9,17 @@ namespace Ked.Presentation.Preview
     {
         public StageState State { get; }
         public IReadOnlyList<PreviewSlot> Slots { get; }
+        // 촬영소의 인물이 본편 무대에 한 번 더 나타나지 않게 분리한다.
+        public PreviewSlot StudioPortrait { get; }
 
         internal PreviewFrame(StageState state, IReadOnlyDictionary<string, string> images, LayerProfileCurve profile)
         {
             State = state;
-            Slots = state.Slots.Select(id => new PreviewSlot(state, id, images, profile))
+            if (state.TryGetAttachment(StageRoles.PortraitSlotKey, out var portrait) &&
+                portrait.StageKey == StageRoles.StudioStageKey)
+                StudioPortrait = new PreviewSlot(state, StageRoles.PortraitSlotKey, images, profile);
+            Slots = state.Slots.Where(id => state.GetAttachment(id).StageKey != StageRoles.StudioStageKey)
+                .Select(id => new PreviewSlot(state, id, images, profile))
                 .OrderBy(item => item.Depth).ToArray();
         }
     }
@@ -53,8 +59,9 @@ namespace Ked.Presentation.Preview
             string image = Key(NodeTargets.PortraitImageNodeId);
             var pivot = tree.GetState(image).Pivot;
             var size = tree.GetRectSize(image);
-            var camera = ShotLayoutMath.SolveCamera(state.Shot);
-            var layer = ShotLayoutMath.SolveLayer(state.Shot, Depth, profile);
+            var shot = StageRoles.Of(Stage) == StageRole.Main ? state.Shot : ShotIntentState.Default;
+            var camera = ShotLayoutMath.SolveCamera(shot);
+            var layer = ShotLayoutMath.SolveLayer(shot, Depth, profile);
             Vec2 Project(float x, float y)
             {
                 var local = new Vec3((x - pivot.X) * size.X, (y - pivot.Y) * size.Y, 0);

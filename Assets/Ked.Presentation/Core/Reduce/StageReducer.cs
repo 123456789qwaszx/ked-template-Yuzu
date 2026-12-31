@@ -151,6 +151,30 @@ namespace Ked.Presentation.Core
                 case "printer_spawn":
                 case "printer_release": return ResetPrinterMotion(state, cmd, out reason);
 
+                case "cutin_view":
+                case "portrait_view":
+                    if (!CharacterViewSpec.TryParse(cmd, tuning.ReferenceStageWidth, out var view, out reason))
+                        return false;
+                    if (view.IsCutIn &&
+                        (!state.TryGetCutIn(view.Id, out var frame) || !frame.IsOpen))
+                    {
+                        reason = $"{view.Id}에 열린 컷인이 없다";
+                        return false;
+                    }
+                    state.SetCharacterView(view);
+                    return true;
+                case "portrait": return ApplyStudioPortrait(state, cmd, tuning, out reason);
+                case "portrait_close":
+                    if (!state.TryGetAttachment(StageRoles.PortraitSlotKey, out var studio) ||
+                        studio.StageKey != StageRoles.StudioStageKey)
+                    {
+                        reason = "촬영소에 초상 인물이 없다";
+                        return false;
+                    }
+                    state.Apply(NodeTargets.FadeOut(StageState.NodeKeyOf(
+                        StageRoles.PortraitSlotKey, NodeTargets.PortraitParentNodeId)));
+                    return true;
+
                 // 초상 축. 브리지: pose(target, variant) / face(target, emotion) /
                 //                  face_swap(target, emotion, duration)
                 case "pose": return ApplyPose(state, cmd, tuning, out reason);

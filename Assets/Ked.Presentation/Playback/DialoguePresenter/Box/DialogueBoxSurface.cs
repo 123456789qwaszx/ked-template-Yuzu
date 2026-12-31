@@ -6,13 +6,28 @@ using UnityEngine;
 /// 대사창의 표면 — 대사창 뷰를 감싸고, 그 줄의 배치와 초상 칸을 얹은 뒤 글을 넣는다.
 /// 컨트롤러는 이 차례를 모른다(IPresentationLineSurface).
 /// </summary>
-public sealed class DialogueBoxSurface : IPresentationLineSurface
+public sealed class DialogueBoxSurface : IPresentationLineSurface, IPresentationPrinterBinding
 {
     private readonly IPresentationDialogueBoxView _box;
     private readonly DialogueSurfaceLayoutPresetDBSO _surfaceLayoutDb;
 
     // 초상 칸을 켜는 배치(Entry.usePortrait)의 줄에 그림을 내는 촬영소. 없으면(null) 초상 칸은 늘 꺼져 있다.
     private readonly PortraitStudio _portraitStudio;
+    private bool _visible;
+    private bool _studioLayout;
+    private bool _shared;
+
+    public System.IDisposable BindPrinter(string id)
+    {
+        if (!_portraitStudio) return null;
+        var frame = (_box as IPresentationPortraitView)?.PortraitFrame;
+        return _portraitStudio.Register(id, frame, () => _visible, () => _studioLayout && !_shared,
+            shared =>
+            {
+                _shared = shared;
+                ApplyPortrait();
+            });
+    }
 
     public DialogueBoxSurface(
         IPresentationDialogueBoxView box,
@@ -54,7 +69,8 @@ public sealed class DialogueBoxSurface : IPresentationLineSurface
 
         DialogueSurfaceLayoutPresetDBSO.Entry layout = LayoutFor(content.Appearance);
         _box.ApplySurfaceLayout(layout);
-        ApplyPortraitFor(layout);
+        _studioLayout = layout.usePortrait;
+        ApplyPortrait();
 
         if (!layout.nameInLine)
         {
@@ -76,13 +92,22 @@ public sealed class DialogueBoxSurface : IPresentationLineSurface
 
     public void CloseImmediate()
     {
+        _visible = _studioLayout = false;
         _box.SetVisibleImmediate(false);
         _box.SetPortrait(null, null);
     }
 
-    public void SetVisibleImmediate(bool visible) => _box.SetVisibleImmediate(visible);
+    public void SetVisibleImmediate(bool visible)
+    {
+        _visible = visible;
+        _box.SetVisibleImmediate(visible);
+    }
     public void PrepareHidden() => _box.PrepareHidden();
-    public Awaitable FadeInAsync(float duration, CancellationToken token) => _box.FadeInAsync(duration, token);
+    public Awaitable FadeInAsync(float duration, CancellationToken token)
+    {
+        _visible = true;
+        return _box.FadeInAsync(duration, token);
+    }
     public Awaitable FadeOutAsync(float duration, CancellationToken token) => _box.FadeOutAsync(duration, token);
 
     private DialogueSurfaceLayoutPresetDBSO.Entry LayoutFor(in LineAppearance appearance)
@@ -107,11 +132,10 @@ public sealed class DialogueBoxSurface : IPresentationLineSurface
         return layout;
     }
 
-    // 초상 칸은 그 줄의 배치가 켜고 끈다(Entry.usePortrait) — 무대 커맨드가 아니고, 종류 이름을 여기서 가려 쓰지도 않는다.
-    // 내용을 얹는 자리(ShowLine)에서 함께 바뀌므로 종류가 바뀌는 줄에서는 대사창이 사라진 틈에 켜지고 꺼진다.
-    private void ApplyPortraitFor(in DialogueSurfaceLayoutPresetDBSO.Entry layout)
+    // 공유 슬롯을 연결하면 표시 프레임을 그 슬롯에 맡긴다. 해제하면 현재 배치의 독립 초상으로 복귀한다.
+    private void ApplyPortrait()
     {
-        if (!layout.usePortrait || _portraitStudio == null)
+        if (_shared || !_studioLayout || _portraitStudio == null)
         {
             _box.SetPortrait(null, null);
             return;

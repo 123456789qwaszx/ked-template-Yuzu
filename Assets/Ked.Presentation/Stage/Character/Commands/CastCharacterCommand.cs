@@ -32,7 +32,13 @@ public sealed class CastCharacterCommand : CommandBase
 
     protected override IEnumerator ExecuteInner(CommandRunScope scope)
     {
-        _stage.castRegistry.CastCharRig(_spec.roleKey, _spec.characterKey, claimCharacterKey: !_spec.slotOnly);
+        // 별도 무대에 선 같은 인물은 기존 이름의 주인을 바꾸지 않는다. 슬롯 키로 각각 연기할 수 있다.
+        bool claim = !_spec.slotOnly;
+        if (claim && _stage.characterRigs.TryGetRig(_spec.roleKey, out var rig) &&
+            rig.Space != null && rig.Space.Key != Ked.Presentation.Core.StageRoles.MainStageKey &&
+            _stage.castRegistry.TryGetSlotKey(_spec.characterKey, out string owner) && owner != _spec.roleKey)
+            claim = false;
+        _stage.castRegistry.CastCharRig(_spec.roleKey, _spec.characterKey, claim);
         yield break;
     }
 }

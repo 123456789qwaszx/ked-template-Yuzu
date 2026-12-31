@@ -55,6 +55,100 @@ namespace Ked.Classic.Tests
         }
 
         [Test]
+        public void PortraitFramesBelongToTheirWindowsAndFollowTheUserSetting()
+        {
+            var adapters = new PlayScreenAdapters(_screen, null);
+            var catalog = adapters.Printers;
+            Assert.IsTrue(catalog.TryGetPlaced("Portrait", out var portrait));
+            Assert.IsTrue(catalog.TryGetPlaced("Subtitle", out var caption));
+            var main = ((IPresentationPortraitView)adapters.DialogueBox).PortraitFrame;
+            var placed = ((IPresentationPortraitView)portrait).PortraitFrame;
+            Assert.IsNull(((IPresentationPortraitView)caption).PortraitFrame);
+            Assert.AreNotSame(main, placed);
+            Assert.IsTrue(placed.parent.TryGetComponent<Mask>(out _));
+            Assert.AreEqual(Vector2.zero, placed.anchorMin);
+            Assert.AreEqual(Vector2.one, placed.anchorMax);
+            Assert.AreEqual(Vector2.zero, placed.sizeDelta);
+
+            adapters.DialogueBox.ApplySurfaceLayout(_layouts.FindByKind(DialogueBoxKind.Bare));
+            Assert.IsTrue(main.parent.GetComponent<Mask>().enabled);
+            Assert.IsTrue(main.parent.GetComponent<Image>().enabled);
+
+            _screen.EnablePortraits(false);
+            Assert.IsFalse(main.gameObject.activeSelf);
+            Assert.IsFalse(placed.gameObject.activeSelf);
+            Assert.IsTrue(catalog.TryCreate("Portrait", "Aside", out var clone));
+            var dynamicFrame = ((IPresentationPortraitView)clone).PortraitFrame;
+            Assert.AreNotSame(placed, dynamicFrame);
+            Assert.IsFalse(dynamicFrame.gameObject.activeSelf);
+            _screen.EnablePortraits(true);
+            Assert.IsTrue(main.gameObject.activeSelf);
+            Assert.IsTrue(placed.gameObject.activeSelf);
+            Assert.IsTrue(dynamicFrame.gameObject.activeSelf);
+            catalog.Release("Aside");
+            Assert.IsTrue(dynamicFrame == null);
+            Assert.IsTrue(placed != null);
+        }
+
+        [Test]
+        public void CapturedTextureFitsInsideTheAuthoredFrameAndCanYieldToSharedActing()
+        {
+            var box = _screen.Dialogue;
+            var frame = box.PortraitFrame;
+            frame.anchoredPosition = new Vector2(6, -15);
+            frame.sizeDelta = new Vector2(-40, -50);
+            var texture = new Texture2D(64, 32);
+            try
+            {
+                box.SetPortrait(texture, () => throw new System.InvalidOperationException(), null);
+                var picture = frame.GetComponentInChildren<RawImage>(true);
+                Assert.IsNotNull(picture);
+                Assert.IsFalse(picture.raycastTarget);
+                Assert.IsTrue(picture.TryGetComponent<AspectRatioFitter>(out var fit));
+                Assert.AreEqual(AspectRatioFitter.AspectMode.FitInParent, fit.aspectMode);
+                Assert.AreEqual(2f, fit.aspectRatio);
+                box.SetPortrait(null, null, null);
+                Assert.IsFalse(picture.enabled);
+                Assert.IsFalse(picture.GetComponent<PlayPortraitCell>().enabled);
+                Assert.IsNull(picture.texture);
+                Assert.IsTrue(frame.gameObject.activeSelf);
+                box.SetPortrait(Texture2D.whiteTexture, null, null);
+                Assert.IsTrue(picture.enabled);
+                Assert.IsTrue(picture.GetComponent<PlayPortraitCell>().enabled);
+                Assert.AreEqual(1f, fit.aspectRatio);
+                Assert.AreEqual(1, frame.GetComponentsInChildren<RawImage>(true).Length);
+                Assert.AreEqual(new Vector2(6, -15), frame.anchoredPosition);
+                Assert.AreEqual(new Vector2(-40, -50), frame.sizeDelta);
+            }
+            finally
+            {
+                Object.DestroyImmediate(texture);
+            }
+        }
+
+        [Test]
+        public void LegacyWindowUsesCellGeometryOnlyWhenTheFrameIsUnassigned()
+        {
+            var view = _screen.transform.Find("SafeAreaRoot/HudRoot/PlayDialogueView").GetComponent<PlayDialogueView>();
+            var serialized = new SerializedObject(view);
+            var property = serialized.FindProperty("portraitFrame");
+            property.objectReferenceValue = serialized.FindProperty("portraitMask").objectReferenceValue;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            var errors = new List<string>();
+            _screen.CheckPrinters(errors);
+            Assert.AreEqual(1, errors.Count);
+            property.objectReferenceValue = null;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var box = _screen.Dialogue;
+            Assert.IsNull(box.PortraitFrame);
+            box.SetPortrait(Texture2D.whiteTexture, () => new Rect(0, 0, 100, 60), null);
+            var picture = view.GetComponentInChildren<RawImage>(true);
+            Assert.AreEqual(new Vector2(100, 60), picture.rectTransform.sizeDelta);
+            Assert.AreSame(view.transform.Find("PortraitMask"), picture.transform.parent);
+        }
+
+        [Test]
         public void RenamingIdsAndTemplateKeysPreservesThePrefabRole()
         {
             var serialized = new SerializedObject(_screen);

@@ -21,6 +21,7 @@ public static class PresentationAssembler
         PortraitFramePresetDBSO fallback = null;
         LinePresentationHost lineHost = null;
         DialogueBoxPresentationController box = null;
+        PortraitStudio portrait = null;
         try
         {
             if (bindings.PortraitFrame == null)
@@ -31,12 +32,13 @@ public static class PresentationAssembler
                 fallback = ScriptableObject.CreateInstance<PortraitFramePresetDBSO>();
             }
 
-            return Build(bindings, harness, dialogueFolder, fallback, out lineHost, out box);
+            return Build(bindings, harness, dialogueFolder, fallback, out lineHost, out box, out portrait);
         }
         catch
         {
             lineHost?.Dispose();
             box?.Dispose();
+            if (portrait) portrait.Dispose();
             if (fallback != null)
                 UnityEngine.Object.Destroy(fallback);
             throw;
@@ -46,7 +48,7 @@ public static class PresentationAssembler
     private static AssembledPresentation Build(
         PresentationBindings b, StageEquivalenceHarness harness, string dialogueFolder,
         PortraitFramePresetDBSO fallback, out LinePresentationHost lineHost,
-        out DialogueBoxPresentationController box)
+        out DialogueBoxPresentationController box, out PortraitStudio portrait)
     {
         var state = new PlaybackRuntimeState();
         var clock = new PlaybackClock();
@@ -59,11 +61,11 @@ public static class PresentationAssembler
         b.Typewriter.UseClock(clock);
 
         // 본 무대와 촬영소를 먼저 세운다. 덮는 화면은 대본이 호출할 때 생성한다.
-        var stage = new PresentationStage();
+        var stage = new PresentationStage(b.FocusTuning);
         var rigs = new StageRigRegistry(new StageRigBuilder()) { OverlayMount = b.StageMount };
         rigs.Build(b.StageMount, StageRoles.MainStageKey);
-        var frames = new StageFrameRegistry(rigs, stage.actorMotion);
-        var portrait = PortraitStudio.Build(rigs, stage, b.FocusTuning,
+        var frames = new StageFrameRegistry(rigs, stage.actorMotion, stage.views);
+        portrait = PortraitStudio.Build(rigs, stage, b.FocusTuning,
             b.StageMount.GetComponentInParent<Canvas>(), fallback != null ? fallback : b.PortraitFrame);
         var shot = new PresentationShotResponseSystem(rigs, stage.characterRigs,
             LayerProfileCurve.DefaultByLevel.WithStrength(b.DepthResponseStrength));
@@ -134,7 +136,7 @@ public static class PresentationAssembler
 
         var runtime = new PresentationRuntime(scene, features, advance, lines, history, backlog, b.Input);
         return new AssembledPresentation(runtime, state, clock, episodes, stage, characters.SlotDepth,
-            history, lineHost, box, bridge, emojis, emojiPlayback, fallback);
+            history, lineHost, box, bridge, emojis, emojiPlayback, fallback, portrait);
     }
 
     private static DialogueBoxPresentationController CreateDialogueBox(
