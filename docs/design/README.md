@@ -66,7 +66,7 @@ Play 모드에서 `KedUICanvas`를 펼친다. [KedUIHost](../../Assets/Classic/U
 | --- | --- | --- |
 | 타이틀 버튼 | `RootLayer → TitleScreen → Yuzu` | [DrawTitle](../../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs)가 기존 자식들을 끄고 버튼을 생성한다. |
 | 대사와 선택지 | `RootLayer → PlayScreen`, 씬의 `KedOptionItem` | [PlayScreenAdapters](../../Assets/Classic/UI/Screens/Play/Playback/PlayScreenAdapters.cs)가 프리팹의 대사창과 선택지 상자를 재생·진행 런타임에 연결한다. |
-| 하단 조작과 빠른 설정 | `RootLayer → PlayScreen → YuzuHudView` | [HUD 프리팹](../../Assets/Classic/UI/Screens/Play/Prefabs/YuzuHudView.prefab)에 22개 버튼과 QuickPopup 아래에 빠른 창 3개이 있다. [YuzuHud](../../Assets/Classic/UI/Runtime/Yuzu/YuzuHud.cs)가 명령·상태와 빠른 창을 연결한다. |
+| 하단 조작과 빠른 설정 | `RootLayer → PlayScreen → YuzuHudView` | [HUD 프리팹](../../Assets/Classic/UI/Screens/Play/Prefabs/YuzuHudView.prefab)에 22개 버튼이 있다. QuickPopup 아래에는 퀵 로드, 설정, 음량, 저장과 음성의 보조 명령에 쓰는 창이 있다. [YuzuHud](../../Assets/Classic/UI/Runtime/Yuzu/YuzuHud.cs)가 명령·상태와 빠른 창을 연결한다. |
 | 설정 | `PanelLayer → YuzuSettingsPanel → SettingsFrame → PageRoot` | [전용 프리팹](../../Assets/Classic/UI/Screens/Yuzu/Prefabs)의 공통 프레임과 10개 탭을 편집한다. [탭 선택과 설정값](../../Assets/Classic/UI/Runtime/Yuzu/YuzuSettings.cs), [키 배정](../../Assets/Classic/UI/Runtime/Yuzu/YuzuShortcuts.cs)을 분리한다. |
 | 분기표·감상실·후일담 | `PanelLayer → StoryPanel → Yuzu` | [OpenSheet와 DrawSheet](../../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs)가 같은 패널에서 표시할 내용을 바꾼다. |
 | 저장·불러오기와 대화 기록 | `PanelLayer`의 `RecordPanel`, `BacklogPanel` | [기록 화면](../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Record.cs)과 [백로그](../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Backlog.cs)가 기존 프리팹과 동작을 연결한다. |
