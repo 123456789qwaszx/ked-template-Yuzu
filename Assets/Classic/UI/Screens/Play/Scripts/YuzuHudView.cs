@@ -74,9 +74,12 @@ namespace Ked.Samples.UI
 
         public YuzuButton ButtonFor(YuzuCommand id) => buttons.TryGetValue(id,out var button) ? button : null;
         YuzuCommand[] order;
+        YuzuCommand[] DefaultOrder() => controls.Select(c => c.command).OrderBy(GroupFor).ToArray();
+
         public void ApplyOrder(string stored)
         {
-            order=Array.ConvertAll(controls,c=>c.command);
+            // Stable sorting keeps the prefab order within each group. Saved orders take precedence.
+            order = DefaultOrder();
             var ids=stored.Split(',');
             if (ids.Length==order.Length && ids.All(v=>int.TryParse(v,out _)))
             {
@@ -95,7 +98,31 @@ namespace Ked.Samples.UI
             return string.Join(",",order.Select(id=>(int)id));
         }
 
-        void LayoutButtons()
+        enum ControlGroup { Toolbar, Saves, Navigation, Playback, Audio, System }
+
+        static ControlGroup GroupFor(YuzuCommand command) => command switch
+        {
+            YuzuCommand.Pin or YuzuCommand.Customize => ControlGroup.Toolbar,
+            YuzuCommand.Save or YuzuCommand.Load or YuzuCommand.QuickSave or YuzuCommand.QuickLoad => ControlGroup.Saves,
+            YuzuCommand.Auto or YuzuCommand.Skip or YuzuCommand.ReverseSkip => ControlGroup.Playback,
+            YuzuCommand.Volume or YuzuCommand.ReplayVoice or YuzuCommand.FavoriteVoice => ControlGroup.Audio,
+            YuzuCommand.Settings or YuzuCommand.HideWindow or YuzuCommand.Title => ControlGroup.System,
+            _ => ControlGroup.Navigation
+        };
+
+        static int GapWeight(YuzuCommand left, YuzuCommand right) =>
+            GroupFor(left) == GroupFor(right) ? 1 : 16;
+
+#if UNITY_EDITOR
+        public void LayoutDefaultButtons()
+        {
+            LayoutButtons(DefaultOrder(), controls.ToDictionary(c => c.command, c => c.button));
+        }
+#endif
+
+        void LayoutButtons() => LayoutButtons(order, buttons);
+
+        void LayoutButtons(YuzuCommand[] order, Dictionary<YuzuCommand, YuzuButton> buttons)
         {
             var area = controlBounds.rect;
             float width = 0, height = 0;
@@ -107,14 +134,18 @@ namespace Ked.Samples.UI
             }
             if (width <= 0 || height <= 0) return;
             float scale = Mathf.Max(0, Mathf.Min(area.height / height, area.width / width));
-            float gap = (area.width - width * scale) / Mathf.Max(1, order.Length - 1);
+            int totalWeight = 0;
+            for (int i = 1; i < order.Length; i++)
+                totalWeight += GapWeight(order[i - 1], order[i]);
+            float gap = (area.width - width * scale) / Mathf.Max(1, totalWeight);
             var position = controlBounds.anchoredPosition;
-            foreach (var id in order)
+            for (int i = 0; i < order.Length; i++)
             {
-                var rect=(RectTransform)buttons[id].transform;
+                if (i > 0) position.x += gap * GapWeight(order[i - 1], order[i]);
+                var rect = (RectTransform)buttons[order[i]].transform;
                 rect.localScale = Vector3.one * scale;
                 rect.anchoredPosition = position;
-                position.x += rect.sizeDelta.x * scale + gap;
+                position.x += rect.sizeDelta.x * scale;
             }
         }
 

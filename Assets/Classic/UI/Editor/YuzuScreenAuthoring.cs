@@ -220,7 +220,7 @@ public static partial class YuzuScreenAuthoring
         view.controlBounds = Area(nameof(PlayScreen.Refs.HudControls), rect);
         view.controlBounds.anchorMin = view.controlBounds.anchorMax = view.controlBounds.pivot = Vector2.up;
         view.controlBounds.anchoredPosition = new Vector2(540, -1036);
-        view.controlBounds.sizeDelta = new Vector2(1288, 44);
+        view.controlBounds.sizeDelta = new Vector2(1287.72f, 43.68f);
         view.controlBounds.gameObject.SetActive(false);
         view.hint = hud.Label("",119,1020,247,59,20,TextAlignmentOptions.Center,Color.white);
         view.hint.enableAutoSizing=true;
@@ -240,18 +240,18 @@ public static partial class YuzuScreenAuthoring
         string[] labels = { "", "", "SAVE","LOAD","Q.SAVE","Q.LOAD","SYSTEM","","","","","LOG","AUTO","SKIP","","","","","","","","" };
         string[] icons = { "pin","adjust",null,null,null,null,null,"prev3","prev2","prev1","prev1",null,null,null,
             "next2","next3","flow","volume","voice","star","eye","home" };
-        int[] widths = {57,57,84,86,104,107,116,56,56,56,56,78,86,79,56,56,59,59,57,57,57,57};
+        int[] widths = {46,46,72,74,94,98,100,46,46,46,46,62,76,66,46,46,46,46,46,46,46,46};
         float x = 1910-widths.Sum();
         for (int i=0;i<labels.Length;i++)
         {
             var id=actions[i];
             float w = widths[i];
-            var key = hud.Key(labels[i],x,1025,w-3,52,Placeholder,false,20,"dock");
+            var key = hud.Key(labels[i],x,1025,w,52,Placeholder,false,21,"dock");
             view.controls[i] = new YuzuHudView.Control { command = id, button = key };
             key.name = id.ToString();
             if (icons[i]!=null)
             {
-                var glyph = hud.Stamp("icon-"+icons[i],x+w/2-16,1035,29,29);
+                var glyph = hud.Stamp("icon-"+icons[i],x+w/2-13,1036,26,26);
                 glyph.transform.SetParent(key.transform,true);
                 key.Decorate(glyph);
             }
@@ -259,13 +259,14 @@ public static partial class YuzuScreenAuthoring
             {
                 key.Icon.rectTransform.anchoredPosition+=Vector2.left*6;
                 key.Decorate(key.Icon);
-                var twin=hud.Stamp("icon-prev1",x+w/2-9,1035,29,29);
+                var twin=hud.Stamp("icon-prev1",x+w/2-6,1036,26,26);
                 twin.transform.SetParent(key.Icon.transform,true);
             }
             key.navigation = new Navigation { mode = Navigation.Mode.None };
 
             x += widths[i];
         }
+        view.LayoutDefaultButtons();
         Popups(view,Area("QuickPopup",rect));
         var prefab=Save(rect,Play);
         string file=Play+"PlayScreen.prefab";
