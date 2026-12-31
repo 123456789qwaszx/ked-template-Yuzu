@@ -40,6 +40,10 @@ namespace Ked.Samples.UI
         public void Initialize()
         {
             if (buttons.Count != 0) return;
+            // Match the bottom-anchored dialogue even when the canvas is taller than 16:9.
+            var root = (RectTransform)transform;
+            root.anchorMin = root.anchorMax = root.pivot = new Vector2(.5f, 0);
+            root.anchoredPosition = Vector2.zero;
             foreach (var control in controls)
             {
                 var command = control.command;
@@ -48,6 +52,23 @@ namespace Ked.Samples.UI
                 key.onClick.AddListener(() => Pressed?.Invoke(command));
                 key.gameObject.AddComponent<YuzuHover>().Changed = over => Hovered?.Invoke(command, over);
             }
+            ShowControls(false);
+        }
+
+        public bool NearBottom(Vector2 pointer)
+        {
+            var root = (RectTransform)transform;
+            return pointer.x >= 0 && pointer.x < Screen.width && pointer.y >= 0 &&
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(root, pointer, null, out var point)
+                && point.y >= 0 && point.y <= 58;
+        }
+
+        public void ShowControls(bool visible)
+        {
+            if (hint.gameObject.activeSelf == visible && controls[0].button.gameObject.activeSelf == visible) return;
+            if (!visible) hint.text = "";
+            hint.gameObject.SetActive(visible);
+            foreach (var control in controls) control.button.gameObject.SetActive(visible);
         }
 
         public YuzuButton ButtonFor(YuzuCommand id) => buttons.TryGetValue(id,out var button) ? button : null;
@@ -75,12 +96,14 @@ namespace Ked.Samples.UI
 
         void LayoutButtons()
         {
-            float x=((RectTransform)buttons[YuzuCommand.Pin].transform).anchoredPosition.x;
+            const float scale = .84f;
+            float x = 540;
             foreach (var id in order)
             {
                 var rect=(RectTransform)buttons[id].transform;
-                rect.anchoredPosition=new Vector2(x,rect.anchoredPosition.y);
-                x+=rect.sizeDelta.x+3;
+                rect.localScale = Vector3.one * scale;
+                rect.anchoredPosition = new Vector2(x, -1036);
+                x += (rect.sizeDelta.x + 3) * scale;
             }
         }
 
@@ -104,7 +127,7 @@ namespace Ked.Samples.UI
                 noticeUntil=0;
                 chapterText.text=currentChapter;
             }
-            bool header = notice || chapter && Time.unscaledTime < chapterUntil;
+            bool header = notice || chapter && !string.IsNullOrWhiteSpace(currentChapter) && Time.unscaledTime < chapterUntil;
             chapterPlate.gameObject.SetActive(header);
             chapterText.gameObject.SetActive(header);
             modeText.text = pinned ? "PIN   " + mode : mode;

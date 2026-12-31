@@ -105,7 +105,7 @@ namespace Ked.Samples.UI
                 _wave = plate.Find("SpeakerWave")?.GetComponent<Image>();
             }
             _line = line;
-            if (_line) _line.color = YuzuSkin.Ink;
+            if (_line) _line.color = Color.white;
             if (_wave) _wave.enabled = false;
             if (_box) _box.type = Image.Type.Simple;
             _name = name;
@@ -157,6 +157,16 @@ namespace Ked.Samples.UI
             }
         }
 
+        internal void FitBackdrop()
+        {
+            if (!_box || !_root || _root.parent is not RectTransform screen) return;
+            // Only the gradient extends into wide-screen margins. Keep authored images at design width.
+            var rect = _box.rectTransform;
+            float extra = _ownsImage ? 0 : Mathf.Max(0, screen.rect.width - _root.rect.width);
+            rect.sizeDelta = new Vector2(_root.rect.width + extra, rect.sizeDelta.y);
+            rect.anchoredPosition = new Vector2(-extra * .5f, rect.anchoredPosition.y);
+        }
+
         internal void RefreshProjectDialogue()
         {
             if (_projectBottom.HasValue && _root != null)
@@ -171,16 +181,19 @@ namespace Ked.Samples.UI
                     _ownsImage = true;
                 }
                 _box.overrideSprite = _projectSprite;
+                if (_box.TryGetComponent<KedGradient>(out var gradient)) gradient.enabled = false;
                 _box.type = Image.Type.Simple;
                 _box.preserveAspect = false;
             }
             else if (_ownsImage)
             {
                 _box.overrideSprite = null;
+                if (_box.TryGetComponent<KedGradient>(out var gradient)) gradient.enabled = true;
                 _box.type = _originalType;
                 _box.preserveAspect = _originalAspect;
                 _ownsImage = false;
             }
+            FitBackdrop();
         }
 
         // WaitForEndOfFrame 뒤 현재 표면과 최종 글자 크기를 대조한다. 긴 글은 기존 맞춤 하한을 허용한다.
@@ -618,7 +631,7 @@ namespace Ked.Samples.UI
         private void SetNameVisible(bool visible)
         {
             KedUIUtil.SetActive(_name, visible);
-            KedUIUtil.SetActive(_plate, visible && _frame == PlayDialogueFrame.Box);
+            KedUIUtil.SetActive(_plate, false);
         }
 
         // 박스 그림의 불투명도 = 레이아웃이 정한 알파(정하지 않았으면 1) × 사용자의 대사창 불투명도.

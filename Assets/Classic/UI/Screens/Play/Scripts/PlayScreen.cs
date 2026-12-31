@@ -188,6 +188,8 @@ namespace Ked.Samples.UI
 
         public bool IsHudHidden => _hudHidden;
 
+        private void OnRectTransformDimensionsChange() => _dialogueBox?.FitBackdrop();
+
         protected override void OnInitialize()
         {
             // 대사창 틀을 챕터 표지 · 퀵메뉴보다 뒤에 그린다 — 틀 안에 서는 화면 크기의 층(자막의 띠 · 메신저의 바탕 같은 것)이
@@ -419,7 +421,7 @@ namespace Ked.Samples.UI
 
         private void ShowAdvanceHint()
         {
-            // Yuzu has a permanent advance button in the bottom bar.
+            // The dialogue marker indicates readiness even when the bottom controls are hidden.
             KedUIUtil.SetActive(View.Rect(Refs.AdvanceHintPlate), false);
         }
 
@@ -443,6 +445,7 @@ namespace Ked.Samples.UI
         {
             EnsureInitialized();
             SetOutline(View.Text(Refs.DialogueText), on);
+            SetOutline(View.Text(Refs.Speaker), on);
             SetOutline(View.Text(Refs.StackLine), on);
             SetOutline(View.Text(Refs.StackPrevious), on);
         }

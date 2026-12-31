@@ -12,9 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 90c316d2e34fb1d46ae9d0fd649258c6, type: 3}
   m_Name: DialogueSpeakerPresentationPolicyDB
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSpeakerPresentationPolicyDBSO
-  entries:
-  - speakerKey: "\uB098"
-    displayNameKey: 
-    fallbackDisplayName: "\uB098"
-    useBoxKindOverride: 1
-    boxKind: 0
+  entries: []

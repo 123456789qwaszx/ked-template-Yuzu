@@ -42,7 +42,7 @@ namespace Ked.Samples.UI
             secondary.frame.gameObject.SetActive(body == secondary);
             bindings.Click(body.close, () => close());
             var button=(RectTransform)trigger.transform;
-            float center=button.anchoredPosition.x+button.sizeDelta.x*.5f;
+            float center=button.anchoredPosition.x+button.sizeDelta.x*button.localScale.x*.5f;
             float width=body.frame.sizeDelta.x;
             float left=Mathf.Clamp(center-width*.5f,12,1920-width-12);
             body.frame.anchoredPosition=new Vector2(left,body.frame.sizeDelta.y-1001);

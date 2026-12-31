@@ -21,11 +21,11 @@ MonoBehaviour:
     lineAnchorMin: {x: 0, y: 1}
     lineAnchorMax: {x: 0, y: 1}
     linePivot: {x: 0, y: 1}
-    lineAnchoredPosition: {x: 242, y: -724}
-    lineSizeDelta: {x: 1152, y: 112}
+    lineAnchoredPosition: {x: 390, y: -723}
+    lineSizeDelta: {x: 1050, y: 136}
     lineAlignment: 257
-    lineFontSize: 30
-    lineSpacing: 8
+    lineFontSize: 29
+    lineSpacing: 0
     paragraphSpacing: 0
     lineMargin: {x: 0, y: 0, z: 0, w: 0}
     lineOverflowMode: 0
@@ -35,10 +35,10 @@ MonoBehaviour:
     nameAnchorMin: {x: 0, y: 1}
     nameAnchorMax: {x: 0, y: 1}
     namePivot: {x: 0, y: 1}
-    nameAnchoredPosition: {x: 237, y: -659}
-    nameSizeDelta: {x: 135, y: 45}
-    nameAlignment: 514
-    nameFontSize: 30
+    nameAnchoredPosition: {x: 390, y: -678}
+    nameSizeDelta: {x: 420, y: 44}
+    nameAlignment: 513
+    nameFontSize: 28
     nameMargin: {x: 0, y: 0, z: 0, w: 0}
     nameOverflowMode: 0
     nameTextWrappingMode: 0
@@ -50,11 +50,11 @@ MonoBehaviour:
     lineAnchorMin: {x: 0, y: 1}
     lineAnchorMax: {x: 0, y: 1}
     linePivot: {x: 0, y: 1}
-    lineAnchoredPosition: {x: 242, y: -724}
-    lineSizeDelta: {x: 1152, y: 112}
+    lineAnchoredPosition: {x: 390, y: -723}
+    lineSizeDelta: {x: 1050, y: 136}
     lineAlignment: 257
-    lineFontSize: 30
-    lineSpacing: 8
+    lineFontSize: 29
+    lineSpacing: 0
     paragraphSpacing: 0
     lineMargin: {x: 0, y: 0, z: 0, w: 0}
     lineOverflowMode: 0
@@ -64,10 +64,10 @@ MonoBehaviour:
     nameAnchorMin: {x: 0, y: 1}
     nameAnchorMax: {x: 0, y: 1}
     namePivot: {x: 0, y: 1}
-    nameAnchoredPosition: {x: 237, y: -659}
-    nameSizeDelta: {x: 135, y: 45}
-    nameAlignment: 514
-    nameFontSize: 30
+    nameAnchoredPosition: {x: 390, y: -678}
+    nameSizeDelta: {x: 420, y: 44}
+    nameAlignment: 513
+    nameFontSize: 28
     nameMargin: {x: 0, y: 0, z: 0, w: 0}
     nameOverflowMode: 0
     nameTextWrappingMode: 0

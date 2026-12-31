@@ -23,7 +23,7 @@ namespace Ked.Samples.UI
             hud.ApplyOrder(PlayerPrefs.GetString(YuzuKey+"hudOrder",""));
             if (customizing) CustomizeHud(false);
             moving=hovered=null;
-            hud.Chapter(ChapterLabel(),entering);
+            hud.Chapter(_launcher?.CurrentChapter?.DisplayName,entering);
             pinned = Flag("pinned",false);
             hud.Pressed += PressHud;
             hud.Hovered += HoverHud;
@@ -134,7 +134,13 @@ namespace Ked.Samples.UI
                 hud.hint.text="";
                 return handled;
             }
-            if (_ui.HasPanel || _dialog!=null) return handled;
+            bool blocked = _ui.HasPanel || _dialog != null;
+            bool nearBottom = hud.NearBottom(Input.mousePosition);
+            bool controlsVisible = !blocked && (nearBottom || quickPopup.Current.HasValue);
+            hud.ShowControls(controlsVisible);
+            if (!controlsVisible) hovered = null;
+            if (!nearBottom && !quickPopup.Current.HasValue && quickPopup.Pending.HasValue) HidePopup();
+            if (blocked) return handled;
             if (customizing)
             {
                 hud.hint.text=moving==null ? T("바꿀 버튼 선택","Select a button") : T("교환할 버튼 선택","Select destination");
