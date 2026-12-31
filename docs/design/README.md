@@ -1,5 +1,7 @@
 # Yuzu 1.2 · 여름 주파수 GUI
 
+[후속 시안 · 바람에 접힌 편지](letter/README.md)에서 현재 본편의 해상도별 실측, 선택지 문제와 새 배치 제안을 볼 수 있다. 아래는 기존 여름 주파수 디자인 기록이다.
+
 [시안 원본](concept.png) · [PNG 56개와 Unity 임포트 설정](../../Assets/Classic/UI/Common/Resources/Yuzu) · [공통 스타일 코드](../../Assets/Classic/UI/Common/Scripts/YuzuSkin.cs) · [화면별 구현](../../Assets/Classic/UI/Runtime/Yuzu)
 
 ![타이틀, 본편, 설정, 감상실의 첫 시안](concept.png)
