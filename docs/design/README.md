@@ -56,6 +56,22 @@
 | ![설정](../screens/settings.jpg) | ![감상실](../screens/Extra.jpg) |
 | ![대화 기록](../screens/backlog.jpg) | ![후일담](../screens/epilogue.jpg) |
 
+## Hierarchy에서 실제 화면 찾기
+
+Play 모드에서 `KedUICanvas`를 펼친다. [KedUIHost](../../Assets/Classic/UI/Runtime/KedUIHost.cs)가 씬에 배치된 화면을 UIPresentationFlow에 등록한다. `RootLayer`에는 타이틀과 본편이 번갈아 표시되고, `PanelLayer`에는 메뉴가 쌓인다. `OverlayLayer`에는 확인창과 알림이 있다.
+
+| 찾는 화면 | 실행 중 살펴볼 곳 | 화면을 만드는 코드 |
+| --- | --- | --- |
+| 타이틀 버튼 | `RootLayer → TitleScreen → Yuzu` | [DrawTitle](../../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs)가 기존 자식들을 끄고 버튼을 생성한다. |
+| 대사와 선택지 | `RootLayer → PlayScreen`, 씬의 `KedOptionItem` | [PlayScreenAdapters](../../Assets/Classic/UI/Screens/Play/Playback/PlayScreenAdapters.cs)가 프리팹의 대사창과 선택지 상자를 재생·진행 런타임에 연결한다. |
+| 하단 조작과 빠른 설정 | `PlayScreen` 아래의 `Yuzu` 오브젝트 | [ShowHud와 ShowPopup](../../Assets/Classic/UI/Runtime/Yuzu/YuzuHud.cs)이 각각 별도의 자식을 추가한다. |
+| 설정·분기표·감상실·후일담 | `PanelLayer → StoryPanel → Yuzu` | [OpenSheet와 DrawSheet](../../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs)가 같은 패널에서 표시할 내용을 바꾼다. 설정 탭은 [DrawSettings](../../Assets/Classic/UI/Runtime/Yuzu/YuzuSettings.cs), 키보드 배정은 [KeyboardPage](../../Assets/Classic/UI/Runtime/Yuzu/YuzuShortcuts.cs)에서 편집한다. |
+| 저장·불러오기와 대화 기록 | `PanelLayer`의 `RecordPanel`, `BacklogPanel` | [기록 화면](../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Record.cs)과 [백로그](../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Backlog.cs)가 기존 프리팹과 동작을 연결한다. |
+
+예를 들어 타이틀에서 환경 설정을 누르면 `YuzuSettings() → OpenSheet(Sheet.Settings) → DrawSheet() → DrawSettings()` 순으로 실행된다. 이 경로에서는 Classic의 `SettingsPanel` 프리팹을 편집해도 배치가 바뀌지 않는다. 이 함수들은 여러 파일에 나뉜 하나의 `partial class KedUIFlow`에 속한다.
+
+[YuzuUI](../../Assets/Classic/UI/Runtime/Yuzu/YuzuUI.cs)는 1920×1080을 기준으로 왼쪽 위에서부터 위치를 지정하고 부모 크기에 맞춰 화면을 균일하게 축소·확대한다. 설정 탭을 바꾸면 `Clear()`가 이전 자식들을 비활성화하고 삭제한 뒤 새 요소를 만든다. Play 모드의 Inspector에서 확인한 위치를 유지하려면 해당 생성 함수의 좌표를 수정한다.
+
 ## Unity에서 바꾸는 위치
 
 1. 저장소 루트의 [Open-Yuzu.cmd](../../Open-Yuzu.cmd)를 실행하거나 Unity에서 **Tools → KED → Yuzu → Open Player Scene**을 선택한다. 기존 프리팹 연결을 유지하기 위해 씬 이름은 `Classic.unity`로 두었다. Game 뷰에서 Play를 누른다.

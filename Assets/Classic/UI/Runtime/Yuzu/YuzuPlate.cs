@@ -4,6 +4,7 @@ using UnityEngine.UI;
 namespace Ked.Samples.UI
 {
     // A clipped octagon. Tint comes from Selectable, so hover and gamepad focus share the same state.
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class YuzuPlate : MaskableGraphic
     {
         public float cut = 10;
