@@ -240,7 +240,7 @@ namespace Ked.Samples.UI
                     yield return Shot("shortcut-hover",()=>hud.hint.text.Contains("Ctrl") && hud.hint.text.Contains("F7"));
                     ExecuteEvents.Execute(skipKey.gameObject,pointer,ExecuteEvents.pointerExitHandler);
                     skipKey.Pulse();
-                    Require(skipKey.image.sprite==YuzuUI.Asset("navy"),"instant shortcut press");
+                    Require(skipKey.image.canvasRenderer.GetAlpha()>.99f,"instant shortcut press");
                     yield return new WaitForSecondsRealtime(.35f);
                     Require(skipKey.image.canvasRenderer.GetAlpha()<.01f,"shortcut release fade");
                     var system=hud.ButtonFor(YuzuCommand.Settings).gameObject;

@@ -20,6 +20,13 @@
 
 화면의 번역은 [KedUITexts.csv](../Assets/Classic/UI/Texts/KedUITexts.csv)의 화면 타입과 Ref 이름을 따른다. Inspector에서 자식 이름을 바꿀 때는 Refs와 해당 문구 키도 함께 확인한다.
 
+## D01~D07 디자인 편집
+
+- 시스템 메뉴는 왼쪽 패널에 메뉴 이름과 단축키를 정렬한다. 백로그는 긴 본문과 오른쪽 조작 영역을 분리한다. 일반 배경색은 LogPanel의 Image에 두고, 장면을 복원했을 때의 불투명도 배율만 BacklogPanel의 Preview Opacity로 조절한다.
+- 일반·지문·초상 창은 1600×900 기준 본문 31, 화자 28로 맞췄다. 각 창 프리팹에서 DialogueTextViewport와 입력 영역 DialogueTextInput을 함께 조정한다. 넘김 표시는 NextMarker에서 교체한다.
+- [YuzuHudView.prefab](../Assets/Classic/UI/Screens/Play/Prefabs/YuzuHudView.prefab)의 Control Bounds에서 하단 버튼 배치 영역을, Hint Delay와 Hint Gap에서 안내 시간과 간격을 바꾼다. 버튼의 상태별 색은 YuzuButton의 ‘하단 메뉴 · 빠른 창’에서 편집한다. 기본 순서는 컴포넌트 메뉴의 ‘기본 버튼 순서로 배치’로 확인한다. 플레이어가 저장한 순서가 있으면 그 순서를 우선한다.
+- 하단에 마우스가 닿으면 조작부가 나타난다. READ와 재생 중인 모드, 음성 진행률은 조작부가 닫혀도 표시할 수 있다. 자동 진행·스킵·역방향 탐색 중이거나 빠른 창과 도움말이 보이면 넘김 표시를 숨긴다.
+
 ## 유지한 경계
 
 - 입력과 반응은 UIPresentationFlow의 ButtonInteraction, ButtonFeedback, UIAudio를 사용한다. KedButton과 YuzuButton은 각 프리팹에 맞는 외형을 담당한다. 메뉴의 저장·불러오기·백로그 표시는 YuzuBindings에서 현재 키를 읽는다.
@@ -28,7 +35,11 @@
 - 출력기 전환은 [KedPrinterView](../Assets/Classic/UI/Screens/Play/Playback/KedPrinterView.cs)가 맡는다. 출력기 선택 규칙·명령·복원은 Ked.Presentation에 둔다. 매크로와 Printer Profile은 보류 중이다.
 - 외부 프로젝트의 기존 견본 분기와 검수용 진입점은 동작 조건이 남아 있어 유지했다. 기본 3줄 대본에는 모든 해금 상태와 선택지가 들어 있지 않다.
 
-## 검수
+## D01~D07 확인 결과
+
+Unity 6000.3.16f1의 Validate UI에서 화면 25개와 보조 화면 7개, 참조 검사 50개가 통과했다. EditMode에서 Classic UI 40건과 UIPresentationFlow 37건이 통과했다. Classic 씬에서 기본 대본으로 메뉴와 대화 기록을 여닫고, 하단 메뉴의 음량 창에서 AUTO로 마우스를 옮겨 안내가 복원되는 것을 확인했다. 기본 대본에 없는 실제 음성과 초상 장면은 별도 확인이 필요하다.
+
+## 이전 정리 단계의 검수 기록
 
 Unity 6000.3.16f1의 컴파일러로 Editor 구성 15개와 Player 구성 8개 어셈블리를 확인했다. Unity 네이티브 기능 없이 실행할 수 있는 런타임 테스트 13개 묶음, 262건을 통과했다. 씬 등록, 로컬 파일 ID, 외부 GUID와 번역 키는 정적으로 확인했다. 별도 프로젝트에서 실행한 Unity는 라이선스 연결에 실패해 다음 항목은 실기 확인이 남아 있다.
 

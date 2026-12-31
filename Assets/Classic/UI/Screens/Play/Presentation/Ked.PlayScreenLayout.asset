@@ -23,6 +23,6 @@ MonoBehaviour:
       overridePivot: 0
       pivot: {x: 0, y: 1}
       overrideAnchoredPosition: 1
-      anchoredPosition: {x: 540, y: -1036}
+      anchoredPosition: {x: 540, y: -1030}
       overrideSizeDelta: 1
-      sizeDelta: {x: 1287.72, y: 43.68}
+      sizeDelta: {x: 1288, y: 48}

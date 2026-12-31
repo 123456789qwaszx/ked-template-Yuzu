@@ -23,7 +23,7 @@ namespace Ked.Samples.UI
             if (over && allowed)
             {
                 Pending=id;
-                openAt=Time.unscaledTime+.16f;
+                openAt=Time.unscaledTime+(id==YuzuCommand.QuickLoad ? .65f : .48f);
             }
             else if (Pending==id) Pending=null;
         }

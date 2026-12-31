@@ -166,8 +166,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.05490196, g: 0.21568628, b: 0.34901962, a: 0.7411765}
-  bottom: {r: 0.05490196, g: 0.21568628, b: 0.34901962, a: 0.7411765}
+  top: {r: 0.1411765, g: 0.1372549, b: 0.1529412, a: 0.7411765}
+  bottom: {r: 0.1411765, g: 0.1372549, b: 0.1529412, a: 0.7411765}
 --- !u!1 &628072364040663677
 GameObject:
   m_ObjectHideFlags: 0
@@ -662,7 +662,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -741,8 +741,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -929,7 +929,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -1008,8 +1008,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1196,7 +1196,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -1275,8 +1275,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

@@ -7,9 +7,8 @@ using UnityEngine.UI;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 08 백로그. UIPF Panel. 기록은 재생 쪽 백로그(PlaybackFeatureController.Backlogs)를 흐름이 읽어 넘긴다.
+    /// 재생 쪽 백로그(PlaybackFeatureController.Backlogs)를 흐름이 읽어 넘긴다.
     /// 줄은 ScrollRect 안의 VerticalLayoutGroup에 견본(LogRowTemplate)을 복제해 쌓는다. 열면 맨 아래(지금 줄)로 간다.
-    /// 지금 줄은 옅은 청록 바탕으로 표시한다.
     /// </summary>
     [UIViewKey("Ked.BacklogPanel")]
     public sealed class BacklogPanel : UIPanel<BacklogPanel.Refs>, ILocalizedView
@@ -38,6 +37,7 @@ namespace Ked.Samples.UI
         public event Action<int> VoiceClicked;
         public event Action<int,bool> PreviewChanged;
 
+        [SerializeField, Range(0f, 1f)] private float previewOpacity = .78f;
         private readonly List<BacklogRow> _rows = new();
         private BacklogRow _template;
         private GameObject _lastSelection;
@@ -55,6 +55,10 @@ namespace Ked.Samples.UI
 
         public void SetChapter(string chapter) => KedUIUtil.SetText(View.Text(Refs.BacklogChapter), chapter);
 
+        // 기록한 장면이 있을 때만 배경을 비춘다. 본편 대사와 기록이 겹치지 않게 한다.
+        public void SetScenePreview(bool visible) =>
+            View.Component<Image>(Refs.LogPanel).canvasRenderer.SetAlpha(visible ? previewOpacity : 1f);
+
         public void Relocalize(Localizer localizer)
         {
             _texts = localizer;
@@ -63,6 +67,7 @@ namespace Ked.Samples.UI
 
         public void Present(IReadOnlyList<BacklogRow.Model> rows)
         {
+            SetScenePreview(false);
             RectTransform content = View.Rect(Refs.LogContent);
 
             int count = rows?.Count ?? 0;
@@ -97,17 +102,23 @@ namespace Ked.Samples.UI
 
         private void LateUpdate()
         {
-            // 키보드로 이동한 버튼이 뷰포트 바깥에 있을 때만 스크롤한다.
+            // 키보드로 이동하면 해당 대사 전체가 보이게 한다. 한 화면보다 긴 대사만 버튼을 기준으로 삼는다.
             var selected = EventSystem.current?.currentSelectedGameObject;
             if (selected == _lastSelection) return;
             _lastSelection = selected;
             var scroll = View.Component<ScrollRect>(Refs.LogScroll);
             if (selected == null || scroll == null || !selected.transform.IsChildOf(scroll.content)) return;
+            // 포인터로 선택하면 누른 위치에서 버튼이 움직이지 않게 한다.
+            if (selected.TryGetComponent(out ButtonInteraction interaction) &&
+                (interaction.State & UIButtonState.Hovered) != 0) return;
 
             var clip = scroll.viewport.rect;
             float range = scroll.content.rect.height - clip.height;
             if (range <= 0f) return;
-            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, selected.transform);
+            var row = selected.GetComponentInParent<BacklogRow>();
+            var target = row && row.transform is RectTransform rect && rect.rect.height <= clip.height
+                ? rect : selected.transform;
+            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, target);
             float overflow = Mathf.Max(0f, bounds.max.y - clip.yMax) + Mathf.Min(0f, bounds.min.y - clip.yMin);
             if (overflow == 0f) return;
             scroll.StopMovement();

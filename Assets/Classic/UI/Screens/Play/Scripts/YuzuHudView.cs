@@ -20,10 +20,16 @@ namespace Ked.Samples.UI
         public Control[] controls;
         public TMP_Text hint, chapterText, modeText;
         public Image chapterPlate, voiceMeter;
+        public RectTransform voiceGroup, hintFrame;
+        [SerializeField, Min(0)] float hintDelay = .22f;
+        [SerializeField, Min(0)] float hintGap = 5f;
+        [SerializeField] Color runningColor = new Color32(255, 218, 101, 255);
         public YuzuQuickPopupView popup;
         public event Action<YuzuCommand> Pressed;
         public event Action<YuzuCommand,bool> Hovered;
         readonly Dictionary<YuzuCommand,YuzuButton> buttons = new();
+        RowTooltip tooltip;
+        Color restingColor;
         float chapterUntil, noticeUntil;
         string currentChapter;
 
@@ -41,10 +47,10 @@ namespace Ked.Samples.UI
         public void Initialize()
         {
             if (buttons.Count != 0) return;
-            // Match the bottom-anchored dialogue even when the canvas is taller than 16:9.
-            var root = (RectTransform)transform;
-            root.anchorMin = root.anchorMax = root.pivot = new Vector2(.5f, 0);
-            root.anchoredPosition = Vector2.zero;
+            restingColor = modeText.color;
+            tooltip = new RowTooltip(hintFrame, hint, hintGap);
+            tooltip.Hide();
+            voiceGroup.gameObject.SetActive(false);
             foreach (var control in controls)
             {
                 var command = control.command;
@@ -67,10 +73,26 @@ namespace Ked.Samples.UI
 
         public void ShowControls(bool visible)
         {
-            if (hint.gameObject.activeSelf == visible && controls[0].button.gameObject.activeSelf == visible) return;
-            if (!visible) hint.text = "";
-            hint.gameObject.SetActive(visible);
+            if (controls[0].button.gameObject.activeSelf == visible) return;
+            if (!visible) HideHint();
             foreach (var control in controls) control.button.gameObject.SetActive(visible);
+        }
+
+        public bool HintVisible => hintFrame.gameObject.activeSelf;
+        public void ShowHint(YuzuCommand command, string text) =>
+            tooltip.Show(ButtonFor(command), text.Replace("\n", "    "), hintDelay);
+        public void HideHint() => tooltip?.Hide();
+
+        public void ShowMode(string text, bool running)
+        {
+            modeText.text = text;
+            modeText.color = running ? runningColor : restingColor;
+        }
+
+        public void ShowVoice(bool playing, float progress)
+        {
+            voiceGroup.gameObject.SetActive(playing);
+            if (playing) voiceMeter.fillAmount = progress;
         }
 
         public YuzuButton ButtonFor(YuzuCommand id) => buttons.TryGetValue(id,out var button) ? button : null;
@@ -115,8 +137,11 @@ namespace Ked.Samples.UI
             GroupFor(left) == GroupFor(right) ? 1 : 16;
 
 #if UNITY_EDITOR
+        [ContextMenu("기본 버튼 순서로 배치")]
         public void LayoutDefaultButtons()
         {
+            if (Application.isPlaying) return;
+            UnityEditor.Undo.RecordObjects(controls.Select(c => c.button.transform).ToArray(), "하단 메뉴 배치");
             LayoutButtons(DefaultOrder(), controls.ToDictionary(c => c.command, c => c.button));
         }
 #endif
@@ -159,7 +184,7 @@ namespace Ked.Samples.UI
             chapterUntil = Time.unscaledTime + 4;
         }
 
-        public void Present(bool pinned, bool automatic, bool skipping, bool chapter, bool voice, string mode)
+        public void Present(bool pinned, bool automatic, bool skipping, bool chapter)
         {
             ButtonFor(YuzuCommand.Pin).SetLatched(pinned);
             ButtonFor(YuzuCommand.Auto).SetLatched(automatic);
@@ -173,8 +198,6 @@ namespace Ked.Samples.UI
             bool header = notice || chapter && !string.IsNullOrWhiteSpace(currentChapter) && Time.unscaledTime < chapterUntil;
             chapterPlate.gameObject.SetActive(header);
             chapterText.gameObject.SetActive(header);
-            modeText.text = pinned ? "PIN   " + mode : mode;
-            voiceMeter.gameObject.SetActive(voice);
         }
 
         void LateUpdate()
@@ -183,6 +206,7 @@ namespace Ked.Samples.UI
             var area = ((RectTransform)rect.parent).rect;
             float scale = Mathf.Min(area.width/1920, area.height/1080);
             if (scale > 0 && rect.localScale.x != scale) rect.localScale = Vector3.one * scale;
+            tooltip?.Tick(Time.unscaledDeltaTime);
         }
     }
 }

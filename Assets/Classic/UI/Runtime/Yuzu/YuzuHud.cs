@@ -3,7 +3,6 @@ using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using static Ked.Samples.UI.YuzuUI;
 
 namespace Ked.Samples.UI
 {
@@ -31,7 +30,8 @@ namespace Ked.Samples.UI
             {
                 hud.Pressed -= PressHud;
                 hud.Hovered -= HoverHud;
-                if (hud) hud.hint.text="";
+                if (hud) hud.HideHint();
+                if (_playScreen) _playScreen.SuppressNextMarker(false);
                 HidePopup();
             });
         }
@@ -56,9 +56,17 @@ namespace Ked.Samples.UI
 
         void HoverHud(YuzuCommand command, bool over)
         {
-            if (over) hovered=command;
-            else if (hovered==command) hovered=null;
-            hud.hint.text = over && Flag("hints") ? ShortcutHint(command) : "";
+            if (over)
+            {
+                hovered=command;
+                if (!customizing && !quickPopup.Current.HasValue && Flag("hints"))
+                    hud.ShowHint(command,ShortcutHint(command));
+            }
+            else if (hovered==command)
+            {
+                hovered=null;
+                hud.HideHint();
+            }
             if (customizing) return;
             quickPopup.Hover(command,over, !pinned && !_launcher.IsPreview && Flag("hover"));
         }
@@ -67,24 +75,27 @@ namespace Ked.Samples.UI
 
         void ShowPopup(YuzuCommand command,bool hover=false)
         {
+            hud.HideHint();
             var popup=hud.popup;
             var panel=popup.Show(command,HidePopup,hud.ButtonFor(command));
             quickPopup.Open(_ui,_playScreen,hud,command,panel,hover);
             if (command is YuzuCommand.Save or YuzuCommand.FavoriteVoice)
             {
                 var secondary=command==YuzuCommand.Save ? YuzuCommand.DirectSave : YuzuCommand.VoiceList;
-                popup.alternate.SetAppearance(ShortcutHint(secondary),"pearl",Ink,false);
+                popup.alternate.SetLabel(ShortcutHint(secondary));
                 popup.ActionButton(popup.alternate,()=>RunHud(secondary));
                 return;
             }
             if (command == YuzuCommand.QuickLoad)
             {
-                popup.heading.text=T("빠른 기록  /  최신순","Quick saves  /  Newest first");
                 var rows=Quick?.Entries();
+                popup.heading.text=rows?.Any(e=>e != null)==true
+                    ? T("빠른 기록  /  최신순","Quick saves  /  Newest first")
+                    : T("빠른 기록이 없습니다.","No quick saves yet.");
                 for (int i=0;i<popup.slots.Length;i++)
                 {
                     int slot=i;
-                    string key=rows?[i]?.DataKey;
+                    string key=rows?.ElementAtOrDefault(i)?.DataKey;
                     popup.ActionButton(popup.slots[i],key==null ? null : ()=>
                     {
                         HidePopup();
@@ -112,12 +123,25 @@ namespace Ked.Samples.UI
             }
             void RefreshSkip()
             {
-                popup.skip.SetAppearance(T("읽은 대사만","Read only"),OnlyRead?"coral":"pearl",OnlyRead?YuzuUI.Light:Ink,OnlyRead);
-                popup.all.SetAppearance(T("모두","All text"),OnlyRead?"pearl":"coral",OnlyRead?Ink:YuzuUI.Light,!OnlyRead);
+                popup.skip.SetLabel(T("읽은 대사만","Read only"));
+                popup.all.SetLabel(T("모두","All text"));
+                popup.skip.SetLatched(OnlyRead);
+                popup.all.SetLatched(!OnlyRead);
             }
             RefreshSkip();
             popup.ActionButton(popup.skip,()=>Policy(true));
             popup.ActionButton(popup.all,()=>Policy(false));
+        }
+
+        void SuspendHud()
+        {
+            if (!hud || !hud.gameObject.activeSelf) return;
+            hovered=null;
+            hud.HideHint();
+            hud.ShowControls(false);
+            hud.ShowVoice(false,0);
+            hud.gameObject.SetActive(false);
+            _playScreen.SuppressNextMarker(true);
         }
 
         bool TickHud()
@@ -126,25 +150,26 @@ namespace Ked.Samples.UI
             if (_playScreen.ReadingPages is { } pages) pages.WheelUpOpensLog=Flag("wheel");
             bool handled = !_launcher.IsStandPreview && !customizing && TryShortcut();
             if (handled) _ui.ConsumeInput();
-            bool show = !_playScreen.IsHudHidden && !_playScreen.Options.IsShowing && !_launcher.IsStandPreview;
-            hud.gameObject.SetActive(show);
-            if (!show)
+            if (_playScreen.IsHudHidden || _playScreen.Options.IsShowing || _launcher.IsStandPreview ||
+                _ui.HasPanel || _dialog != null)
             {
                 HidePopup();
-                hud.hint.text="";
+                SuspendHud();
                 return handled;
             }
-            bool blocked = _ui.HasPanel || _dialog != null;
+            hud.gameObject.SetActive(true);
             bool nearBottom = hud.NearBottom(Input.mousePosition);
-            bool controlsVisible = !blocked && (nearBottom || quickPopup.Current.HasValue);
+            bool controlsVisible = nearBottom || quickPopup.Current.HasValue;
             hud.ShowControls(controlsVisible);
             if (!controlsVisible) hovered = null;
             if (!nearBottom && !quickPopup.Current.HasValue && quickPopup.Pending.HasValue) HidePopup();
-            if (blocked) return handled;
+            float progress=0;
+            bool playing=_audio.Voice?.TryGetProgress(out progress)==true;
+            hud.ShowVoice(playing,progress);
             if (customizing)
             {
-                hud.hint.text=moving==null ? T("바꿀 버튼 선택","Select a button") : T("교환할 버튼 선택","Select destination");
-                hud.modeText.text="EDIT";
+                _playScreen.SuppressNextMarker(true);
+                hud.ShowMode(moving==null ? T("바꿀 버튼 선택","Select a button") : T("교환할 버튼 선택","Select destination"),true);
                 return handled;
             }
             hud.ButtonFor(YuzuCommand.ReverseSkip).SetLatched(repeatingReverse);
@@ -163,9 +188,14 @@ namespace Ked.Samples.UI
             _playScreen.EnablePortraits(portraits);
             string mode = repeatingReverse ? "REW" : Skipping ? "SKIP" : _playbackState.IsAutoMode ? "AUTO" : Features.PlaybackRate<1 ? $"{Features.PlaybackRate:0.##}×" : _launcher.IsPreview ? "PREVIEW"
                 : Library?.WasRead == true ? "READ" : "";
-            hud.Present(pinned,_playbackState.IsAutoMode,Skipping,Flag("chapter"),
-                _audio.Voice?.IsPlaying == true || Features.IsVoiceReplaying,mode);
+            bool running = repeatingReverse || Skipping || _playbackState.IsAutoMode;
+            hud.Present(pinned,_playbackState.IsAutoMode,Skipping,Flag("chapter"));
+            hud.ShowMode(pinned ? "PIN   " + mode : mode,running);
+            bool wasHovering=quickPopup.Hovering;
             if (quickPopup.Tick() is { } request) ShowPopup(request,true);
+            else if (wasHovering && !quickPopup.Current.HasValue && hovered is { } next && Flag("hints"))
+                hud.ShowHint(next,ShortcutHint(next));
+            _playScreen.SuppressNextMarker(running || quickPopup.Current.HasValue || hud.HintVisible);
             return handled;
         }
 
@@ -246,7 +276,7 @@ namespace Ked.Samples.UI
             if (moving.HasValue) hud.ButtonFor(moving.Value).SetLatched(false);
             moving=null;
             hud.ButtonFor(YuzuCommand.Customize).SetLatched(on);
-            hud.hint.text="";
+            hud.HideHint();
             customizing=on;
             if (!on) PlayerPrefs.Save();
         }

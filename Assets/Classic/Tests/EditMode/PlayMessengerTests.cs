@@ -48,6 +48,9 @@ namespace Ked.Classic.Tests
             Assert.Greater(height, _scroll.viewport.rect.height);
             Assert.AreEqual(_scroll.content.rect.height - _scroll.viewport.rect.height,
                 _scroll.content.anchoredPosition.y, .1f);
+            // 화면에 보이더라도 현재 대사를 담당하는 창에만 스크롤 입력을 준다.
+            Assert.IsFalse(_panel.Group.blocksRaycasts);
+            _panel.AllowInput(true);
             Assert.IsTrue(_panel.Group.blocksRaycasts);
             _panel.AllowInput(false);
             Assert.IsFalse(_panel.Group.blocksRaycasts);

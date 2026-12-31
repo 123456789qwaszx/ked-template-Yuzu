@@ -44,6 +44,17 @@ public sealed class VoicePlayer
         }
     }
 
+    // 음성 재생과 다시 듣기는 같은 소스를 쓴다. 건너뛰기나 일시정지에도 실제 위치를 따른다.
+    public bool TryGetProgress(out float fraction)
+    {
+        fraction = 0f;
+        if (!IsPlaying) return false;
+        var clip = CurrentClip;
+        if (clip == null || clip.samples <= 0) return false;
+        fraction = Mathf.Clamp01((float)_source.timeSamples / clip.samples);
+        return true;
+    }
+
     public VoicePlayer(AudioSource source, MonoBehaviour host, PlaybackClock clock)
     {
         _source = source;

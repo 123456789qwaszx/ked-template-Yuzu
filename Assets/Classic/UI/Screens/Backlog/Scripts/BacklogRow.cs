@@ -5,9 +5,9 @@ using UnityEngine.UI;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 백로그 한 줄(시안 08). BacklogPanel이 숨겨 둔 견본(LogRowTemplate)을 복제해 쓴다. UIPF 위젯 — 등록하지 않는다.
+    /// 백로그 한 줄. BacklogPanel이 숨겨 둔 견본(LogRowTemplate)을 복제해 쓴다.
     /// 이동 버튼은 그 줄로 실제로 갈 수 있을 때만 보인다(현재 장면 되감기 또는 과거 장면 갈라지기).
-    /// 보이스 버튼은 보이스가 있는 줄에만 보인다. 재생 중에는 산호색이고, 다시 누르면 멈춘다.
+    /// 보이스 버튼은 보이스가 있는 줄에만 보인다. 재생 중에는 선택 상태이며 다시 누르면 멈춘다.
     /// </summary>
     [UIViewKey("Ked.BacklogRow")]
     public sealed class BacklogRow : UIBase<BacklogRow.Refs>

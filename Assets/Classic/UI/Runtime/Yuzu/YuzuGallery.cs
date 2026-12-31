@@ -83,7 +83,7 @@ namespace Ked.Samples.UI
                 Art(item,x,y,w,h);
                 if(item?.Unlocked==true)
                 {
-                    sheet.Box(x,y+h-48,w,48,Hex("084575D9"),0);
+                    sheet.Box(x,y+h-48,w,48,Hex("242327D9"),0);
                     sheet.Label(item.Title,x+7,y+h-48,w-14,45,21,TextAlignmentOptions.Center,Color.white,true);
                 }
             }

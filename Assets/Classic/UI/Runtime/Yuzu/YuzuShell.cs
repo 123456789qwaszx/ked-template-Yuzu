@@ -97,6 +97,7 @@ namespace Ked.Samples.UI
             {
                 gesture=null;
                 HidePopup();
+                if (IsPlayRoot && (_ui.HasPanel || _dialog != null)) SuspendHud();
             }
             if (_dialog != null || _exiting || Blocked || !Application.isFocused) return false;
             if (_ui.InputConsumed) return true;

@@ -84,6 +84,7 @@ namespace Ked.Samples.UI
         private readonly RectTransform _root;
         private readonly CanvasGroup _group;
         private readonly Image _dim;
+        private readonly Color _dimTint;
         private readonly RectTransform _frame;
         private readonly RectTransform _view;
         private readonly PlayMessengerAvatar _headerAvatar;
@@ -128,6 +129,7 @@ namespace Ked.Samples.UI
             _root = root;
             _group = group;
             _dim = dim;
+            _dimTint = dim.color;
             _frame = frame;
             _view = viewport;
             _headerAvatar = headerAvatar;
@@ -267,7 +269,9 @@ namespace Ked.Samples.UI
                 : header.black ? 1f
                 : DimAlpha(header.dimLevel >= 0f ? header.dimLevel : DefaultDimLevel);
 
-            _dim.color = new Color(0f, 0f, 0f, alpha);
+            var tint = header.black ? Color.black : _dimTint;
+            tint.a = alpha;
+            _dim.color = tint;
         }
 
         private static bool IsKey(string value, string key) => string.Equals(value, key, StringComparison.OrdinalIgnoreCase);

@@ -29,6 +29,8 @@ namespace Ked.Samples.UI
         // 과거 장면은 두 콜백이 모두 있을 때만 요청한다. 확인 및 복원은 템플릿이 맡는다.
         public Func<DialogueLogEntry, bool> CanJumpToPast { get; set; }
         public Action<DialogueLogEntry> RequestPastJump { get; set; }
+        public string PreviewHint { get; set; }
+        public string VoiceHint { get; set; }
         public string PastJumpHint { get; set; }
         public string CurrentJumpHint { get; set; }
 
@@ -57,8 +59,11 @@ namespace Ked.Samples.UI
                 var entry = entries[i];
                 var target = PlayerTarget(entry);
                 _rows.Add((entry, target));
-                hasCurrent |= target == Jump.Current;
-                hasPast |= target == Jump.Past;
+                if (i < entries.Count - 1)
+                {
+                    hasCurrent |= target == Jump.Current;
+                    hasPast |= target == Jump.Past;
+                }
                 // 저장 기록에 없는 화자는 구운 대본에서 복원한다.
                 string speaker = _script != null && _script.TryFindLine(entry.lineId, out var line)
                     ? line?.Speaker : null;
@@ -81,8 +86,13 @@ namespace Ked.Samples.UI
             panel.JumpClicked += OnJump;
             panel.VoiceClicked += OnVoice;
             panel.PreviewChanged += OnPreview;
-            panel.SetHint(hasPast ? PastJumpHint ?? "이동 버튼으로 해당 대사로 돌아갑니다."
-                : hasCurrent ? CurrentJumpHint ?? "되감기 버튼으로 현재 장면의 이전 대사로 돌아갑니다." : string.Empty);
+            // 현재 줄에는 되감기 버튼이 없다. 표시한 조작만 안내한다.
+            var hints = new List<string>(3);
+            if (!string.IsNullOrEmpty(PreviewHint) && models.Exists(m => m.HasScene)) hints.Add(PreviewHint);
+            if (!string.IsNullOrEmpty(VoiceHint) && models.Exists(m => m.HasVoice)) hints.Add(VoiceHint);
+            if (hasPast) hints.Add(PastJumpHint ?? "이동 버튼으로 해당 대사로 돌아갑니다.");
+            else if (hasCurrent) hints.Add(CurrentJumpHint ?? "되감기 버튼으로 현재 장면의 이전 대사로 돌아갑니다.");
+            panel.SetHint(string.Join("     ·     ", hints));
             panel.Present(models);
             ShowCurrent();
         }

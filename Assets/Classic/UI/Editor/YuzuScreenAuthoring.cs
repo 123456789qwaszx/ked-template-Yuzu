@@ -100,7 +100,7 @@ public static partial class YuzuScreenAuthoring
             {
                 float x=(12-count)*14+col*28;
                 string key=row==0 ? "F"+(col+1) : lines[row-1][col].ToString();
-                guide.Box(x,row*27,26,25,Hex("D1EAF5"),3).name="Key "+key;
+                guide.Box(x,row*27,26,25,Hex("EBE8E2"),3).name="Key "+key;
                 guide.Label(key,x,row*27,26,25,row==0 ? 13 : 16,TextAlignmentOptions.Center,Ink,true).name=key;
             }
         }
@@ -154,125 +154,14 @@ public static partial class YuzuScreenAuthoring
         return Save(root,Unit+"Prefabs/");
     }
 
-    static void Popups(YuzuHudView view,RectTransform root)
+    // 하단 메뉴와 빠른 창의 편집 원본은 프리팹이다. 설정 화면을 재생성해도 디자이너의 수정을 유지한다.
+    static void AttachHud()
     {
-        var popup=root.gameObject.AddComponent<YuzuQuickPopupView>();
-        view.popup=popup;
-        var surface=YuzuUI.In(root,Font);
-        popup.group=root.gameObject.AddComponent<CanvasGroup>();
-        YuzuUI Body(string name,float x,float w,float h,out YuzuQuickPopupView.Body body)
-        {
-            var plate=surface.Stamp("panel",x,1001-h,w,h);
-            plate.raycastTarget=true;
-            plate.name=name;
-            var ui=YuzuUI.In(plate.rectTransform,Font);
-            body=new YuzuQuickPopupView.Body {
-                frame=plate.rectTransform,close=ui.Key("×",w-51,13,39,36,Placeholder,false,18)
-            };
-            return ui;
-        }
-        var load=Body("Load",692,452,252,out popup.load);
-        popup.heading=load.Label("Quick saves",25,12,360,36,19);
-        popup.slots=Enumerable.Range(0,12).Select(i=>
-            load.Key($"Q {i+1:00}",21+i%4*104,52+i/4*61,99,57,Placeholder,i==0,19)).ToArray();
-        RangeRow Compact(YuzuUI ui,string name,int index,float level=.8f,float min=0,float max=1,string format="P0")
-        {
-            float y=17+index*46;
-            int first=ui.Root.childCount;
-            var row=ui.Range(name,185,y-40,236,level,min,max,format);
-            row.title.rectTransform.anchoredPosition=new Vector2(18,-y);
-            row.title.rectTransform.sizeDelta=new Vector2(173,39);
-            row.title.fontSize=19;
-            var bg=(RectTransform)ui.Root.GetChild(first+1);
-            bg.anchoredPosition=new Vector2(423,-y);
-            bg.sizeDelta=new Vector2(76,40);
-            row.output.rectTransform.anchoredPosition=bg.anchoredPosition;
-            row.output.rectTransform.sizeDelta=bg.sizeDelta;
-            row.output.fontSize=17;
-            return row;
-        }
-        var sound=Body("Volume",1340,556,211,out popup.sound);
-        popup.volume=new[]{"Master","Music","Voice","Effects"}.Select((title,i)=>Compact(sound,title,i)).ToArray();
-        var settings=Body("Settings",814,556,211,out popup.settings);
-        popup.speed=Compact(settings,"Text speed",0,20,10,90,"0");
-        popup.delay=Compact(settings,"Auto delay",1,1.5f,.5f,5,"0.0");
-        popup.opacity=Compact(settings,"Window opacity",2,1);
-        popup.skip=settings.Key("Read only",45,156,218,39,Placeholder,false,19);
-        popup.all=settings.Key("All text",278,156,218,39,Placeholder,false,19);
-        var secondary=Body("Alternate",580,286,93,out popup.secondary);
-        popup.alternate=secondary.Key("Direct save",15,13,218,68,Placeholder,false,19);
-        popup.secondary.frame.gameObject.SetActive(false);
-        popup.pointer=surface.Stamp("icon-next1",0,0,24,24,Blue).rectTransform;
-        popup.pointer.pivot=Vector2.one*.5f;
-        popup.pointer.localRotation=Quaternion.Euler(0,0,-90);
-        popup.load.frame.gameObject.SetActive(false);
-        popup.sound.frame.gameObject.SetActive(false);
-        root.gameObject.SetActive(false);
-    }
-
-    static void Hud()
-    {
-        var rect = Frame(nameof(YuzuHudView));
-        var view = rect.gameObject.AddComponent<YuzuHudView>();
-        var hud = YuzuUI.In(rect,Font);
-        view.chapterPlate = hud.Stamp("navy",35,46,391,77);
-        view.chapterText = hud.Label("CHAPTER",55,48,349,69,28,TextAlignmentOptions.Center,Color.white,true);
-        view.controlBounds = Area(nameof(PlayScreen.Refs.HudControls), rect);
-        view.controlBounds.anchorMin = view.controlBounds.anchorMax = view.controlBounds.pivot = Vector2.up;
-        view.controlBounds.anchoredPosition = new Vector2(540, -1036);
-        view.controlBounds.sizeDelta = new Vector2(1287.72f, 43.68f);
-        view.controlBounds.gameObject.SetActive(false);
-        view.hint = hud.Label("",119,1020,247,59,20,TextAlignmentOptions.Center,Color.white);
-        view.hint.enableAutoSizing=true;
-        view.hint.fontSizeMin=14;
-        view.hint.fontSizeMax=20;
-        view.modeText = hud.Label("",12,1020,114,59,16,TextAlignmentOptions.Center,Hex("FFF5AB"),true);
-        view.voiceMeter = hud.Stamp("pulse",1573,792,201,51);
-        var actions = new[] {
-            YuzuCommand.Pin, YuzuCommand.Customize, YuzuCommand.Save, YuzuCommand.Load,
-            YuzuCommand.QuickSave, YuzuCommand.QuickLoad, YuzuCommand.Settings, YuzuCommand.PreviousChoice,
-            YuzuCommand.PreviousScene, YuzuCommand.ReverseSkip, YuzuCommand.PreviousLine, YuzuCommand.Backlog,
-            YuzuCommand.Auto, YuzuCommand.Skip, YuzuCommand.NextScene, YuzuCommand.NextChoice,
-            YuzuCommand.Flowchart, YuzuCommand.Volume, YuzuCommand.ReplayVoice,
-            YuzuCommand.FavoriteVoice, YuzuCommand.HideWindow, YuzuCommand.Title
-        };
-        view.controls = new YuzuHudView.Control[actions.Length];
-        string[] labels = { "", "", "SAVE","LOAD","Q.SAVE","Q.LOAD","SYSTEM","","","","","LOG","AUTO","SKIP","","","","","","","","" };
-        string[] icons = { "pin","adjust",null,null,null,null,null,"prev3","prev2","prev1","prev1",null,null,null,
-            "next2","next3","flow","volume","voice","star","eye","home" };
-        int[] widths = {46,46,72,74,94,98,100,46,46,46,46,62,76,66,46,46,46,46,46,46,46,46};
-        float x = 1910-widths.Sum();
-        for (int i=0;i<labels.Length;i++)
-        {
-            var id=actions[i];
-            float w = widths[i];
-            var key = hud.Key(labels[i],x,1025,w,52,Placeholder,false,21,"dock");
-            view.controls[i] = new YuzuHudView.Control { command = id, button = key };
-            key.name = id.ToString();
-            if (icons[i]!=null)
-            {
-                var glyph = hud.Stamp("icon-"+icons[i],x+w/2-13,1036,26,26);
-                glyph.transform.SetParent(key.transform,true);
-                key.Decorate(glyph);
-            }
-            if (id==YuzuCommand.ReverseSkip)
-            {
-                key.Icon.rectTransform.anchoredPosition+=Vector2.left*6;
-                key.Decorate(key.Icon);
-                var twin=hud.Stamp("icon-prev1",x+w/2-6,1036,26,26);
-                twin.transform.SetParent(key.Icon.transform,true);
-            }
-            key.navigation = new Navigation { mode = Navigation.Mode.None };
-
-            x += widths[i];
-        }
-        view.LayoutDefaultButtons();
-        Popups(view,Area("QuickPopup",rect));
-        var prefab=Save(rect,Play);
-        string file=Play+"PlayScreen.prefab";
-        using var stage = new PrefabUtility.EditPrefabContentsScope(file);
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Play + "YuzuHudView.prefab");
+        if (!prefab) throw new InvalidOperationException("YuzuHudView.prefab");
+        using var stage = new PrefabUtility.EditPrefabContentsScope(Play + "PlayScreen.prefab");
         if (!stage.prefabContentsRoot.GetComponentInChildren<YuzuHudView>(true))
-            PrefabUtility.InstantiatePrefab(prefab,stage.prefabContentsRoot.transform);
+            PrefabUtility.InstantiatePrefab(prefab, stage.prefabContentsRoot.transform);
     }
 
     // Batch only. Never replace a designer's open scene.
@@ -282,7 +171,7 @@ public static partial class YuzuScreenAuthoring
         UIPrefabs.EnsureFolder(Unit+"Prefabs");
         UIPrefabs.EnsureFolder(Unit+"Presentation");
         var panel=Panel();
-        Hud();
+        AttachHud();
         var scene=EditorSceneManager.OpenScene(ClassicSceneUI.ScenePath);
         var host=Object.FindFirstObjectByType<KedUIHost>();
         using var data=new SerializedObject(host);

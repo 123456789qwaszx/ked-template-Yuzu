@@ -115,8 +115,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.44313726, g: 0.52156866, b: 0.59607846, a: 1}
+    rgba: 4284639081
+  m_fontColor: {r: 0.41176471, g: 0.40392157, b: 0.38431373, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -302,10 +302,10 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 1
   m_Colors:
-    m_NormalColor: {r: 0.0823529, g: 0.1843137, b: 0.2588235, a: 1.0000000}
-    m_HighlightedColor: {r: 0.0588235, g: 0.4196078, b: 0.4392157, a: 1.0000000}
-    m_PressedColor: {r: 0.0274510, g: 0.2784314, b: 0.3058824, a: 1.0000000}
-    m_SelectedColor: {r: 0.0588235, g: 0.4196078, b: 0.4392157, a: 1.0000000}
+    m_NormalColor: {r: 0.92156863, g: 0.9137255, b: 0.89411765, a: 1}
+    m_HighlightedColor: {r: 1, g: 0.9137255, b: 0.63529414, a: 1}
+    m_PressedColor: {r: 0.9137255, g: 0.72549021, b: 0.23529412, a: 1}
+    m_SelectedColor: {r: 1, g: 0.85490197, b: 0.39607844, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -399,8 +399,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1.0000000, g: 1.0000000, b: 1.0000000, a: 1.0000000}
+    rgba: 4280754980
+  m_fontColor: {r: 0.14117648, g: 0.13725491, b: 0.15294118, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

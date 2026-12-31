@@ -15,12 +15,12 @@ public static partial class YuzuScreenAuthoring
 
         float Y(int row) => page is YuzuTextPage ? 178+row*122 : 192+row*147;
         if (page is not YuzuDialogsPage)
-            form.Box(956,197,2,704,Hex("CDE6F2"),0);
+            form.Box(956,197,2,704,Hex("D0CDC6"),0);
         if (page is YuzuBasicPage or YuzuSoundPage)
             for (int i=1;i<5;i++)
             {
-                form.Box(121,Y(i)-24,759,2,Hex("D4E7EE"),0);
-                form.Box(1013,Y(i)-24,753,2,Hex("D4E7EE"),0);
+                form.Box(121,Y(i)-24,759,2,Hex("E2DFD9"),0);
+                form.Box(1013,Y(i)-24,753,2,Hex("E2DFD9"),0);
             }
 
         YuzuUI Group(string name, int col, int row) =>

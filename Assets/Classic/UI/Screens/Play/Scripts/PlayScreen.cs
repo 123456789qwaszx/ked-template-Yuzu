@@ -30,6 +30,7 @@ namespace Ked.Samples.UI
         private PlayOptionsView _choices;
         private PlayStackView _narration;
         private bool _lineReady;
+        private bool _suppressNext;
         private bool _hudHidden;
         private GameObject _focusBeforeHide;
 
@@ -172,9 +173,17 @@ namespace Ked.Samples.UI
             RefreshMarkers();
         }
 
+        // 빠른 창을 닫을 때는 원래 줄의 완료 여부와 현재 읽는 페이지를 그대로 사용한다.
+        public void SuppressNextMarker(bool suppress)
+        {
+            if (_suppressNext == suppress) return;
+            _suppressNext = suppress;
+            RefreshMarkers();
+        }
+
         private void RefreshMarkers()
         {
-            bool visible = _lineReady && !_optionsBox.IsShowing;
+            bool visible = _lineReady && !_optionsBox.IsShowing && !_suppressNext;
             _readingTarget?.SetNextMarkerVisible(visible);
         }
 

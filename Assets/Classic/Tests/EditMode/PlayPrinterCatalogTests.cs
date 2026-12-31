@@ -52,7 +52,7 @@ namespace Ked.Classic.Tests
             Assert.AreEqual(DialogueBoxKind.Portrait, ((IPresentationPrinterLayout)portrait).DefaultKind);
             Assert.AreNotSame(caption.GetLineText(), portrait.GetLineText());
             Assert.IsNull(caption.GetNameText());
-            Assert.AreEqual(28f, caption.GetLineText().fontSize);
+            Assert.AreEqual(30f, caption.GetLineText().fontSize);
             Assert.AreEqual(30f, portrait.GetLineText().fontSize);
             Assert.IsInstanceOf<IPresentationActorView>(bindings.Messenger);
             Assert.IsInstanceOf<IPresentationActorView>(bindings.Stack);
@@ -94,6 +94,30 @@ namespace Ked.Classic.Tests
             box.PrimeText("다음", "유즈", true);
             Assert.AreEqual(showName, speaker.gameObject.activeSelf);
             if (showName) Assert.AreEqual("유즈", box.GetNameText().text);
+        }
+
+        [Test]
+        public void StandardPrintersShareTheReadingAreaAndFitThreeLinesAtDefaultScale()
+        {
+            var adapters = new PlayScreenAdapters(_screen, null);
+            var main = adapters.DialogueBox.GetLineText();
+            var body = BoundsOf(main.transform.parent);
+            Assert.Greater(BoundsOf(adapters.DialogueBox.GetNameText().transform).yMin, body.yMax);
+            foreach (string id in new[] { "Main", "Narration", "PortraitLeft", "PortraitRight" })
+            {
+                var line = main;
+                if (id != "Main")
+                {
+                    Assert.IsTrue(adapters.Printers.TryGetPlaced(id, out var window));
+                    line = window.GetLineText();
+                }
+                var area = BoundsOf(line.transform.parent);
+                Assert.AreEqual(body.yMax, area.yMax, .01f, id);
+                Assert.AreEqual(body.size, area.size, id);
+                if (id != "PortraitRight") Assert.AreEqual(body.xMin, area.xMin, .01f, id);
+                float height = line.GetPreferredValues("하나\n둘\n셋").y;
+                Assert.LessOrEqual(height, line.rectTransform.rect.height, id);
+            }
         }
 
         [TestCase("Narration", DialogueBoxKind.Surface)]
@@ -144,7 +168,7 @@ namespace Ked.Classic.Tests
                 if (id == "PortraitLeft")
                     Assert.Less(face.xMax, Mathf.Min(name.xMin, body.xMin));
                 else
-                    Assert.Greater(face.xMin, Mathf.Max(name.xMax, BoundsOf(root.Find("NextMarker/NextMarkerEcho")).xMax));
+                    Assert.Greater(face.xMin, Mathf.Max(name.xMax, next.xMax));
             }
             catalog.Release("Copy");
         }
@@ -173,7 +197,7 @@ namespace Ked.Classic.Tests
             Assert.IsTrue(screen.Contains(page.min));
             Assert.IsTrue(screen.Contains(page.max));
             Assert.AreEqual(page, BoundsOf(root.Find("DialogueTextInput")));
-            Assert.IsTrue(screen.Contains(BoundsOf(root.Find("NextMarker/NextMarkerEcho")).max));
+            Assert.IsTrue(screen.Contains(BoundsOf(root.Find("NextMarker")).max));
         }
 
         private static Rect BoundsOf(Transform target)

@@ -17,6 +17,7 @@ namespace Ked.Samples.UI
 
         public Body load, sound, settings, secondary;
         public RectTransform pointer;
+        [SerializeField, Min(0)] float gap = 12f;
         public CanvasGroup group;
         public TMP_Text heading;
         public YuzuButton[] slots;
@@ -63,7 +64,7 @@ namespace Ked.Samples.UI
 
         void PlacePopup()
         {
-            bool placeAbove = placement.Place(activeFrame, anchorButton, gap: 35, margin: 12,
+            bool placeAbove = placement.Place(activeFrame, anchorButton, gap, margin: 12,
                 pointer: pointer, pointerOffset: 6);
             if (!pointer || above == placeAbove) return;
             if (above) pointerRotation = pointer.localRotation;

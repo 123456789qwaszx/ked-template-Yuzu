@@ -66,8 +66,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &268810243039646594
 GameObject:
   m_ObjectHideFlags: 0
@@ -268,7 +268,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -682,8 +682,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1348,8 +1348,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1692,8 +1692,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1829,8 +1829,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2033,8 +2033,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.8039216, g: 0.9019608, b: 0.9490196, a: 1}
-  bottom: {r: 0.8039216, g: 0.9019608, b: 0.9490196, a: 1}
+  top: {r: 0.8156863, g: 0.8039216, b: 0.7764706, a: 1}
+  bottom: {r: 0.8156863, g: 0.8039216, b: 0.7764706, a: 1}
 --- !u!1 &2285084996491060340
 GameObject:
   m_ObjectHideFlags: 0
@@ -2101,8 +2101,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &2307491786296184166
 GameObject:
   m_ObjectHideFlags: 0
@@ -2305,7 +2305,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -2626,7 +2626,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -2697,8 +2697,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &3010608640634327454
 GameObject:
   m_ObjectHideFlags: 0
@@ -3189,8 +3189,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3605,8 +3605,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &3965267759842732772
 GameObject:
   m_ObjectHideFlags: 0
@@ -3673,8 +3673,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &4044371270696821136
 GameObject:
   m_ObjectHideFlags: 0
@@ -3749,8 +3749,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5626,8 +5626,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5763,8 +5763,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6076,8 +6076,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6509,8 +6509,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6721,8 +6721,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6858,8 +6858,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7070,8 +7070,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7199,8 +7199,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &7391181504343698794
 GameObject:
   m_ObjectHideFlags: 0
@@ -7558,8 +7558,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7687,8 +7687,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &8749383137507569022
 GameObject:
   m_ObjectHideFlags: 0
@@ -7905,8 +7905,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
-  bottom: {r: 0.83137256, g: 0.90588236, b: 0.93333334, a: 1}
+  top: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
+  bottom: {r: 0.8862745, g: 0.8745098, b: 0.8509804, a: 1}
 --- !u!1 &8856581449223882514
 GameObject:
   m_ObjectHideFlags: 0
@@ -8234,8 +8234,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

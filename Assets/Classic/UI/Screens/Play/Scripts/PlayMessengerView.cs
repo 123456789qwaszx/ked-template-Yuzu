@@ -16,7 +16,7 @@ namespace Ked.Samples.UI
 
         [Header("Outgoing & System")]
         [Tooltip("받은 메시지의 색은 Row Template의 Balloon, Text, Dots에서 편집한다.")]
-        public Color outgoingBalloon = KedColors.Navy;
+        public Color outgoingBalloon = KedColors.Charcoal;
         public Color outgoingText = KedColors.White;
         public Color outgoingDots = KedColors.White;
         public Color systemText = KedColors.Divider;

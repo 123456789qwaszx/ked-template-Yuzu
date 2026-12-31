@@ -63,13 +63,15 @@ namespace Ked.Classic.Tests
             Show(text);
             Assert.IsNull(_caption.GetNameText());
             Assert.AreEqual(text, _line.text);
-            Assert.AreEqual(28f, _line.fontSize);
+            Assert.AreEqual(30f, _line.fontSize);
             Assert.AreEqual(TextAlignmentOptions.Center, _line.alignment);
             Assert.AreEqual(1400f, _viewport.rect.width, .01f);
-            Assert.AreEqual(56f, _viewport.rect.height, .01f);
+            Assert.AreEqual(60f, _viewport.rect.height, .01f);
             Assert.AreEqual(0f, _viewport.localPosition.x, .01f);
-            Assert.AreEqual(48f, _viewport.localPosition.y, .01f);
-            Assert.Greater(_next.transform.localPosition.x, _viewport.rect.xMax);
+            Assert.AreEqual(80f, _viewport.localPosition.y, .01f);
+            var marker = (RectTransform)_next.transform;
+            Assert.Greater(marker.localPosition.x + marker.rect.xMin, _viewport.rect.xMax);
+            Assert.AreEqual(_viewport.localPosition.y, marker.localPosition.y, .01f);
             Assert.IsFalse(_line.raycastTarget);
             Assert.IsFalse(_pages.gameObject.activeSelf);
             Assert.IsFalse(_more.activeSelf);
@@ -92,7 +94,7 @@ namespace Ked.Classic.Tests
             Assert.IsTrue(_pages.Turn(1));
             int anchor = _pages.Anchor;
             Assert.Greater(anchor, 0);
-            _pages.Fit(28f * KedSettingRanges.MaxTextScale, anchor);
+            _pages.Fit(_line.fontSize * KedSettingRanges.MaxTextScale, anchor);
             Assert.AreEqual(anchor, _pages.Anchor);
             Assert.LessOrEqual(_pages.FirstCharacter, anchor);
             Assert.AreEqual(text, _line.text);

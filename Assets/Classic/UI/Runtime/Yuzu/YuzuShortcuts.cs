@@ -120,7 +120,7 @@ namespace Ked.Samples.UI
             AddBinding(keyboard, p=>p.Edit+=EditKey, p=>p.Edit-=EditKey);
             AddBinding(keyboard, p=>p.More+=EditExtraKey, p=>p.More-=EditExtraKey);
             keyboard.instructions.text=KeyboardGuide;
-            keyboard.reserved[0].text=T("남색 키는 고정","Navy keys are fixed");
+            keyboard.reserved[0].text=T("짙은 배경의 키는 고정","Dark keys are fixed");
             keyboard.reserved[1].text="Space  ·  Home  ·  End";
             keyboard.reserved[2].text="Insert  ·  Delete  ·  Shift+";
             for(int i=0;i<keyboard.legacy.Length;i++)

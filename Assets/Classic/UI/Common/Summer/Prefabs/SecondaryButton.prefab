@@ -71,7 +71,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 03ba329d598db6f6207925ff8056eb19, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6859ce4dea0b24e489a7fb6490482f2d, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -102,10 +102,10 @@ MonoBehaviour:
     m_SelectOnRight: {fileID: 0}
   m_Transition: 0
   m_Colors:
-    m_NormalColor: {r: 0.0823529, g: 0.1843137, b: 0.2588235, a: 1.0000000}
-    m_HighlightedColor: {r: 0.0588235, g: 0.4196078, b: 0.4392157, a: 1.0000000}
-    m_PressedColor: {r: 0.0274510, g: 0.2784314, b: 0.3058824, a: 1.0000000}
-    m_SelectedColor: {r: 0.0588235, g: 0.4196078, b: 0.4392157, a: 1.0000000}
+    m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
+    m_HighlightedColor: {r: 0.9803922, g: 0.9764706, b: 0.9647059, a: 1}
+    m_PressedColor: {r: 0.8313725, g: 0.8196078, b: 0.7921569, a: 1}
+    m_SelectedColor: {r: 0.9803922, g: 0.9764706, b: 0.9647059, a: 1}
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
@@ -154,15 +154,15 @@ MonoBehaviour:
   focusRing: {fileID: 100027}
   canvasGroup: {fileID: 100022}
   label: {fileID: 100026}
-  normalSprite: {fileID: 21300000, guid: 03ba329d598db6f6207925ff8056eb19, type: 3}
-  hoverSprite: {fileID: 21300000, guid: c8eff066f2ddc6df75e1851d0e18f9eb, type: 3}
-  selectedSprite: {fileID: 21300000, guid: 0bbf3b649b274152da785eccc4e83f0a, type: 3}
+  normalSprite: {fileID: 21300000, guid: 6859ce4dea0b24e489a7fb6490482f2d, type: 3}
+  hoverSprite: {fileID: 21300000, guid: b0ed7b17f8263554fae776089851f6c8, type: 3}
+  selectedSprite: {fileID: 21300000, guid: b146def2d66d7ca42aff33f2a9736f80, type: 3}
   backgroundNormal: {r: 1, g: 1, b: 1, a: 1}
-  backgroundSelected: {r: 1, g: 1, b: 1, a: 1}
-  labelNormal: {r: 0.0392156862745098, g: 0.1568627450980392, b: 0.3333333333333333, a: 1}
-  labelSelected: {r: 1, g: 1, b: 1, a: 1}
-  disabledSprite: {fileID: 21300000, guid: 70584906e45b56715149ebe05af69571, type: 3}
-  labelDisabled: {r: 0.3215686274509804, g: 0.40784313725490196, b: 0.5019607843137255, a: 1}
+  backgroundSelected: {r: 1, g: 0.854902, b: 0.3960784, a: 1}
+  labelNormal: {r: 0.1411765, g: 0.1372549, b: 0.1529412, a: 1}
+  labelSelected: {r: 0.1411765, g: 0.1372549, b: 0.1529412, a: 1}
+  disabledSprite: {fileID: 21300000, guid: aa6d7531f6a06a144b4d2890ef4f860c, type: 3}
+  labelDisabled: {r: 0.3176471, g: 0.3098039, b: 0.2980392, a: 1}
   separateFocus: 1
 --- !u!114 &100032
 MonoBehaviour:
@@ -254,8 +254,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4283770890
-  m_fontColor: {r: 0.0392156862745098, g: 0.1568627450980392, b: 0.3333333333333333, a: 1}
+    rgba: 4280754980
+  m_fontColor: {r: 0.1411765, g: 0.1372549, b: 0.1529412, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -382,7 +382,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 97a1413a86184b5e3a4454578333fead, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 745d1cb06432de24fa4c5619e6873bc6, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1

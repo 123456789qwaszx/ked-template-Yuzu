@@ -34,7 +34,7 @@ namespace Ked.Samples.UI
                         Enabled = material.IsKeywordEnabled(OutlineKeyword)
                     });
                     material.EnableKeyword(OutlineKeyword);
-                    text.outlineWidth = .12f;
+                    text.outlineWidth = Mathf.Max(text.outlineWidth, .15f);
                 }
                 RefreshOutlineColor(text);
             }
@@ -51,7 +51,7 @@ namespace Ked.Samples.UI
         {
             if (Outlines.TryGetValue(text, out _))
                 text.outlineColor = text.color.grayscale < .55f
-                    ? new Color32(255, 255, 255, 245) : new Color32(6, 27, 64, 245);
+                    ? new Color32(255, 255, 255, 245) : new Color32(20, 19, 23, 245);
         }
     }
 }

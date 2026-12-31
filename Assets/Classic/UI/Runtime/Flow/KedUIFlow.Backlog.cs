@@ -40,11 +40,11 @@ namespace Ked.Samples.UI
                 Unbind(panel);
                 AddCleanup(panel, _backlog.Unbind);
                 panel.SetChapter(ReadingChapter());
+                _backlog.PreviewHint = Text("backlog.preview");
+                _backlog.VoiceHint = Text("backlog.voice");
                 _backlog.PastJumpHint = Text("backlog.past");
                 _backlog.CurrentJumpHint = Text("backlog.hint");
                 _backlog.Present(panel, ClosePanel);
-                panel.SetHint(T("깃털에 마우스를 올리면 장면 미리보기     ·     마이크로 다시 듣기     ·     되감기로 이동",
-                    "Hover a feather to preview   /   Microphone to replay voice   /   Rewind to jump"));
             });
         }
 

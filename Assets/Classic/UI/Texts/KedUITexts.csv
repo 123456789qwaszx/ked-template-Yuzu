@@ -25,6 +25,8 @@ reading.chapter,{0:00}장   {1},Ch. {0:00}   {1}
 BacklogPanel.BacklogTitle,대화 기록,Dialogue Log
 BacklogPanel.LogEmpty,아직 기록이 없습니다.,Nothing has been said yet.
 BacklogPanel.BacklogCloseLabel,본문으로,Resume
+backlog.preview,깃털에 마우스를 올려 장면 미리보기,Hover over a feather to preview the scene
+backlog.voice,마이크로 다시 듣기,Select the microphone to replay the voice
 backlog.past,이전 장면으로 되감으면 해당 대사부터 새 회차가 시작됩니다.,Rewinding to an earlier scene starts a new playthrough there.
 backlog.hint,되감기를 누르면 선택한 대사부터 다시 읽습니다.,Select Rewind to resume reading from that line.
 backlog.narrator,서술,Narration

@@ -74,8 +74,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -195,7 +195,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -270,7 +270,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -345,7 +345,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -488,7 +488,7 @@ MonoBehaviour:
   glyph: {fileID: 3540729798609414160}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -552,7 +552,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -695,7 +695,7 @@ MonoBehaviour:
   glyph: {fileID: 1565392101565055020}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -759,7 +759,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -835,7 +835,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -919,8 +919,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &503927932817907060
 GameObject:
   m_ObjectHideFlags: 0
@@ -995,8 +995,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1116,7 +1116,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1259,7 +1259,7 @@ MonoBehaviour:
   glyph: {fileID: 6221089868600167207}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -1389,7 +1389,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -1468,8 +1468,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1657,7 +1657,7 @@ MonoBehaviour:
   glyph: {fileID: 6388845802075002258}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -1788,7 +1788,7 @@ MonoBehaviour:
   glyph: {fileID: 2193447791785372756}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -1851,7 +1851,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1935,8 +1935,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &724756259332039922
 GameObject:
   m_ObjectHideFlags: 0
@@ -2011,8 +2011,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2148,8 +2148,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2285,8 +2285,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2406,7 +2406,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2497,8 +2497,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2823,7 +2823,7 @@ MonoBehaviour:
   glyph: {fileID: 1738836434347101661}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -2886,7 +2886,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3029,7 +3029,7 @@ MonoBehaviour:
   glyph: {fileID: 5543949743969352032}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -3160,7 +3160,7 @@ MonoBehaviour:
   glyph: {fileID: 7889650069547771487}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -3291,7 +3291,7 @@ MonoBehaviour:
   glyph: {fileID: 4001289301651246489}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -3422,7 +3422,7 @@ MonoBehaviour:
   glyph: {fileID: 2362932457986050261}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -3553,7 +3553,7 @@ MonoBehaviour:
   glyph: {fileID: 1468031579122599986}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -3616,7 +3616,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3896,7 +3896,7 @@ MonoBehaviour:
   glyph: {fileID: 6407723621367577972}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -3975,8 +3975,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+    rgba: 4282400832
+  m_fontColor: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4164,7 +4164,7 @@ MonoBehaviour:
   glyph: {fileID: 1204761564256978682}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -4243,8 +4243,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.34117648, g: 0.46666667, b: 0.54509807, a: 1}
+    rgba: 4284506208
+  m_fontColor: {r: 0.3764706, g: 0.3764706, b: 0.3764706, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4380,8 +4380,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4706,7 +4706,7 @@ MonoBehaviour:
   glyph: {fileID: 3339771299916991608}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -4785,8 +4785,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -4915,8 +4915,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &2314174894549434294
 GameObject:
   m_ObjectHideFlags: 0
@@ -5043,7 +5043,7 @@ MonoBehaviour:
   glyph: {fileID: 4033166303497785031}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -5174,7 +5174,7 @@ MonoBehaviour:
   glyph: {fileID: 5718431751671718002}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -5328,8 +5328,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5465,8 +5465,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5586,7 +5586,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5677,8 +5677,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -5951,8 +5951,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6072,7 +6072,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6428,7 +6428,7 @@ MonoBehaviour:
   glyph: {fileID: 7673456498718104516}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -6491,7 +6491,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -6719,8 +6719,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -6856,8 +6856,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7045,7 +7045,7 @@ MonoBehaviour:
   glyph: {fileID: 6029295103139361777}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -7261,8 +7261,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -7383,7 +7383,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -7526,7 +7526,7 @@ MonoBehaviour:
   glyph: {fileID: 3596735684031617550}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -7683,8 +7683,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &4064497926242620198
 GameObject:
   m_ObjectHideFlags: 0
@@ -7743,7 +7743,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -7818,7 +7818,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -7909,8 +7909,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8030,7 +8030,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -8105,7 +8105,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -8196,8 +8196,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8385,7 +8385,7 @@ MonoBehaviour:
   glyph: {fileID: 1652322615150122777}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -8711,7 +8711,7 @@ MonoBehaviour:
   glyph: {fileID: 2735782255953675098}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -8790,8 +8790,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -8920,8 +8920,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &4743501825784297404
 GameObject:
   m_ObjectHideFlags: 0
@@ -8996,8 +8996,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -9185,7 +9185,7 @@ MonoBehaviour:
   glyph: {fileID: 2633563625114058852}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -9264,8 +9264,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -9453,7 +9453,7 @@ MonoBehaviour:
   glyph: {fileID: 5916109668145179794}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -9532,8 +9532,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.34117648, g: 0.46666667, b: 0.54509807, a: 1}
+    rgba: 4284506208
+  m_fontColor: {r: 0.3764706, g: 0.3764706, b: 0.3764706, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -9669,8 +9669,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -9799,8 +9799,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &5309476119695088643
 GameObject:
   m_ObjectHideFlags: 0
@@ -9859,7 +9859,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -9934,7 +9934,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10076,7 +10076,7 @@ MonoBehaviour:
   glyph: {fileID: 0}
   star: {fileID: 0}
   normal: pearl
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -10207,7 +10207,7 @@ MonoBehaviour:
   glyph: {fileID: 8051374580085279335}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -10286,8 +10286,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -10407,7 +10407,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10550,7 +10550,7 @@ MonoBehaviour:
   glyph: {fileID: 4277277273114666999}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -10629,8 +10629,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -10826,7 +10826,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10901,7 +10901,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -10977,7 +10977,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -11068,8 +11068,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -11264,7 +11264,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -11339,7 +11339,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -11415,7 +11415,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -11506,8 +11506,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -11695,7 +11695,7 @@ MonoBehaviour:
   glyph: {fileID: 1584588659523080402}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -11767,8 +11767,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &7058889614442015809
 GameObject:
   m_ObjectHideFlags: 0
@@ -11843,8 +11843,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -11964,7 +11964,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -12055,8 +12055,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -12185,8 +12185,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 6
-  top: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
-  bottom: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  top: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
+  bottom: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
 --- !u!1 &7299114718334820156
 GameObject:
   m_ObjectHideFlags: 0
@@ -12313,7 +12313,7 @@ MonoBehaviour:
   glyph: {fileID: 8372577295810489452}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -12467,8 +12467,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -12725,7 +12725,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -12800,7 +12800,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -12943,7 +12943,7 @@ MonoBehaviour:
   glyph: {fileID: 1184230330743514439}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}
@@ -13014,8 +13014,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   cut: 0
-  top: {r: 0.5686275, g: 0.84705883, b: 0.9411765, a: 1}
-  bottom: {r: 0.5686275, g: 0.84705883, b: 0.9411765, a: 1}
+  top: {r: 0.7529412, g: 0.7529412, b: 0.7529412, a: 1}
+  bottom: {r: 0.7529412, g: 0.7529412, b: 0.7529412, a: 1}
 --- !u!1 &8618127338919268526
 GameObject:
   m_ObjectHideFlags: 0
@@ -13074,7 +13074,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13287,7 +13287,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13378,8 +13378,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -13515,8 +13515,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -13652,8 +13652,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -13789,8 +13789,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -13910,7 +13910,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -13985,7 +13985,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.015686275, g: 0.49803922, b: 0.654902, a: 1}
+  m_Color: {r: 0.2509804, g: 0.2509804, b: 0.2509804, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -14076,8 +14076,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+    rgba: 4280295456
+  m_fontColor: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -14265,7 +14265,7 @@ MonoBehaviour:
   glyph: {fileID: 7727893575046101518}
   star: {fileID: 0}
   normal: tile
-  ink: {r: 0.0627451, g: 0.20392157, b: 0.40392157, a: 1}
+  ink: {r: 0.1254902, g: 0.1254902, b: 0.1254902, a: 1}
   latched: 0
   dock: 0
   captionRest: {x: 3, y: 0}

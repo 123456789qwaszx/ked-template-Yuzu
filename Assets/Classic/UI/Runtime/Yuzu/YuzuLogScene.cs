@@ -157,6 +157,7 @@ namespace Ked.Samples.UI
 
         internal void Show(BacklogPanel panel,DialogueLogEntry entry)
         {
+            panel.SetScenePreview(false);
             if(!Has(entry)) { Hide(); return; }
             if(!root || root.parent!=panel.transform)
             {
@@ -168,7 +169,7 @@ namespace Ked.Samples.UI
                 root.offsetMin=root.offsetMax=Vector2.zero;
                 root.SetAsFirstSibling();
                 var matte=root.gameObject.AddComponent<Image>();
-                matte.color=new Color32(10,27,51,255);
+                matte.color=KedColors.Charcoal;
                 matte.raycastTarget=false;
             }
             root.gameObject.SetActive(true);
@@ -202,6 +203,7 @@ namespace Ked.Samples.UI
                 t.localScale=new Vector3(1,Mathf.Sign(pose.Size.y),1);
                 t.localRotation=Quaternion.Euler(0,0,pose.Angle);
             }
+            panel.SetScenePreview(true);
         }
 
         internal void Hide()
