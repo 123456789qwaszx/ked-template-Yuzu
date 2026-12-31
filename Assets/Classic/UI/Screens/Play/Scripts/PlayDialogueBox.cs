@@ -6,31 +6,22 @@ using UnityEngine.UI;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 재생 화면의 대사창 — PlayScreen의 Refs 위에서 UI 쪽 일만 한다: 글자 · 이름 넣기, 자리(레이아웃), 글자 배율,
+    /// 재생 화면의 대사창 — PlayDialogueView 위에서 UI 쪽 일만 한다: 글자 · 이름 넣기, 자리(레이아웃), 글자 배율,
     /// 불투명도, 다음 표시, 보이기. 재생 런타임은 모른다.
     /// 재생 계약은 이 템플릿의 Playback의 KedDialogueBoxView에서 연결한다.
     ///
     /// 소유권: 줄 · 이름 글자의 자리 · 크기 · 정렬은 앱이 넘기는 레이아웃(PlayDialogueLayout)이 정한다. 넘기지 않으면 프리팹의 자리다.
-    /// 그림(박스 · 이름표) · 글꼴 · 불투명도 · 글자 배율은 UI가 정한다.
-    /// 이름표 그림은 이름 글자의 자리를 따라간다 — 레이아웃이 이름 자리를 옮겨도 판이 글자를 감싼다.
+    /// 그림(박스) · 글꼴 · 불투명도 · 글자 배율은 UI가 정한다.
     /// </summary>
     public sealed class PlayDialogueBox
     {
-        // 이름과 판 사이의 여백은 프리팹의 두 RectTransform에서 최초 한 번 읽는다.
-        private readonly Vector2 _platePadMin;
-        private readonly Vector2 _platePadMax;
-        private readonly Image _wave;
-
-        // 판이 대사창 폭의 절반까지 늘어나면 긴 이름을 다음 줄에 표시한다.
-        private const float PlateMaxWidthOfBox = 0.5f;
+        private const float NameMaxWidthOfBox = 0.5f;
         // 대사창 그림이 없을 때의 상한(시안 px — 대사창 그림 1400의 절반).
-        private const float PlateMaxWidthFallback = 700f;
+        private const float NameMaxWidthFallback = 700f;
 
         private readonly RectTransform _root;
         private readonly CanvasGroup _group;
         private readonly Image _box;
-        private readonly RectTransform _plate;
-        private readonly Image _plateImage;
         private readonly TMP_Text _line;
         private readonly TMP_Text _name;
         private readonly GameObject _nextMarker;
@@ -85,7 +76,6 @@ namespace Ked.Samples.UI
             RectTransform root,
             CanvasGroup group,
             Image box,
-            RectTransform plate,
             TMP_Text line,
             TMP_Text name,
             GameObject nextMarker,
@@ -95,18 +85,8 @@ namespace Ked.Samples.UI
             _root = root;
             _group = group;
             _box = box;
-            _plate = plate;
-            _plateImage = plate != null ? plate.GetComponent<Image>() : null;
-            if (plate != null && name != null)
-            {
-                var label = name.rectTransform;
-                _platePadMin = label.offsetMin - plate.offsetMin;
-                _platePadMax = plate.offsetMax - label.offsetMax;
-                _wave = plate.Find("SpeakerWave")?.GetComponent<Image>();
-            }
             _line = line;
             if (_line) _line.color = Color.white;
-            if (_wave) _wave.enabled = false;
             if (_box) _box.type = Image.Type.Simple;
             _name = name;
             _nextMarker = nextMarker;
@@ -163,8 +143,10 @@ namespace Ked.Samples.UI
             // Only the gradient extends into wide-screen margins. Keep authored images at design width.
             var rect = _box.rectTransform;
             float extra = _ownsImage ? 0 : Mathf.Max(0, screen.rect.width - _root.rect.width);
-            rect.sizeDelta = new Vector2(_root.rect.width + extra, rect.sizeDelta.y);
-            rect.anchoredPosition = new Vector2(-extra * .5f, rect.anchoredPosition.y);
+            // Keep the authored offset and size while extending the gradient.
+            float margin = _root.rect.width > 0 ? extra * .5f / _root.rect.width : 0;
+            rect.anchorMin = new Vector2(-margin, 1);
+            rect.anchorMax = new Vector2(margin, 1);
         }
 
         internal void RefreshProjectDialogue()
@@ -226,8 +208,6 @@ namespace Ked.Samples.UI
         {
             _opacity = Mathf.Clamp01(opacity);
             ApplyOpacity(_box);
-            ApplyOpacity(_plateImage);
-            ApplyOpacity(_wave);
         }
 
         public void SetNextMarkerVisible(bool visible)
@@ -426,7 +406,6 @@ namespace Ked.Samples.UI
 
         #endregion
 
-        // 틀 — 대사창 그림과 이름표 판(Box) · 글만(None) · 가는 선과 그늘(Rule). 이름표 판은 SetNameVisible이 틀을 보고 켠다.
         private void ApplyFrame(PlayDialogueFrame frame)
         {
             _frame = frame;
@@ -534,7 +513,6 @@ namespace Ked.Samples.UI
             _nameWrapping = _name.textWrappingMode = layout.nameTextWrappingMode;
 
             _nameBaseOffsetMax = rect.offsetMax;
-            FitPlateToName(rect);
         }
 
         private void ApplyFontSizes()
@@ -550,8 +528,8 @@ namespace Ked.Samples.UI
         }
 
         /// <summary>
-        /// 이름 칸과 이름표를 이름의 길이에 맞춘다. 배치가 정한 칸에 들어가면 그대로, 넘치면 칸을 오른쪽으로 늘린다(왼쪽 끝은 그대로).
-        /// 늘린 판이 상한(대사창 그림 폭의 절반)에 닿으면 두 줄 이상으로 펼친다. 이름이 바뀔 때마다 배치의 칸 · 글자 크기에서 다시 잰다.
+        /// 이름 칸을 이름의 길이에 맞춘다. 배치가 정한 칸에 들어가면 그대로, 넘치면 칸을 오른쪽으로 늘린다(왼쪽 끝은 그대로).
+        /// 늘린 칸이 상한(대사창 그림 폭의 절반)에 닿으면 두 줄 이상으로 펼친다. 이름이 바뀔 때마다 배치의 칸 · 글자 크기에서 다시 잰다.
         /// </summary>
         private void FitNameToText()
         {
@@ -574,7 +552,7 @@ namespace Ked.Samples.UI
 
                 if (needed > baseWidth)
                 {
-                    float maxWidth = Mathf.Max(baseWidth, MaxPlateWidth() - _platePadMin.x - _platePadMax.x);
+                    float maxWidth = Mathf.Max(baseWidth, MaxNameWidth());
                     float width = Mathf.Min(needed, maxWidth);
 
                     rect.offsetMax = _nameBaseOffsetMax + new Vector2(width - baseWidth, 0f);
@@ -584,7 +562,7 @@ namespace Ked.Samples.UI
                 }
             }
 
-            // 대사 첫 줄을 밀지 않도록 이름판의 아래쪽은 그대로 두고 위로 늘린다.
+            // 대사 첫 줄을 밀지 않도록 이름 칸의 아래쪽은 그대로 두고 위로 늘린다.
             if (_frame == PlayDialogueFrame.Box && !string.IsNullOrEmpty(text))
             {
                 float width = Mathf.Max(1f, rect.rect.width - _name.margin.x - _name.margin.z);
@@ -593,45 +571,18 @@ namespace Ked.Samples.UI
                 if (height > rect.rect.height)
                     rect.offsetMax += new Vector2(0, height - rect.rect.height);
             }
-            FitPlateToName(rect);
         }
 
-        // 이름표 판 전체 폭의 상한.
-        private float MaxPlateWidth()
+        // 이름 칸 폭의 상한.
+        private float MaxNameWidth()
         {
             float boxWidth = _box != null ? _box.rectTransform.rect.width : 0f;
-            return boxWidth > 0f ? boxWidth * PlateMaxWidthOfBox : PlateMaxWidthFallback;
-        }
-
-        // 이름표 판은 이름 글자와 같은 앵커·자리에 두고 시안의 여백만큼 넓힌다.
-        private void FitPlateToName(RectTransform nameRect)
-        {
-            if (_plate == null)
-                return;
-
-            _plate.anchorMin = nameRect.anchorMin;
-            _plate.anchorMax = nameRect.anchorMax;
-            _plate.pivot = nameRect.pivot;
-            _plate.anchoredPosition = nameRect.anchoredPosition;
-            _plate.sizeDelta = nameRect.sizeDelta;
-
-            _plate.offsetMin -= _platePadMin;
-            _plate.offsetMax += _platePadMax;
-
-            // 9분할 그림은 그림의 높이가 판 높이에 맞는 배율로 그린다 — 양 끝(기운 변 · 무늬)이 찌그러지지 않는다.
-            if (_plateImage != null && _plateImage.type == Image.Type.Sliced && _plateImage.sprite != null)
-            {
-                float height = _plate.rect.height;
-
-                if (height > 0f)
-                    _plateImage.pixelsPerUnitMultiplier = _plateImage.sprite.rect.height / height;
-            }
+            return boxWidth > 0f ? boxWidth * NameMaxWidthOfBox : NameMaxWidthFallback;
         }
 
         private void SetNameVisible(bool visible)
         {
             KedUIUtil.SetActive(_name, visible);
-            KedUIUtil.SetActive(_plate, false);
         }
 
         // 박스 그림의 불투명도 = 레이아웃이 정한 알파(정하지 않았으면 1) × 사용자의 대사창 불투명도.
@@ -683,7 +634,7 @@ namespace Ked.Samples.UI
                     _lineColorOverridden = false;
                     _line.color = _lineColorBefore;
                 }
-                PlayScreen.RefreshOutlineColor(_line);
+                ReadingOutline.RefreshOutlineColor(_line);
             }
         }
     }
@@ -691,7 +642,7 @@ namespace Ked.Samples.UI
     /// <summary>대사창의 틀 — 글 둘레에 무엇을 그리는가. 재생 런타임의 DialogueBoxFrame과 같은 차례다.</summary>
     public enum PlayDialogueFrame
     {
-        Box = 0,    // 대사창 그림과 이름표 판
+        Box = 0,    // 대사창 그림
         None = 1,   // 글만 — 자막
         Rule = 2,   // 이름 아래의 가는 선과 글 뒤의 그늘 — 판 없는 대사
     }
@@ -699,7 +650,7 @@ namespace Ked.Samples.UI
     /// <summary>대사창 글자의 자리 · 크기 · 정렬. 앱이 연출 프리셋(ked: 대사창 배치 DB의 한 항목)에서 채워 넘긴다.</summary>
     public struct PlayDialogueLayout
     {
-        // 틀. 기본은 대사창 그림과 이름표 판이다.
+        // 틀. 기본은 대사창 그림이다.
         public PlayDialogueFrame frame;
 
         // 지정한 글자 크기를 유지하고, 칸을 넘는 본문은 PlayLineScroll로 페이지를 나눈다.

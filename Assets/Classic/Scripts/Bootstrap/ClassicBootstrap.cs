@@ -48,7 +48,7 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
     [Tooltip("에디터의 재생이 읽을 프로젝트 폴더. 적으면 그 안의 game/을 디스크에서 읽는다 — 진행 JSON(*.progression.json) · 대본(.yarn) · 모션(motions.json · *.motions.json) · 이모지(emojis.json). " +
              "아래의 스토리 폴더 · 작가 자산 칸은 쓰지 않는다. 빌드한 플레이어와 같은 길로 읽는다.\n" +
              "상대 경로는 유니티 프로젝트의 뿌리(Assets의 부모)에서 잰다.\n" +
-             "비우면 유니티 에셋을 읽는다(Assets/Dialogue).\n" +
+             "비우면 유니티 에셋을 읽는다(Assets/Classic/Dialogue).\n" +
              "빌드한 플레이어는 이 칸을 보지 않는다 — --project <절대 경로> --ked-launch <의도>가 필요하다.")]
     [SerializeField] private string projectFolder = "";
 
@@ -57,11 +57,11 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
     [SerializeField] private bool showProblemsOnScreen = true;
 
     [Header("스토리 — 폴더의 챕터를 카드로 (에디터의 재생 · Project Folder를 비웠을 때)")]
-    [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Dialogue/Story). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
+    [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Classic/Dialogue). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
              "*.progression.json을 모두 모아 챕터 카드로 세운다 — 파일을 넣고 빼기만 하면 된다. 카드 순서는 ChapterId 순.\n" +
-             "대본(.yarn)은 대본 폴더(Assets/Dialogue) 아래에 둔다 — 에디터 재생을 시작할 때 그 폴더를 굽는다.\n" +
+             "대본(.yarn)은 대본 폴더(Assets/Classic/Dialogue) 아래에 둔다 — 에디터 재생을 시작할 때 그 폴더를 굽는다.\n" +
              "빌드한 플레이어는 유니티 에셋의 이야기를 읽지 않는다 — 프로젝트 폴더만 읽는다.")]
-    [SerializeField] private string storyFolder = "Assets/Dialogue/Story";
+    [SerializeField] private string storyFolder = "Assets/Classic/Dialogue";
 
     [Header("무대")]
     [Tooltip("연출 무대(배경·인물·화면 효과). 씬의 무대 캔버스에 놓인 PresentationUIRoot. " +
@@ -110,14 +110,14 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
     [SerializeField] private RectTransform rigPrefab;
 
     [Header("작가 자산")]
-    [Tooltip("대본 번들 곁의 motions.json(Ked/Motion/Export motions.json으로 낸 것). 비우면 에디터에서만 Assets/Dialogue/motions.json을 읽는다 — 빌드에서는 읽지 않는다.")]
+    [Tooltip("대본 번들 곁의 motions.json(Ked/Motion/Export motions.json으로 낸 것). 비우면 에디터에서만 Assets/Classic/Dialogue/motions.json을 읽는다 — 빌드에서는 읽지 않는다.")]
     [SerializeField] private TextAsset motionsJson;
 
     [Tooltip("더 읽을 모션 파일 — motionsJson 뒤에 차례로 더한다(몸짓은 모션 툴이 쓰는 파일, 잰 클립은 다른 도구가 쓰는 파일처럼 나눠 둘 때). " +
              "같은 이름이 두 파일에 있으면 오류를 남기고 앞의 것을 쓴다.")]
     [SerializeField] private TextAsset[] moreMotionsJson;
 
-    [Tooltip("대본 번들 곁의 emojis.json — 이모지의 구성(이름 · 오프셋 · 리그들). 비우면 에디터에서만 Assets/Dialogue/emojis.json을 읽는다.")]
+    [Tooltip("대본 번들 곁의 emojis.json — 이모지의 구성(이름 · 오프셋 · 리그들). 비우면 에디터에서만 Assets/Classic/Dialogue/emojis.json을 읽는다.")]
     [SerializeField] private TextAsset emojisJson;
 
     [Tooltip("재생 중에 모션 · 이모지 · 대본 파일이 바뀌어 다시 읽었을 때, 지금 줄을 알아서 다시 재생한다(T 키와 같은 일). " +

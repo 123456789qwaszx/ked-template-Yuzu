@@ -7,7 +7,7 @@
 [Open-Yuzu.cmd](Open-Yuzu.cmd)를 실행하면 Unity 6000.3.16f1에서 [Player 씬](Assets/Classic/Scenes/Classic.unity)을 엽니다. 처음 복제한 환경에서는 먼저 아래의 공통 패키지를 준비합니다. 다른 경로에 설치한 경우 UNITY_EDITOR에 Unity.exe의 절대 경로를 지정합니다.
 
 - **Tools → KED → Yuzu → Open Player Scene**에서 씬을 열고 Play를 누릅니다.
-- 에디터는 [UnityPlay](UnityPlay/game/script)의 빈 시작 장면으로 타이틀을 엽니다. 별도 작품 폴더나 외부 도구가 필요하지 않습니다. 작성된 대사가 없어 처음부터 버튼은 비활성입니다.
+- Unity Editor에서는 [play.yarn](Assets/Classic/Dialogue/play.yarn)을 편집하고 Classic 씬에서 Play 후 처음부터를 누릅니다.
 - 현재 단색 판은 조작을 위한 임시 상태입니다. [설정과 본편 프리팹](Assets/Classic/README.md)은 Prefab Mode에서도 확인할 수 있습니다.
 
 ## 작품을 연결하는 경우

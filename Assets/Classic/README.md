@@ -1,10 +1,26 @@
 # Yuzu · Unity
 
-`Scenes/Classic.unity`에서 무대와 화면을 함께 편집한다. 에디터는 [독립 실행용 빈 장면](../../UnityPlay/game/script)을 읽는다. [인수인계](../../docs/UNITY-PLAY-HANDOFF.ko.md)를 먼저 확인한다. [빌드와 검수](../../README.md)를 참고한다.
+`Scenes/Classic.unity`에서 무대와 화면을 함께 편집한다. 에디터는 [테스트 대본](Dialogue/play.yarn)을 읽는다. [인수인계](../../docs/UNITY-PLAY-HANDOFF.ko.md)를 먼저 확인한다. [빌드와 검수](../../README.md)를 참고한다.
 
 [공통 GUI](UI/Common/Resources/Yuzu)는 **Tools → KED → Yuzu → GUI Library**에서 찾는다. **Open Player Scene**으로 씬을 연 뒤 Play를 누른다.
 
 [설정 패널과 10개 탭](UI/Screens/Yuzu/Prefabs) 및 [본편 하단 조작과 빠른 창](UI/Screens/Play/Prefabs/YuzuHudView.prefab)은 Prefab Mode에서 직접 편집한다. 설정 패널의 `SettingsFrame/PageRoot` 아래에서 확인할 탭 하나만 활성화한다. [화면 동작](UI/Runtime/Yuzu)과 [책임 구분](../../docs/UI-OWNERSHIP.ko.md)을 함께 참고한다. 타이틀, 분기표, 감상실과 후일담은 Play 모드에서 생성된다.
+
+## 본편 편집
+
+[PlayScreen](UI/Screens/Play/Prefabs/PlayScreen.prefab)은 진행·복귀 입력과 화면 구성을 담당한다. 아래 프리팹을 개별적으로 열어 수정한다.
+
+| 대상 | 프리팹 |
+|---|---|
+| 대사창·화자·진행 표시 | [PlayDialogueView](UI/Screens/Play/Prefabs/PlayDialogueView.prefab) |
+| 선택지 영역과 스크롤 | [PlayOptionsView](UI/Screens/Play/Prefabs/PlayOptionsView.prefab) |
+| 누적 대사 | [PlayStackView](UI/Screens/Play/Prefabs/PlayStackView.prefab) |
+| 메신저 | [PlayMessengerView](UI/Screens/Play/Prefabs/PlayMessengerView.prefab) |
+| 하단 조작과 빠른 창 | [YuzuHudView](UI/Screens/Play/Prefabs/YuzuHudView.prefab) |
+
+[본편 레이아웃](UI/Screens/Play/Presentation/Ked.PlayScreenLayout.asset)이 DialogueBox, NextMarker, HudControls의 위치와 크기를 적용한다. 본문과 화자의 위치·크기는 [표면 프리셋](Settings/KedSurfaceLayoutPresetDB.asset)에서 정한다. 대사 글꼴은 PlayDialogueView에서, 시스템 글꼴은 KedUIHost의 Shell Font에서 바꾼다.
+
+## 씬과 프로젝트
 
 | 위치 | 편집 대상 |
 |---|---|

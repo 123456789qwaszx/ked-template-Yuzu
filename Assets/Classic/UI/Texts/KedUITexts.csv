@@ -9,16 +9,6 @@ TitleScreen.OpenSettingsLabel,설정,Settings
 TitleScreen.QuitLabel,종료,Quit
 title.musicOn,타이틀 음악,Title music
 title.musicOff,음악 끄기,Stop music
-PlayScreen.QuickLabel_auto,자동,Auto
-PlayScreen.QuickLabel_rollback,되감기,Rewind
-PlayScreen.QuickLabel_backlog,대화 기록,Log
-PlayScreen.QuickLabel_fold,빠른 조작,Quick Bar
-PlayScreen.QuickLabel_menu,메뉴,Menu
-PlayScreen.QuickLabel_skip,스킵,Skip
-PlayScreen.QuickLabel_save,저장,Save
-PlayScreen.QuickLabel_hide_ui,숨기기,Hide
-PlayScreen.AdvanceHint,다음,Next
-PlayScreen.RestoreHint,클릭 · Space · Esc로 화면 복귀,Click or press Space or Esc to restore
 SystemMenuPanel.MenuTitle,메뉴,Menu
 SystemMenuPanel.MenuContinueLabel,계속 읽기,Resume
 SystemMenuPanel.MenuSaveLabel,저장,Save
@@ -96,14 +86,6 @@ DisplaySettingsPage.FullscreenLabel,전체 화면,Fullscreen
 StoryPanel.StoryTitle,스토리,Story
 StoryPanel.StoryEmpty,스토리 폴더에 챕터(*.progression.json)가 없습니다.,The story folder has no chapters (*.progression.json).
 # 코드가 쓰는 글자 — 소문자로 시작. {0}은 값,,
-play.speed.off,배속,Speed
-play.speed.active,재생 중,Active
-play.speed.rate,{0} 재생,{0} speed
-play.skip.read,읽은 줄만,Read only
-play.skip.all,모든 대사,All lines
-play.pin,고정,Pin
-play.unpin,해제,Unpin
-play.speed.on,{0}배속,{0}×
 common.ok,확인,OK
 common.cancel,취소,Cancel
 example.story.name,스토리,Story
@@ -112,7 +94,6 @@ example.story.summary,폴더에 넣은 챕터를 카드로 골라 재생,Pick a 
 story.subtitle,챕터 {0}개 · 카드를 누르면 그 챕터를 처음부터 재생합니다.,{0} chapters · Pick a card to play that chapter from the start.
 story.card.info,장면 {0} · 에피소드 {1},{0} scenes · {1} episodes
 story.end.return,챕터 목록으로,Back to chapters
-play.chapterTag,{0} · {1},{0} · {1}
 end.chapter.kicker,챕터 끝,END OF CHAPTER
 end.chapter.body,챕터를 끝까지 진행했습니다.,You finished the chapter.
 end.lastEpisode,마지막 에피소드  /  {0},Last episode  /  {0}

@@ -6,7 +6,8 @@ using UnityEngine;
 // Classic이 선택한 씬과 화면, 외부 프로젝트의 자산을 공통 조립부에 전달한다.
 public partial class ClassicBootstrap
 {
-    private static string DialogueFolder => System.IO.Path.Combine(Application.dataPath, "Dialogue");
+    private const string DialogueAssetFolder = "Assets/Classic/Dialogue";
+    private static string DialogueFolder => System.IO.Path.GetFullPath(DialogueAssetFolder);
 
     private MotionLibrary _motions;
     private EmojiLibrary _emojis;

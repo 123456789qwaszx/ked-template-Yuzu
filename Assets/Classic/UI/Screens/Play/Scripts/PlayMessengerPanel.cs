@@ -40,7 +40,7 @@ namespace Ked.Samples.UI
     }
 
     /// <summary>
-    /// 재생 화면의 메신저 패널 — PlayScreen의 Refs 위에서 UI 쪽 일만 한다: 받은 말풍선 목록을 그대로 그린다. 재생 런타임은 모른다.
+    /// 재생 화면의 메신저 패널 — PlayMessengerView 위에서 UI 쪽 일만 한다: 받은 말풍선 목록을 그대로 그린다. 재생 런타임은 모른다.
     /// 재생 계약은 이 템플릿의 Playback의 KedMessengerView에서 연결한다.
     ///
     /// Render가 받을 때마다 전부 다시 맞춘다. 같은 목록이면 같은 화면이다.

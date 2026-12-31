@@ -15,11 +15,8 @@ namespace Ked.Samples.UI
         {
             _controls = new PlayScreenControls(_ui, _runtime, _playbackState, inputPoller, _typewriter)
             {
-                ChapterLabel = ChapterLabel,
-                OnlyRead = () => ActiveSkipOnlyRead,
                 ResumeSkipAfterChoice = () => Flag("resumeSkip",false),
                 ResumeAutoAfterChoice = () => SettingsValues.ResumeAutoAfterChoice,
-                CanSave = () => ReadingReady,
                 BlockLocalInput = () => !Application.isFocused || _ui.InputConsumed || customizing || repeatingReverse,
                 SkipHeld = () => Held(YuzuCommand.HoldSkip),
                 SkipBlocked = () => QuickFeedback(T("읽은 대사만 건너뜁니다.", "Skipping read lines only.")),
@@ -64,17 +61,6 @@ namespace Ked.Samples.UI
         {
             root.RoutesOptionSubmit=true;
             AddCleanup(root,()=>root.RoutesOptionSubmit=false);
-            AddBinding(root,
-                r => r.SaveClicked += OpenPlaySave,
-                r => r.SaveClicked -= OpenPlaySave);
-
-            AddBinding(root,
-                r => r.BacklogClicked += OpenBacklog,
-                r => r.BacklogClicked -= OpenBacklog);
-
-            AddBinding(root,
-                r => r.MenuClicked += OpenMenu,
-                r => r.MenuClicked -= OpenMenu);
         }
 
         private void ShowSaveWait() => QuickFeedback(_playScreen.CanSaveReadingPage

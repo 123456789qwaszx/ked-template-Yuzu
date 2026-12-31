@@ -5,7 +5,7 @@ using UnityEngine;
 // 대본 — 대본 에셋(.yarn 하나 = 장면 하나 — DialogueScriptImporter가 들인다)의 목록을 에피소드 재생기에 넘긴다
 // (docs/PLAN_runtime-owns-script.md 4단계).
 //   프로젝트 폴더를 읽는 길이면 디스크의 game/에서 .yarn을 읽어 대본 에셋으로 짓는다(ClassicBootstrap.Project.cs) — 빌드한 플레이어는 이 길뿐이다.
-//   에디터의 재생이 Project Folder를 비웠으면 대본 폴더(Assets/Dialogue)의 대본 에셋을 훑는다 — 스토리 챕터와 같은 길이다.
+//   에디터의 재생이 Project Folder를 비웠으면 대본 폴더(Assets/Classic/Dialogue)의 대본 에셋을 훑는다 — 스토리 챕터와 같은 길이다.
 //   파일은 처음 필요할 때 장면마다 굽는다(ScriptCatalog).
 //   재생 중에 파일이 바뀌면 그 파일만 다시 굽고 지금 줄을 다시 튼다 — 작가 자산 다시 읽기와 같은 길이다(아래 "대본 다시 굽기").
 public partial class ClassicBootstrap
@@ -23,7 +23,7 @@ public partial class ClassicBootstrap
         if (_scripts.FileCount == 0)
             Debug.LogError(ReadsProjectFolder
                 ? $"{ScriptTag} 대본이 하나도 없다 — '{_gameFolder}'(하위 폴더 포함)에 .yarn이 없다."
-                : $"{ScriptTag} 대본이 하나도 없다 — 대본 폴더({DialogueScriptAsset.DialogueFolder})에 .yarn을 둔다.");
+                : $"{ScriptTag} 대본이 하나도 없다 — 대본 폴더({DialogueAssetFolder})에 .yarn을 둔다.");
         else
             Debug.Log($"{ScriptTag} 대본 {_scripts.FileCount}개 · 에피소드 {_scripts.EpisodeCount}개 — 장면을 열 때 그 파일을 굽는다.");
     }
@@ -40,7 +40,7 @@ public partial class ClassicBootstrap
         if (TryFindDialogueScriptsInFolder(out List<DialogueScriptAsset> found, out _dialogueScriptPaths))
             return found;
 
-        Debug.LogWarning($"{ScriptTag} 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'가 프로젝트에 없다.");
+        Debug.LogWarning($"{ScriptTag} 대본 폴더 '{DialogueAssetFolder}'가 프로젝트에 없다.");
 #endif
         return Array.Empty<DialogueScriptAsset>();
     }
@@ -75,10 +75,10 @@ public partial class ClassicBootstrap
         found = new List<DialogueScriptAsset>();
         paths = new List<string>();
 
-        if (!UnityEditor.AssetDatabase.IsValidFolder(DialogueScriptAsset.DialogueFolder))
+        if (!UnityEditor.AssetDatabase.IsValidFolder(DialogueAssetFolder))
             return false;
 
-        foreach (string guid in UnityEditor.AssetDatabase.FindAssets($"t:{nameof(DialogueScriptAsset)}", new[] { DialogueScriptAsset.DialogueFolder }))
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets($"t:{nameof(DialogueScriptAsset)}", new[] { DialogueAssetFolder }))
             paths.Add(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
 
         paths.Sort(StringComparer.Ordinal);

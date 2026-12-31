@@ -149,9 +149,9 @@ namespace Ked.Samples.UI
         {
             View.Component<KedToggleSwitch>(Refs.OutlineToggle).SetWithoutNotify(on);
             ShowState(Refs.OutlineValue, on);
-            PlayScreen.SetOutline(View.Text(Refs.TextPreviewText), on);
-            PlayScreen.SetOutline(View.Text(Refs.PriorLine), on);
-            PlayScreen.SetOutline(View.Text(Refs.CurrentLine), on);
+            ReadingOutline.SetOutline(View.Text(Refs.TextPreviewText), on);
+            ReadingOutline.SetOutline(View.Text(Refs.PriorLine), on);
+            ReadingOutline.SetOutline(View.Text(Refs.CurrentLine), on);
         }
 
         private void ShowState(Refs label, bool on) =>

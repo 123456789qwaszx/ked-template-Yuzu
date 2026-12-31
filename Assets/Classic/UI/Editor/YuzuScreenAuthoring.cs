@@ -217,7 +217,11 @@ public static partial class YuzuScreenAuthoring
         var hud = YuzuUI.In(rect,Font);
         view.chapterPlate = hud.Stamp("navy",35,46,391,77);
         view.chapterText = hud.Label("CHAPTER",55,48,349,69,28,TextAlignmentOptions.Center,Color.white,true);
-        hud.Stamp("dock",0,1020,1920,60);
+        view.controlBounds = Area(nameof(PlayScreen.Refs.HudControls), rect);
+        view.controlBounds.anchorMin = view.controlBounds.anchorMax = view.controlBounds.pivot = Vector2.up;
+        view.controlBounds.anchoredPosition = new Vector2(540, -1036);
+        view.controlBounds.sizeDelta = new Vector2(1288, 44);
+        view.controlBounds.gameObject.SetActive(false);
         view.hint = hud.Label("",119,1020,247,59,20,TextAlignmentOptions.Center,Color.white);
         view.hint.enableAutoSizing=true;
         view.hint.fontSizeMin=14;

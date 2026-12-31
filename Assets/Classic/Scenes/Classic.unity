@@ -817,9 +817,9 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ClassicBootstrap
   _kedUI: {fileID: 7222072266139401189}
-  projectFolder: UnityPlay
+  projectFolder: ""
   showProblemsOnScreen: 1
-  storyFolder: Assets/Dialogue/Story
+  storyFolder: Assets/Classic/Dialogue
   stage: {fileID: 1739354825}
   audioSystem: {fileID: 32255926}
   speakerPolicyDb: {fileID: 11400000, guid: b3c354f8ae9671f47880c5bb9b74e4f9, type: 2}
@@ -2253,6 +2253,7 @@ MonoBehaviour:
   overlayLayer: {fileID: 24342727392919659}
   panelKeepAliveDepth: 2
   fontSet: {fileID: 11400000, guid: a17ea7972627b4449810c580b9e0a29a, type: 2}
+  shellFont: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   themeId: Light
   localeId: ko-KR
   texts: {fileID: 4900000, guid: 98eb9cac61f4447d90292452a580225b, type: 3}

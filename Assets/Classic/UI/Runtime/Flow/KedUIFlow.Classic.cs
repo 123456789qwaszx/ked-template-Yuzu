@@ -153,8 +153,6 @@ namespace Ked.Samples.UI
             if (padBack || Input.GetKeyDown(KeyCode.Escape) || (Input.GetMouseButtonDown(1) && (_ui.HasPanel || !IsPlayRoot)))
             {
                 _lastInputFrame = Time.frameCount;
-                if (Input.GetKeyDown(KeyCode.Escape) && IsPlayRoot && !_ui.HasPanel && _controls.TryCloseTray())
-                    return;
                 HandleCancel();
                 return;
             }

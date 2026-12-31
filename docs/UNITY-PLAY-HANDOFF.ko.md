@@ -15,12 +15,14 @@
 
 ## 현재 Unity 상태
 
-- [Classic.unity](../Assets/Classic/Scenes/Classic.unity)의 `ClassicBootstrap.projectFolder`를 [UnityPlay](../UnityPlay)로 분리했다. 이 경로는 에디터에서 읽는다. 외부 작품이나 `sample-project`를 열지 않아도 Play가 된다.
-- [입력 파일](../UnityPlay/game/script)은 런타임이 요구하는 목차, 시작 노드 하나, 내용 없는 Yarn 블록뿐이다. 대사, 화자, 선택 문구, 장면 일러스트, 음악은 없다. Play로 타이틀과 설정에 들어갈 수 있다. 내용이 없어 처음부터 버튼은 비활성이다. 실제 대사가 있는 본편이나 선택 화면을 검증한 상태로 해석하지 않는다.
+- [Classic.unity](../Assets/Classic/Scenes/Classic.unity)에서 ClassicBootstrap의 Project Folder를 비워 두면 Unity 에셋을 사용한다. Story Folder는 `Assets/Classic/Dialogue`다.
+- [play.yarn](../Assets/Classic/Dialogue/play.yarn)의 start 노드에 대사와 연출 명령을 쓴다. 기존 줄을 수정할 때는 `#line:` ID를 유지하고 추가한 줄에는 고유 ID를 준다. [play.progression.json](../Assets/Classic/Dialogue/play.progression.json)은 시작 노드를 지정한다.
+- [Ked.PlayScreenLayout.asset](../Assets/Classic/UI/Screens/Play/Presentation/Ked.PlayScreenLayout.asset)의 Widgets에서 Anchored Position과 Size Delta를 조절한다. DialogueBox와 NextMarker는 1600×900, HudControls는 1920×1080 기준이다. 메뉴 너비에 따라 버튼 간격이 달라지고 높이에 맞춰 버튼이 함께 확대·축소된다. 변경 후 Play를 다시 시작한다.
+- [KedSurfaceLayoutPresetDB.asset](../Assets/Classic/Settings/KedSurfaceLayoutPresetDB.asset)의 bottom과 speaker_bottom에서 본문(Line)과 화자(Name)의 위치, 크기, 글자 크기를 정한다.
 - 이전 로고, 배경, 마스코트, 고정 문구, 작품 전용 음악과 표지 처리, 지난 시안 및 화면 캡처를 제거했다. 기본 판은 기존 프리팹 연결과 입력 상태를 구분하기 위한 단색 자원이다. 일부 조작 아이콘, 설정의 글꼴 확인용 문자, 기존 화면 구조와 좌표는 남아 있다. 현재 외형은 확정 시안이 아니다.
 - 창 크기별 검토에서 발견한 4:3 대사와 HUD 겹침, 선택지 4개일 때 위아래가 잘리는 현상은 이전 구현에서의 관찰이다. 이번 제거 작업은 그 배치를 수정하지 않았다.
 - [입력과 화면 책임](UI-OWNERSHIP.ko.md), [설정 및 HUD 프리팹 안내](../Assets/Classic/README.md)를 기능 파악에 쓸 수 있다. 편집할 위치는 [타이틀](../Assets/Classic/UI/Runtime/Yuzu/YuzuShell.cs), [설정](../Assets/Classic/UI/Screens/Yuzu/Prefabs), [본편](../Assets/Classic/UI/Screens/Play/Prefabs)이다.
-- 별도 배포 검수 코드인 `YuzuCapture.cs`의 `KED_YUZU_CHECK` 경로와 `scripts/verify-player.py`는 이전 임시 작품의 줄과 자산을 요구한다. 이 경로는 빈 장면에 대응하지 않는다. Unity Play의 기준으로 쓰지 않는다. 사용자 작업 중인 폰트 파일과 IDE 설정은 그대로 둔다.
+- 별도 배포 검수 코드인 `YuzuCapture.cs`의 `KED_YUZU_CHECK` 경로와 `scripts/verify-player.py`는 이전 임시 작품의 줄과 자산을 요구한다. 이 경로는 세 줄 테스트 대본에 대응하지 않는다. Unity Play의 기준으로 쓰지 않는다. 사용자 작업 중인 폰트 파일과 IDE 설정은 그대로 둔다.
 
 ## 확인 방법
 

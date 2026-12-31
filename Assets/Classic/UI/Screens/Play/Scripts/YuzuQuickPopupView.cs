@@ -45,8 +45,8 @@ namespace Ked.Samples.UI
             float center=button.anchoredPosition.x+button.sizeDelta.x*button.localScale.x*.5f;
             float width=body.frame.sizeDelta.x;
             float left=Mathf.Clamp(center-width*.5f,12,1920-width-12);
-            body.frame.anchoredPosition=new Vector2(left,body.frame.sizeDelta.y-1001);
-            pointer.anchoredPosition=new Vector2(center,-1007);
+            body.frame.anchoredPosition=new Vector2(left,body.frame.sizeDelta.y+button.anchoredPosition.y+35);
+            pointer.anchoredPosition=new Vector2(center,button.anchoredPosition.y+29);
             gameObject.SetActive(true);
             StopAllCoroutines();
             if (YuzuButton.MotionEnabled) StartCoroutine(Reveal());

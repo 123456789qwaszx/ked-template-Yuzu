@@ -19,8 +19,6 @@ namespace Ked.Samples.UI
         private readonly Func<bool> _previousBlock;
         private bool _bound;
         private bool _disposed;
-        private bool _quickFolded = true;
-        private bool _pinned;
         private int _uiInputFrame = -1;
         private int _readFrame = -1;
         private bool _skipHeld, _resumeSkip, _rewinding;
@@ -32,11 +30,8 @@ namespace Ked.Samples.UI
         private LinePresentationContext _typing;
         private PlayLineScroll _pages;
 
-        public Func<string> ChapterLabel { get; set; }
         public Func<bool> IsTransitioning { get; set; }
-        public Func<bool> OnlyRead { get; set; }
         public Func<bool> ResumeAutoAfterChoice { get; set; }
-        public Func<bool> CanSave { get; set; }
 
         public PlayScreenControls(UIManager ui, PresentationRuntime runtime, PlaybackRuntimeState state,
             AdvanceInputPoller poller, EllipsisBreathTypewriter typewriter)
@@ -149,15 +144,7 @@ namespace Ked.Samples.UI
             if (!_bound)
             {
                 _screen.AdvanceClicked += Advance;
-                _screen.AutoClicked += ToggleAuto;
-                _screen.SpeedClicked += ToggleSpeed;
-                _screen.RollbackClicked += Rollback;
-                _screen.HideClicked += HideHud;
                 _screen.RestoreClicked += RestoreHud;
-                _screen.FoldClicked += ToggleFold;
-                _screen.PinClicked += TogglePin;
-                _screen.SkipClicked += ToggleSkip;
-                _screen.StopClicked += StopPlaybackModes;
                 if (_runtime.LineFlow != null)
                     _runtime.LineFlow.LineDisplayed += OnLineDisplayed;
                 _bound = true;
@@ -166,12 +153,8 @@ namespace Ked.Samples.UI
             if (entering)
             {
                 RestoreHud();
-                _quickFolded = true;
-                _pinned = false;
             }
-            _screen.SetQuickFolded(_quickFolded, _pinned);
-            _screen.SetChapterLabel(ChapterLabel?.Invoke());
-            RefreshModes();
+            RefreshReadingState();
         }
 
         public void Unbind()
@@ -180,15 +163,7 @@ namespace Ked.Samples.UI
                 return;
 
             _screen.AdvanceClicked -= Advance;
-            _screen.AutoClicked -= ToggleAuto;
-            _screen.SpeedClicked -= ToggleSpeed;
-            _screen.RollbackClicked -= Rollback;
-            _screen.HideClicked -= HideHud;
             _screen.RestoreClicked -= RestoreHud;
-            _screen.FoldClicked -= ToggleFold;
-            _screen.PinClicked -= TogglePin;
-            _screen.SkipClicked -= ToggleSkip;
-            _screen.StopClicked -= StopPlaybackModes;
             if (_runtime.LineFlow != null)
                 _runtime.LineFlow.LineDisplayed -= OnLineDisplayed;
             _bound = false;
@@ -210,8 +185,6 @@ namespace Ked.Samples.UI
 
         private void OnLineEntering(EpisodeLine line, bool normal)
         {
-            if (_bound && !_pinned && !_quickFolded)
-                ToggleFold();
             _typing = null;
             _pages = null;
             _screen.Stack?.ObserveLine(line.Tags);
@@ -298,36 +271,7 @@ namespace Ked.Samples.UI
             if (_state.IsSpeedUpMode) features.ToggleSpeedUpMode();
         }
 
-        private void HideHud()
-        {
-            if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
-            _screen.SetHudHidden(true);
-        }
         public void RestoreHud() => _screen.SetHudHidden(false);
-
-        private void ToggleFold()
-        {
-            _quickFolded = !_quickFolded;
-            _pinned = false;
-            _screen.SetQuickFolded(_quickFolded, _pinned);
-        }
-
-        private void TogglePin()
-        {
-            if (_quickFolded) return;
-            _pinned = !_pinned;
-            _screen.SetQuickFolded(false, _pinned);
-        }
-
-        public bool TryCloseTray()
-        {
-            if (_quickFolded || _screen.Options.IsShowing || _screen.IsHudHidden) return false;
-            ToggleFold();
-            return true;
-        }
-
-        // S 키와 같은 동작. 배율은 환경설정이 관리한다.
-        private void ToggleSpeed() => _runtime.Features.ToggleSpeedUpMode();
 
         public bool Rewinding => _rewinding;
         public bool CanRewind => _bound && !_rewinding && _runtime.Host?.IsRunning == true &&
@@ -353,11 +297,9 @@ namespace Ked.Samples.UI
         private void OnLineDisplayed()
         {
             _screen.SetNextMarkerVisible(true);
-            _screen.SetChapterLabel(ChapterLabel?.Invoke());
         }
 
-        // 키보드로 바뀐 자동·배속 상태도 버튼에 반영한다.
-        public void RefreshModes()
+        public void RefreshReadingState()
         {
             if (!_bound || _ui.CurrentRoot != _screen) return;
             bool allowInput = !UiOwnsInput && !_screen.Options.IsShowing && BlockLocalInput?.Invoke() != true;
@@ -372,16 +314,7 @@ namespace Ked.Samples.UI
                 if (_state.IsAutoMode && ResumeAutoAfterChoice?.Invoke() != true)
                     features.ToggleAuto();
                 PauseSkipForChoice();
-                if (!_pinned && !_quickFolded) ToggleFold();
             }
-            _screen.SetModes(_state.IsAutoMode, _state.IsSpeedUpMode, _state.PlaybackSettings.speedupModeMultiplier,
-                _state.IsRapidSkipMode, OnlyRead?.Invoke() != false);
-            // 백로그에는 이전 장면도 남는다. 현재 장면의 롤백 좌표는 첫 줄이 0이다.
-            bool canRollback = allowInput && _runtime.Host?.IsRunning == true && !_state.IsTimePreview &&
-                               !_runtime.Unit.IsSeeking && _runtime.Unit.LastHistoryIndex > 0;
-            _screen.SetQuickAvailability(allowInput && CanSave?.Invoke() == true,
-                allowInput && (_state.IsRapidSkipMode || features.AllowRapidSkip?.Invoke() != false),
-                canRollback);
         }
     }
 }

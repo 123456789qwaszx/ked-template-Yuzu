@@ -16,6 +16,7 @@ namespace Ked.Samples.UI
             public YuzuButton button;
         }
 
+        public RectTransform controlBounds;
         public Control[] controls;
         public TMP_Text hint, chapterText, modeText;
         public Image chapterPlate, voiceMeter;
@@ -60,7 +61,7 @@ namespace Ked.Samples.UI
             var root = (RectTransform)transform;
             return pointer.x >= 0 && pointer.x < Screen.width && pointer.y >= 0 &&
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(root, pointer, null, out var point)
-                && point.y >= 0 && point.y <= 58;
+                && point.y >= 0 && point.y <= root.rect.height + controlBounds.anchoredPosition.y + 14;
         }
 
         public void ShowControls(bool visible)
@@ -96,14 +97,24 @@ namespace Ked.Samples.UI
 
         void LayoutButtons()
         {
-            const float scale = .84f;
-            float x = 540;
+            var area = controlBounds.rect;
+            float width = 0, height = 0;
+            foreach (var control in controls)
+            {
+                var size = ((RectTransform)control.button.transform).sizeDelta;
+                width += size.x;
+                height = Mathf.Max(height, size.y);
+            }
+            if (width <= 0 || height <= 0) return;
+            float scale = Mathf.Max(0, Mathf.Min(area.height / height, area.width / width));
+            float gap = (area.width - width * scale) / Mathf.Max(1, order.Length - 1);
+            var position = controlBounds.anchoredPosition;
             foreach (var id in order)
             {
                 var rect=(RectTransform)buttons[id].transform;
                 rect.localScale = Vector3.one * scale;
-                rect.anchoredPosition = new Vector2(x, -1036);
-                x += (rect.sizeDelta.x + 3) * scale;
+                rect.anchoredPosition = position;
+                position.x += rect.sizeDelta.x * scale + gap;
             }
         }
 

@@ -97,7 +97,7 @@ namespace Ked.Samples.UI
                 return;
 
             _controls.UpdatePlaybackInput();
-            _controls.RefreshModes();
+            _controls.RefreshReadingState();
             _backlog.RefreshVoice();
             if (!_launcher.IsPreview) _logScene.Flush();
         }

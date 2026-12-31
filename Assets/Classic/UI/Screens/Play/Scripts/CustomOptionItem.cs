@@ -118,7 +118,7 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
         if (!CanInteract())
             return;
 
-        GetComponentInParent<Ked.Samples.UI.PlayScreen>()?.RememberOption(this);
+        GetComponentInParent<Ked.Samples.UI.PlayOptionsView>()?.Remember(this);
         SetHighlighted(true);
         if (eventData is not PointerEventData)
             ScrollIntoView();
@@ -141,7 +141,7 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
     public void OnSubmit(BaseEventData eventData)
     {
         // The gameplay shortcut router owns explicit confirmation, including remapped keys.
-        if (GetComponentInParent<Ked.Samples.UI.PlayScreen>()?.RoutesOptionSubmit == true)
+        if (GetComponentInParent<Ked.Samples.UI.PlayOptionsView>()?.RoutesSubmit == true)
             return;
         TrySubmit();
     }

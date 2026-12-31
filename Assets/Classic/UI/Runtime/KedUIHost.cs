@@ -17,6 +17,8 @@ namespace Ked.Samples.UI
 
         [Header("UIPF 테마")]
         [SerializeField] private UIFontSet fontSet;
+        [Tooltip("타이틀과 분기표 등 시스템 화면의 기본 글꼴")]
+        [SerializeField] private TMPro.TMP_FontAsset shellFont;
         [SerializeField] private string themeId = "Light";
         [Tooltip("UI 글자 표의 언어 열(ko-KR · en-US). 긴 영어 글자 확인용으로 바꿔 볼 수 있다.")]
         [SerializeField] private string localeId = "ko-KR";
@@ -99,6 +101,7 @@ namespace Ked.Samples.UI
 
             Flow = new KedUIFlow(_ui, _localizer, PresentationOf)
             {
+                ShellFont = shellFont ? shellFont : fontSet.Get(localeId, UITextRole.Body),
                 Overlays = overlays,
                 English = localeId == "en-US",
             };

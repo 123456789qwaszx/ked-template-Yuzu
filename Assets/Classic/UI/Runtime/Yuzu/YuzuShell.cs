@@ -17,11 +17,11 @@ namespace Ked.Samples.UI
         string YuzuKey => (Library?.Scope ?? "Yuzu.") + "UI.";
         bool Flag(string key, bool initial = true) => PlayerPrefs.GetInt(YuzuKey+key,initial ? 1 : 0) != 0;
         void FlagSet(string key,bool value) => PlayerPrefs.SetInt(YuzuKey+key,value ? 1 : 0);
-        TMP_FontAsset Typeface => _playScreen.Dialogue.Line.font;
+        internal TMP_FontAsset ShellFont { get; set; }
 
         void DrawTitle(TitleScreen root,TitleScreen.Model model)
         {
-            home ??= new YuzuUI(root,Typeface,true);
+            home ??= new YuzuUI(root,ShellFont,true);
             home.Clear();
             home.Box(-1800,-800,5520,2680,Paper,0).raycastTarget = true;
             if (model.Cover) home.Picture(model.Cover,0,0,1920,1080);
@@ -89,7 +89,7 @@ namespace Ked.Samples.UI
                     var active=NodeOf(book,Features.Backlogs.LastOrDefault().lineId);
                     if (active!=null) node=Mathf.Max(0,Levels(book).SelectMany(l=>l).ToList().IndexOf(active));
                 }
-                sheet ??= new YuzuUI(owner,Typeface,true);
+                sheet ??= new YuzuUI(owner,ShellFont,true);
                 AddCleanup(owner,() => {
                     readerBack = readerNext = null;
                     StopRoom();
