@@ -1,0 +1,5 @@
+{
+  "format": "ked-script/1",
+  "startChapterId": "play",
+  "chapters": ["play.progression.json"]
+}

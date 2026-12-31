@@ -1432,7 +1432,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "서하"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -1569,7 +1569,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어."
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -1911,7 +1911,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "서하가 헤드폰 한쪽을 내 귀에 대 주었다."
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 758742af67c1c6843bbfdf0dab324a47, type: 2}
   m_sharedMaterial: {fileID: -4823895645273756883, guid: 758742af67c1c6843bbfdf0dab324a47, type: 2}
@@ -2049,7 +2049,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "파도 소리 사이로 누군가 숨을 들이켰다. 내가 긴장하면 꼭 내는 소리였다."
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}

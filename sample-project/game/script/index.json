@@ -1,7 +1,1 @@
-{
-  "format": "ked-script/1",
-  "startChapterId": "summer_frequency_01",
-  "chapters": [
-    "summer_frequency_01.progression.json"
-  ]
-}
+{"format":"ked-script/1","startChapterId":"chapter_01","chapters":["chapter_01.progression.json"]}

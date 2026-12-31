@@ -18,7 +18,7 @@ namespace Ked.Samples.UI
 
         public Control[] controls;
         public TMP_Text hint, chapterText, modeText;
-        public Image chapterPlate, voiceMeter, seal;
+        public Image chapterPlate, voiceMeter;
         public YuzuQuickPopupView popup;
         public event Action<YuzuCommand> Pressed;
         public event Action<YuzuCommand,bool> Hovered;
@@ -93,7 +93,7 @@ namespace Ked.Samples.UI
             chapterUntil = Time.unscaledTime + 4;
         }
 
-        public void Present(bool pinned, bool automatic, bool skipping, bool chapter, bool badge, bool voice, string mode)
+        public void Present(bool pinned, bool automatic, bool skipping, bool chapter, bool voice, string mode)
         {
             ButtonFor(YuzuCommand.Pin).SetLatched(pinned);
             ButtonFor(YuzuCommand.Auto).SetLatched(automatic);
@@ -107,7 +107,6 @@ namespace Ked.Samples.UI
             bool header = notice || chapter && Time.unscaledTime < chapterUntil;
             chapterPlate.gameObject.SetActive(header);
             chapterText.gameObject.SetActive(header);
-            seal.gameObject.SetActive(badge);
             modeText.text = pinned ? "PIN   " + mode : mode;
             voiceMeter.gameObject.SetActive(voice);
         }

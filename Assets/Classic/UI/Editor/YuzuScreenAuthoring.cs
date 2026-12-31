@@ -130,11 +130,9 @@ public static partial class YuzuScreenAuthoring
         var panel = root.gameObject.AddComponent<YuzuSettingsPanel>();
         var frame = Frame("SettingsFrame",root);
         var ui = YuzuUI.In(frame,Font);
-        ui.Box(-1800,-1080,5520,3240,Hex("ABDFFA"),0).raycastTarget = true;
-        ui.Stamp("sea",0,0,1920,1080);
+        ui.Box(-1800,-1080,5520,3240,Paper,0).raycastTarget = true;
         ui.Stamp("panel",50,132,1820,847);
         ui.Stamp("inset",50,993,710,66);
-        panel.citrus=ui.Stamp("citrus",1780,862,134,134).gameObject;
         ui.Stamp("navy",36,28,374,91);
         ui.Stamp("icon-settings",65,48,46,46);
         ui.Label("SETTINGS",120,32,279,76,38,TextAlignmentOptions.Center,Color.white,true);
@@ -219,7 +217,6 @@ public static partial class YuzuScreenAuthoring
         var hud = YuzuUI.In(rect,Font);
         view.chapterPlate = hud.Stamp("navy",35,46,391,77);
         view.chapterText = hud.Label("CHAPTER",55,48,349,69,28,TextAlignmentOptions.Center,Color.white,true);
-        view.seal = hud.Stamp("citrus",74,831,176,176);
         hud.Stamp("dock",0,1020,1920,60);
         view.hint = hud.Label("",119,1020,247,59,20,TextAlignmentOptions.Center,Color.white);
         view.hint.enableAutoSizing=true;

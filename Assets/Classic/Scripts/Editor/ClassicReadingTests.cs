@@ -72,12 +72,12 @@ namespace Ked.Classic.Tests
         [Test]
         public void StackMarkersFollowTheTextAndReturnOnPageBreak()
         {
-            const string current = "파도 소리가 들렸다.";
+            const string current = "가나다 ABC 123";
             var marker = (RectTransform)_next.transform;
             _stack.Render(Array.Empty<string>(), current);
             _stack.SetShown(true);
             float initial = marker.anchoredPosition.y;
-            var history = new[] { "마이크를 켰다." };
+            var history = new[] { "ABC 123" };
             _stack.Render(history, current);
             Assert.That(marker.anchoredPosition.y, Is.LessThan(initial));
             Assert.That(((RectTransform)_more.transform).anchoredPosition.y,

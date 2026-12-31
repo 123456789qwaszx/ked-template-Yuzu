@@ -25,7 +25,7 @@ public sealed class YuzuArtwork : AssetPostprocessor
         settings.spriteMeshType = SpriteMeshType.FullRect;
         t.SetTextureSettings(settings);
         var name = Path.GetFileNameWithoutExtension(assetPath);
-        t.maxTextureSize = name == "citrus" ? 512 : 2048;
+        t.maxTextureSize = 2048;
         t.spriteBorder = name switch
         {
             "panel" => new Vector4(44,46,44,44),

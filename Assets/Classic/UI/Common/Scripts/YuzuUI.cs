@@ -19,8 +19,8 @@ namespace Ked.Samples.UI
     {
         public readonly RectTransform Root;
         readonly TMP_FontAsset font;
-        public static readonly Color Ink = YuzuSkin.Ink, Blue = Hex("047FA7"), Mist = Hex("91D8F0"),
-            Muted = Hex("57778B"), Paper = Hex("EDF9FF"), Pink = Hex("EB4169"), Light = Color.white;
+        public static readonly Color Ink = YuzuSkin.Ink, Blue = Hex("404040"), Mist = Hex("C0C0C0"),
+            Muted = Hex("606060"), Paper = Hex("EEEEEE"), Pink = Hex("444444"), Light = Color.white;
         public static Sprite Asset(string key) => YuzuSkin.Asset(key);
 
         public Image Stamp(string key,float x,float y,float w,float h,Color? tint=null)

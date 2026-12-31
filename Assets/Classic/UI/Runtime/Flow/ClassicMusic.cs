@@ -20,10 +20,9 @@ namespace Ked.Samples.UI
             var result = new List<CGPage.Track>();
             if (library?.Scripts == null) return result;
             var found = new Dictionary<string, CGPage.Track>(StringComparer.OrdinalIgnoreCase);
-            bool summer = library.Scripts.TryGetEpisode("summer_frequency_01_booth_01", out _);
             string T(string ko, string en) => english ? en : ko;
 
-            void Add(string key, string title, string genre, bool unlocked, string art = null, bool crop = false)
+            void Add(string key, string title, string genre, bool unlocked)
             {
                 if (string.IsNullOrEmpty(key)) return;
                 if (ProjectSounds.FindPath(key) == null) return;
@@ -36,7 +35,6 @@ namespace Ked.Samples.UI
                 string id = "music/" + key;
                 string custom = "music/" + key + ".png";
                 bool hasCustom = ProjectPictures.Files.Contains(custom);
-                bool hasArt = art != null && ClassicLibrary.BackgroundFile(art) != null;
                 var track = new CGPage.Track
                 {
                     Title = title,
@@ -46,8 +44,7 @@ namespace Ked.Samples.UI
                     Listen = () => library.MarkVisited(id),
                     Load = () => ProjectSounds.Resolve(key),
                     Cover = () => hasCustom ? ProjectPictures.ResolveFile(custom) :
-                        ClassicLibrary.BackgroundArt(hasArt ? art : "cover"),
-                    RadioCrop = crop && !hasCustom && hasArt
+                        ClassicLibrary.BackgroundArt("cover")
                 };
                 found.Add(key, track);
                 result.Add(track);
@@ -56,14 +53,6 @@ namespace Ked.Samples.UI
             string theme = T("타이틀 테마", "Title theme");
             string score = T("배경 음악", "Background music");
             Add("title", library.Title, theme, true);
-            if (summer)
-            {
-                bool isTitle = ProjectSounds.FindPath("title") == null;
-                Add("shore", T("파도가 닿는 창가", "Waves at the Window"), isTitle ? theme : score,
-                    isTitle, "booth_listen", true);
-                Add("reply", T("답장이 왔어요", "A Reply"), T("완독 특전", "After the final chapter"),
-                    library.Ended("summer_frequency_01"), "booth");
-            }
             foreach (string id in library.Scripts.LineIds)
             {
                 if (!library.Scripts.TryFindLine(id, out var line) || line.Anchors == null) continue;

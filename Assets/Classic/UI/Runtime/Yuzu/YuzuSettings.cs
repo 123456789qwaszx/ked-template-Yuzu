@@ -200,7 +200,7 @@ namespace Ked.Samples.UI
                     p.heading.text=T("화면 미리보기","Preview");
                     view.Watch(()=>
                     {
-                        p.preview.sprite=SettingsArt(true);
+                        p.preview.sprite=SettingsArt();
                         p.preview.enabled=p.preview.sprite;
                         p.resolution.text=$"{Screen.width} × {Screen.height}";
                     });
@@ -240,7 +240,7 @@ namespace Ked.Samples.UI
                     Pair(p.resumeAuto,T("선택 후 자동 재개","Resume auto after choice"),()=>SettingsValues.ResumeAutoAfterChoice,SetResumeAuto);
                     Pair(p.outline,T("글자 외곽선","Outline"),()=>SettingsValues.Outline,SetOutline);
                     Instant(p.instant);
-                    p.preview.text=T("여기, 등대 방송실입니다.\n오늘은 두 사람이 함께합니다.","This is the lighthouse.\nTwo of us are here tonight.");
+                    p.preview.text=T("가나다 ABC 123","ABC 123");
                     view.Watch(()=>p.preview.fontSize=32*SettingsValues.TextScale);
                     view.Range(p.scale,T("글자 크기","Text scale"),()=>SettingsValues.TextScale,a=>{HandleTextScaleChanged(a);p.preview.fontSize=32*a;});
                     view.Range(p.opacity,T("대화창 불투명도","Opacity"),()=>SettingsValues.BoxOpacity,HandleBoxOpacityChanged);

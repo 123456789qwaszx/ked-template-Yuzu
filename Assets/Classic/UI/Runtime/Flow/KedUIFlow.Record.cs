@@ -60,7 +60,7 @@ namespace Ked.Samples.UI
             {
                 BindView(panel, ApplyBindings);
 
-                panel.Present(SettingsArt(true), Library?.Title, _ui.CurrentRoot is TitleScreen,
+                panel.Present(SettingsArt(), Library?.Title, _ui.CurrentRoot is TitleScreen,
                     IsPlayRoot && _playScreen.Options.IsShowing, English);
                 panel.SetTabAvailable(RecordPanel.Tab.Save, CanUseRecordTab(RecordPanel.Tab.Save));
                 panel.SetTabAvailable(RecordPanel.Tab.Load, CanUseRecordTab(RecordPanel.Tab.Load));

@@ -1,0 +1,18 @@
+{
+  "ChapterId": "play",
+  "DisplayName": "Yuzu",
+  "StartEpisodeId": "start",
+  "Stats": [],
+  "Nodes": [
+    {
+      "EpisodeId": "start",
+      "Title": "",
+      "DialogueEntryId": "start",
+      "SceneId": "start",
+      "VisibleConditions": [],
+      "UnlockConditions": [],
+      "NextOptions": [],
+      "Position": { "X": 0, "Y": 0 }
+    }
+  ]
+}

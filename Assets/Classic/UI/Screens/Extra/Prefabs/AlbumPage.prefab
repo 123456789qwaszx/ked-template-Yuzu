@@ -2840,7 +2840,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -4921,7 +4921,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -7056,7 +7056,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -9191,7 +9191,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -11326,7 +11326,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -13461,7 +13461,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -15599,7 +15599,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -17942,7 +17942,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -20338,7 +20338,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -22734,7 +22734,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -25245,7 +25245,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -27234,7 +27234,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -29396,7 +29396,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -31385,7 +31385,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -33428,7 +33428,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "헤드폰 너머"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -35343,7 +35343,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "서하"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -36379,7 +36379,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "서하"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -37415,7 +37415,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "서하"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -39361,7 +39361,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "서하"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}

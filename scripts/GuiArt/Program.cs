@@ -4,7 +4,7 @@ using System.Drawing.Imaging;
 using static System.Drawing.Color;
 
 const string root = "Assets/Classic/UI/Common/Resources/Yuzu/";
-if (!File.Exists(root+"sea.png")) throw new DirectoryNotFoundException(root);
+if (!Directory.Exists(root)) throw new DirectoryNotFoundException(root);
 static Color C(string value) => ColorTranslator.FromHtml("#"+value);
 static GraphicsPath Round(float x,float y,float w,float h,float radius)
 {
@@ -25,6 +25,7 @@ static PointF[] Star(float x,float y,float radius) =>
 
 void Draw(string name,int w,int h,Action<Graphics> paint)
 {
+    if (args.Contains("--surfaces") && (name.StartsWith("icon-") || name.StartsWith("mouse-"))) return;
     if (args.Contains("--controls") && name is not ("mouse-right" or "mouse-middle" or "icon-feather" or "icon-unbind" or "icon-save" or "icon-load")) return;
     using var image=new Bitmap(w,h,PixelFormat.Format32bppArgb);
     using var g=Graphics.FromImage(image);
@@ -34,112 +35,35 @@ void Draw(string name,int w,int h,Action<Graphics> paint)
     image.Save(root+name+".png",ImageFormat.Png);
 }
 
-void Plate(string name,string top,string bottom,string line,int w=180,int h=80,int radius=38)
+// Placeholder fills only. Preserve the prefab references, native size and slice insets.
+void Surface(string name, int width, int height, int level)
 {
-    Draw(name,w,h,g=>{
-        using var edge=Round(3,2,w-6,h-9,radius);
-        using var shadow=Round(3,6,w-6,h-8,radius);
-        using var inner=Round(8,7,w-16,h-19,radius-4);
-        using var shade=new SolidBrush(FromArgb(75,19,82,132));
-        using var rim=new Pen(White,4);
-        using var hair=new Pen(C(line),2);
-        using var fill=new LinearGradientBrush(new Rectangle(0,0,w,h),C(top),C(bottom),90);
-        g.FillPath(shade,shadow);
-        g.FillPath(fill,edge);
-        g.DrawPath(rim,edge);
-        g.DrawPath(hair,inner);
-    });
+    Draw(name,width,height,g=>g.Clear(FromArgb(level,level,level)));
 }
-Plate("pearl","FFFFFF","EDF9FF","84CCE9");
-Plate("focus","FFE6A0","FFBE41","FFF3BC");
-Plate("coral","FF839B","EB3D67","FFACB2");
-Plate("lagoon","23D4E4","0087BB","87F3F2");
-Plate("disabled","E6F3FA","C8DFEF","AFCDDF");
-Plate("navy","135F9C","0C346B","4AAAD5");
-Plate("panel","FFFDF5","F5FCFF","F4D178",196,160,38);
-Plate("inset","EDF9FF","DDF4FF","8CCFE7",146,126,21);
-Plate("tile","FFFFFF","EEF9FB","86D5ED",128,120,14);
-Plate("handle","FFFFFF","EAFBFF","74BCE2",46,48,22);
-Plate("tab","FFFFFF","DBF3FF","80C7EB",128,84,19);
-Plate("tabOn","31D3E8","007CAB","98EDFF",128,84,19);
-Plate("choice","FF8DA8","E34272","FFF8ED",336,108,53);
-Plate("choiceOn","FFE19B","FFAB31","FFF4D7",336,108,53);
-Draw("ring",110,80,g=>{
-    using var p=Round(4,4,102,72,20);
-    using var edge=new Pen(C("FF597C"),5);
-    g.DrawPath(edge,p);
-});
-Draw("rail",64,16,g=>{
-    using var p=Round(0,0,64,16,8);
-    using var gradient=new LinearGradientBrush(new Rectangle(0,0,64,16),C("98C3D6"),C("DFEBF3"),90);
-    g.FillPath(gradient,p);
-});
-Draw("progress",64,16,g=>{
-    using var p=Round(0,0,64,16,8);
-    using var gradient=new LinearGradientBrush(new Rectangle(0,0,64,16),C("29D2FA"),C("0580D3"),90);
-    g.FillPath(gradient,p);
-});
-Draw("dock",252,80,g=>{
-    using var gradient=new LinearGradientBrush(new Rectangle(0,0,252,80),C("047FA8"),C("034F84"),90);
-    g.FillRectangle(gradient,0,0,252,80);
-    g.DrawLine(Pens.White,0,0,252,0);
-});
-Draw("film",512,512,g=>{
-    using var fade=new LinearGradientBrush(new Rectangle(0,0,512,512),FromArgb(226,White),FromArgb(0,White),0f);
-    g.FillRectangle(fade,0,0,512,512);
-    for(int y=0;y<512;y+=14)
-        for(int x=y%28==0?0:7;x<512;x+=14)
-        {
-            float r=(1-x/512f)*3.4f;
-            g.FillEllipse(Brushes.White,x-r,y-r,2*r,2*r);
-        }
-});
-Draw("empty",320,180,g=>{
-    using var p=Round(0,0,320,180,15);
-    using var fill=new LinearGradientBrush(new Rectangle(0,0,320,180),C("CCF1F9"),C("91D6EB"),55);
-    g.FillPath(fill,p);g.SetClip(p);
-    using var dots=new SolidBrush(FromArgb(80,White));
-    for(int j=0;j<180;j+=16)
-        for(int i=j%32==0?0:8;i<320;i+=16) g.FillEllipse(dots,i,j,3,3);
-    using var pen=new Pen(FromArgb(150,White),2);
-    for(int k=0;k<3;k++)g.DrawBezier(pen,-5,140+8*k,80,190,255,90,325,134+8*k);
-});
-Draw("emptyTall",295,696,g=>{
-    using var p=Round(0,0,295,696,20);
-    using var fill=new LinearGradientBrush(new Rectangle(0,0,295,696),C("CCF1F9"),C("91D6EB"),65);
-    g.FillPath(fill,p);
-    g.SetClip(p);
-    using var dots=new SolidBrush(FromArgb(80,White));
-    for(int j=0;j<696;j+=16)
-        for(int i=j%32==0?0:8;i<295;i+=16) g.FillEllipse(dots,i,j,3,3);
-    using var pen=new Pen(FromArgb(150,White),2);
-    for(int k=0;k<3;k++)g.DrawBezier(pen,-5,575+10*k,80,645,225,501,305,569+10*k);
-});
-Draw("pulse",360,88,g=>{
-    Point[] line=[new(8,47),new(65,47),new(78,38),new(85,56),new(98,15),new(110,76),
-        new(122,35),new(137,49),new(153,47),new(166,26),new(177,61),new(187,43),new(210,46),new(320,46)];
-    using var edge=new Pen(White,13){LineJoin=LineJoin.Round,StartCap=LineCap.Round};
-    using var ink=new Pen(C("10ABDD"),6){LineJoin=LineJoin.Round,StartCap=LineCap.Round};
-    g.DrawLines(edge,line);g.DrawLines(ink,line);
-    g.FillPolygon(Brushes.White,Star(320,45,38));
-    g.FillPolygon(Brushes.Gold,Star(320,45,28));
-});
-Draw("dialogue",1600,289,g=>{
-    using var p=Round(43,79,1514,161,32);
-    using var inner=Round(50,86,1500,147,26);
-    using var frame=new Pen(White,5);
-    using var edge=new Pen(C("8DCEF3"),2);
-    using var glass=new LinearGradientBrush(new Rectangle(0,75,1600,170),FromArgb(241,230,249,255),FromArgb(225,196,233,250),90);
-    g.FillPath(glass,p);g.DrawPath(frame,p);g.DrawPath(edge,inner);
-    g.SetClip(inner);
-    using var dots=new SolidBrush(FromArgb(102,White));
-    for(int y=96;y<240;y+=12)
-        for(int x=61;x<295;x+=12)g.FillEllipse(dots,x+y%24/2,y,(295-x)/45f,(295-x)/45f);
-    g.ResetClip();
-    g.FillPolygon(Brushes.White,Star(1502,81,19));
-    g.FillPolygon(Brushes.Gold,Star(1502,81,14));
-});
-Plate("nameplate","FF97AE","E53463","FFDADA",320,80,36);
+
+Surface("pearl",180,80,255);
+Surface("focus",180,80,194);
+Surface("coral",180,80,82);
+Surface("lagoon",180,80,88);
+Surface("disabled",180,80,215);
+Surface("navy",180,80,38);
+Surface("panel",196,160,250);
+Surface("inset",146,126,228);
+Surface("tile",128,120,240);
+Surface("handle",46,48,50);
+Surface("tab",128,84,224);
+Surface("tabOn",128,84,64);
+Surface("choice",336,108,56);
+Surface("choiceOn",336,108,250);
+Surface("rail",64,16,201);
+Surface("progress",64,16,96);
+Surface("dock",252,80,46);
+Surface("empty",320,180,210);
+Surface("emptyTall",295,696,210);
+Surface("dialogue",1600,289,247);
+Surface("nameplate",320,80,70);
+Draw("ring",110,80,g=>g.DrawRectangle(Pens.Black,1,1,107,77));
+Draw("pulse",360,88,g=>g.FillRectangle(Brushes.Gray,0,36,360,16));
 
 // White alpha masks let the same drawing work in the dock, menu and selection states.
 void Icon(string name,Action<Graphics,Pen> paint) => Draw("icon-"+name,96,96,g=>{

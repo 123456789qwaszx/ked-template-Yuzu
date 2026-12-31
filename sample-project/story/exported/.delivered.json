@@ -1,16 +1,1 @@
-{
-  "files": [
-    {
-      "format": "ScriptIndex",
-      "folder": "../../game/script",
-      "name": "index.json",
-      "sha256": "578adfafe97cc76acb4bbfa3f145f290156c67cd51f7dca6ec581996c06884c5"
-    },
-    {
-      "format": "Progression",
-      "folder": "../../game/script",
-      "name": "summer_frequency_01.progression.json",
-      "sha256": "90dc047e7f06c5e92838c4d520ded853d6213c3f2a3fab66168a826d93f290b9"
-    }
-  ]
-}
+{"files":[{"format":"Progression","folder":"../../game/script","name":"chapter_01.progression.json","sha256":"b3c8fe12e559a1bd728fc6b721577a6253fdf2df2b857861ed235bfb33f24b27"},{"format":"ScriptIndex","folder":"../../game/script","name":"index.json","sha256":"307f2bbca9d185ce1e928fa55a43decaf913df7338b7e30e7a3e4355ce706651"}]}

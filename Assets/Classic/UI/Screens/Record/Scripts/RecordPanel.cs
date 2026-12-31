@@ -53,7 +53,8 @@ namespace Ked.Samples.UI
             _english = english;
             _waiting = waiting;
             _tabs[0].SetVisible(!title);
-            YuzuSkin.Paint(View.Image(Refs.Scenery), "sea");
+            View.Image(Refs.Scenery).sprite = null;
+            View.Image(Refs.Scenery).color = YuzuUI.Paper;
             View.Image(Refs.Scenery).enabled = true;
             KedUIUtil.SetText(View.Text(Refs.WorkTitle), work);
             View.Button(Refs.Back).GetComponent<KedButton>().SetLabel(english ? "Back" : "뒤로");

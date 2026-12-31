@@ -55,7 +55,7 @@ namespace Ked.Classic.Tests
         {
             var menu = Open<SystemMenuPanel>("Menu/Prefabs/SystemMenuPanel");
             menu.EnsureInitialized();
-            var model = new SystemMenuPanel.Model { Chapter = "등대 방송실", ShowSave = true };
+            var model = new SystemMenuPanel.Model { Chapter = "01", ShowSave = true };
             menu.Present(model);
             Assert.That(Element<TMP_Text>("MenuChapter").text, Is.EqualTo(model.Chapter));
             Assert.That(Shown("MenuLoad"), Is.False);

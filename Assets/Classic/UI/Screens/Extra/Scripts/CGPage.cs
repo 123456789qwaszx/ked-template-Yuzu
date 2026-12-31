@@ -25,7 +25,6 @@ namespace Ked.Samples.UI
             public bool Unlocked, Fresh;
             public Func<AudioClip> Load;
             public Func<Sprite> Cover;
-            public bool RadioCrop;
             public Func<bool> Listen;
         }
 
@@ -80,7 +79,7 @@ namespace Ked.Samples.UI
             _source.loop = false;
             if (title != null && title.SuspendForMusicRoom()) _title = title;
             int count = _tracks.Count(t => t.Unlocked);
-            Put(Refs.MusicHeading, T("방송 음원", "Soundtrack") + $"     {count:00} / {_tracks.Count:00}");
+            Put(Refs.MusicHeading, T("음악", "Soundtrack") + $"     {count:00} / {_tracks.Count:00}");
             Put(Refs.PlaylistName, T("선곡표", "Track list"));
             Look(Refs.StopMusic).SetLabel(T("정지", "Stop"));
             Look(Refs.PreviousTrack).SetInteractable(count > 1);
@@ -151,8 +150,7 @@ namespace Ked.Samples.UI
             foreach (Refs key in new[] { Refs.Jacket, Refs.Radio })
             {
                 var image = View.Image(key);
-                var slot = Current?.RadioCrop == true ? Refs.Radio : Refs.Jacket;
-                image.sprite = key == slot ? art : null;
+                image.sprite = key == Refs.Jacket ? art : null;
                 image.gameObject.SetActive(image.sprite != null);
             }
         }

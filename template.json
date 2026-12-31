@@ -6,7 +6,7 @@
   "version": "1.2.0",
   "minimumLauncher": "0.9.1",
   "publisher": "KED",
-  "name": "여름 주파수",
+  "name": "Yuzu",
   "contentVersion": 1,
   "saveVersion": 1,
   "editVersion": 1,
@@ -16,18 +16,12 @@
     "name": "Yuzu",
     "purpose": "분기표와 감상실, 후일담이 있는 비주얼 노벨",
     "tags": ["비주얼 노벨", "분기표", "선택지", "후일담"],
-    "suitableFor": "여러 선택을 따라가며 장면과 후일담을 여는 단편에 어울립니다.",
+    "suitableFor": "작품에 맞게 원고와 배경, 인물을 구성할 수 있습니다.",
     "flow": "타이틀에서 본편을 시작하고, 대사와 선택지로 진행합니다. 읽은 장면과 음악은 감상실에서 다시 볼 수 있습니다.",
-    "considerations": "견본은 여름 주파수입니다. 화자 음성은 음성 파일을 연결한 뒤 사용할 수 있습니다.",
+    "considerations": "견본은 빈 장면 한 개로 시작합니다. 원고를 작성하고 저장하면 본편을 시작할 수 있습니다.",
     "editing": "원고와 연출, 대화창 이미지·여백·글자 크기, 그림과 후일담",
     "screenshots": [
       { "title": "타이틀", "path": "Editor/screenshots/title.png" },
-      { "title": "대화", "path": "Editor/screenshots/first.png" },
-      { "title": "선택", "path": "Editor/screenshots/choice.png" },
-      { "title": "분기표", "path": "Editor/screenshots/Flow.png" },
-      { "title": "선택 경로", "path": "Editor/screenshots/branches.png" },
-      { "title": "감상실", "path": "Editor/screenshots/Extra.png" },
-      { "title": "후일담", "path": "Editor/screenshots/After.png" },
       { "title": "설정", "path": "Editor/screenshots/settings.png" }
     ]
   }

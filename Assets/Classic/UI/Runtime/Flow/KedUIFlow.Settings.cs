@@ -39,7 +39,7 @@ namespace Ked.Samples.UI
             PushPanel<SettingsPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
-                panel.Present(SettingsArt(true), Library?.Title, CanWriteSlot, _saves != null);
+                panel.Present(SettingsArt(), Library?.Title, CanWriteSlot, _saves != null);
                 if (panel.IsTabVisible(_settings.Tab))
                 {
                     SelectTab(_settings.Tab);
@@ -107,7 +107,7 @@ namespace Ked.Samples.UI
                         {
                             BindView(page, ApplyBindings);
                             RefreshDisplayPage(page, Screen.fullScreen);
-                            page.SetPreview(SettingsArt(false));
+                            page.SetPreview(SettingsArt());
                             DisplayControls(page);
                         },
                         afterClosed: Unbind);
@@ -115,11 +115,7 @@ namespace Ked.Samples.UI
             }
         }
 
-        private Sprite SettingsArt(bool cover)
-        {
-            if (Library?.Bazaar == true) return ClassicLibrary.BackgroundArt("bazaar_street_day");
-            return ClassicLibrary.BackgroundArt(cover ? "cover" : "booth") ?? ClassicLibrary.BackgroundArt("cover");
-        }
+        private static Sprite SettingsArt() => ClassicLibrary.BackgroundArt("cover");
 
         private void ApplyBindings(SettingsPanel panel)
         {
@@ -423,7 +419,7 @@ namespace Ked.Samples.UI
 
         private void RefreshTextPage(TextSettingsPage page)
         {
-            page.Present(_settings.TextModel(), SettingsArt(false));
+            page.Present(_settings.TextModel(), SettingsArt());
         }
 
         private void RefreshPlaybackPage(PlaybackSettingsPage page)

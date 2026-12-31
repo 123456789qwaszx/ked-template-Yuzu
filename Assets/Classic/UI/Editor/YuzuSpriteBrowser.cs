@@ -36,7 +36,7 @@ public sealed class YuzuSpriteBrowser : EditorWindow
             GUILayout.FlexibleSpace();
             query = GUILayout.TextField(query,EditorStyles.toolbarSearchField,GUILayout.MinWidth(75));
         }
-        group = GUILayout.Toolbar(group,new[]{"All","Illustrations","Controls","Icons"});
+        group = GUILayout.Toolbar(group,new[]{"All","Controls","Icons"});
         int columns = Mathf.Max(1,Mathf.FloorToInt((position.width-18)/156));
         float width = Mathf.Max(120,(position.width-18)/columns);
         scroll = EditorGUILayout.BeginScrollView(scroll);
@@ -45,7 +45,7 @@ public sealed class YuzuSpriteBrowser : EditorWindow
         {
             if (!sprite) continue;
             string name = sprite.name;
-            int category = name.StartsWith("icon-") ? 3 : name is "frequency" or "citrus" or "sea" ? 1 : 2;
+            int category = name.StartsWith("icon-") ? 2 : 1;
             if (group!=0 && category!=group || !name.Contains(query,System.StringComparison.OrdinalIgnoreCase)) continue;
             int col = i%columns;
             if (col==0) EditorGUILayout.BeginHorizontal();

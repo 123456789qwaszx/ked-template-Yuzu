@@ -49,11 +49,13 @@ namespace Ked.Samples.UI
 
         #region Handlers
 
-        // 한 챕터 작품도 기존 시작 확인과 회차 생성 절차를 그대로 거친다.
+        // 에디터의 빈 장면은 타이틀에서 바로 종료 처리로 진입하지 않는다.
+        private bool CanStartStory => !Application.isEditor || Library?.Scripts == null || Library.Scripts.LineIds.Any();
+
         private void HandleStartClicked()
         {
             if (_launcher == null || _launcher.IsTransitioning || Blocked) return;
-            if (_story != null) BeginChapter(_story.StartChapterId);
+            if (CanStartStory && _story != null) BeginChapter(_story.StartChapterId);
         }
 
         private void HandleContinueClicked()
@@ -127,8 +129,6 @@ namespace Ked.Samples.UI
         {
             if (ProjectSounds.FindPath("title") != null)
                 return () => ProjectSounds.Resolve("title");
-            if (_story?.StartChapterId == "summer_frequency_01" && ProjectSounds.FindPath("shore") != null)
-                return () => ProjectSounds.Resolve("shore");
             return null;
         }
 

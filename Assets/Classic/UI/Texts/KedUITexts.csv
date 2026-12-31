@@ -67,10 +67,10 @@ TextSettingsPage.TextLabel_0,글자 크기,Text size
 TextSettingsPage.TextLabel_1,글자 출력 속도,Text speed
 TextSettingsPage.TextLabel_2,대사창 불투명도,Box opacity
 TextSettingsPage.TextPreviewCaption,본문 미리보기,Reading preview
-TextSettingsPage.TextPreviewText,"잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어.",Wait. Don't turn on the mic. I just heard your voice on that radio.
-TextSettingsPage.PreviewSpeaker,서하,Seoha
-TextSettingsPage.PriorLine,서하가 헤드폰 한쪽을 내 귀에 대 주었다.,Seoha held one of the headphones to my ear.
-TextSettingsPage.CurrentLine,파도 소리 사이로 누군가 숨을 들이켰다. 내가 긴장하면 꼭 내는 소리였다.,Someone drew a breath between the waves. I always made that sound when I was nervous.
+TextSettingsPage.TextPreviewText,가나다 ABC 123,ABC 123
+TextSettingsPage.PreviewSpeaker,화자,Speaker
+TextSettingsPage.PriorLine,가나다 ABC 123,ABC 123
+TextSettingsPage.CurrentLine,가나다 ABC 123,ABC 123
 TextSettingsPage.DialogueModeLabel,대화,Dialogue
 TextSettingsPage.NarrationModeLabel,서술,Narration
 TextSettingsPage.PreviewReplayLabel,다시 보기,Replay
@@ -90,7 +90,7 @@ PlaybackSettingsPage.ResumeAutoLabel,선택 후 자동 진행 재개,Resume auto
 PlaybackSettingsPage.ReadOnlyLabel,읽은 대사만 스킵,Skip only read lines
 PlaybackSettingsPage.PlaybackPreview,자동 진행 미리보기,Auto mode preview
 PlaybackSettingsPage.NoVoice,글자가 모두 표시된 뒤 대기 시간이 시작됩니다.,The delay begins when the line is fully visible.
-PlaybackSettingsPage.PreviewLine,"잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어.",Wait. Don't turn on the mic. I just heard your voice on that radio.
+PlaybackSettingsPage.PreviewLine,가나다 ABC 123,ABC 123
 DisplaySettingsPage.WindowedLabel,창 모드,Windowed
 DisplaySettingsPage.FullscreenLabel,전체 화면,Fullscreen
 StoryPanel.StoryTitle,스토리,Story

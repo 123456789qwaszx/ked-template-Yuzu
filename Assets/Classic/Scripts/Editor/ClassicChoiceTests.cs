@@ -89,7 +89,7 @@ namespace Ked.Classic.Tests
         {
             var first = Add("대답한다");
             for (int i = 0; i < 4; i++) Add("잠시 기다린다");
-            var last = Add("아직 원고는 쓰지 못했다고 사실대로 말하고 서하에게 방송을 도와 달라고 부탁한다",
+            var last = Add("긴 선택지의 줄바꿈과 스크롤 처리를 검증하기 위한 테스트 항목 01 02 03 04 05",
                 effect: "신뢰도 +1");
             _box.SetShown(true);
             var scroll = _box.ItemContainer.GetComponentInParent<ScrollRect>();

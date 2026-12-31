@@ -37,7 +37,7 @@ namespace Ked.Classic.Tests
             var items = Enumerable.Range(1, 12).Select(n => new SaveSlotCard.Model
             {
                 Number = n, Filled = true, Selectable = true, Locked = n == 12,
-                Selected = n == 12, Latest = n == 1, Title = "방송 " + n
+                Selected = n == 12, Latest = n == 1, Title = "항목 " + n
             }).ToArray();
             var model = new SaveSlotsPage.Model { Cards = items, PageCount = 1 };
             page.Present(model);
@@ -66,7 +66,7 @@ namespace Ked.Classic.Tests
             Assert.IsFalse(more.gameObject.activeSelf);
             Assert.IsFalse(page.ManageSlots.gameObject.activeSelf);
             var detail = KedUIUtil.FindChild<TMP_Text>(page, "DetailTitle");
-            StringAssert.StartsWith("방송 12", detail.text);
+            StringAssert.StartsWith("항목 12", detail.text);
 
             items[0].ReadOnly = true;
             items[11].ReadOnly = false;

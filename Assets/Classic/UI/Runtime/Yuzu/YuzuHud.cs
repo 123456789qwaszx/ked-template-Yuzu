@@ -154,14 +154,10 @@ namespace Ked.Samples.UI
             hud.ButtonFor(YuzuCommand.PreviousLine).SetAvailable(_controls.CanRewind);
             hud.ButtonFor(YuzuCommand.ReverseSkip).SetAvailable(_controls.CanRewind || repeatingReverse);
             bool portraits=Flag("portrait");
-            var speaker = _playScreen.Dialogue.Name;
-            bool badge = portraits && speaker && speaker.isActiveAndEnabled &&
-                !string.IsNullOrWhiteSpace(speaker.text) && _playScreen.Dialogue.Group.alpha > .9f &&
-                !_playScreen.Dialogue.PortraitVisible;
             _playScreen.Dialogue.EnablePortrait(portraits);
             string mode = repeatingReverse ? "REW" : Skipping ? "SKIP" : _playbackState.IsAutoMode ? "AUTO" : Features.PlaybackRate<1 ? $"{Features.PlaybackRate:0.##}×" : _launcher.IsPreview ? "PREVIEW"
                 : Library?.WasRead == true ? "READ" : "";
-            hud.Present(pinned,_playbackState.IsAutoMode,Skipping,Flag("chapter"),badge,
+            hud.Present(pinned,_playbackState.IsAutoMode,Skipping,Flag("chapter"),
                 _audio.Voice?.IsPlaying == true || Features.IsVoiceReplaying,mode);
             if (quickPopup.Tick() is { } request) ShowPopup(request,true);
             return handled;

@@ -17,8 +17,8 @@ namespace Ked.Yuzu.Tests
         public void GuiLibraryHasAllImportedSprites()
         {
             YuzuArtwork.Check();
-            var paths = AssetDatabase.FindAssets("t:Sprite",new[]{"Assets/Classic/UI/Common/Resources/Yuzu"});
-            Assert.That(paths.Length,Is.GreaterThanOrEqualTo(56));
+            foreach (string key in new[] { "dialogue", "nameplate", "choice", "choiceOn", "disabled", "dock" })
+                Assert.IsNotNull(Resources.Load<Sprite>("Yuzu/" + key), key);
             Assert.That(Resources.Load<Sprite>("Yuzu/dialogue").rect.width,Is.EqualTo(1600));
             Assert.That(Resources.Load<Sprite>("Yuzu/choiceOn").border.x,Is.Positive);
         }
@@ -166,11 +166,15 @@ namespace Ked.Yuzu.Tests
         }
 
         [UnityTest]
-        public IEnumerator SampleSceneOpensTitleAndSettings()
+        public IEnumerator StandaloneSceneOpensTitleAndSettings()
         {
             if (!Application.isBatchMode)
                 Assert.Ignore("Batch-only. Keep the author's current scene open.");
             YuzuArtwork.Open();
+            var bootstrap = Object.FindFirstObjectByType<ClassicBootstrap>();
+            Assert.IsNotNull(bootstrap);
+            var folder = new SerializedObject(bootstrap).FindProperty("projectFolder");
+            Assert.AreEqual("UnityPlay", folder.stringValue);
             yield return new EnterPlayMode();
             YuzuButton FindSettings() => Object.FindObjectsByType<YuzuButton>(FindObjectsSortMode.None)
                 .FirstOrDefault(b=>b.name is "환경 설정" or "SETTINGS");
@@ -179,7 +183,10 @@ namespace Ked.Yuzu.Tests
             Assert.That(button,Is.Not.Null);
             Assert.That(button.interactable);
             Assert.That(button.image.sprite,Is.Not.Null);
-            CheckPointerInput(button.GetComponentInParent<TitleScreen>());
+            var title = button.GetComponentInParent<TitleScreen>();
+            var start = title.GetComponentsInChildren<YuzuButton>().Single(b=>b.name is "처음부터" or "NEW GAME");
+            Assert.IsFalse(start.interactable, "Empty Play scene must not start playback.");
+            CheckPointerInput(title);
             for (int i=0;i<15;i++) yield return null;
             button.onClick.Invoke();
             var panel = Object.FindFirstObjectByType<YuzuSettingsPanel>();

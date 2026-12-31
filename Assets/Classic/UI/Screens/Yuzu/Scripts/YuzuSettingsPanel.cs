@@ -12,7 +12,6 @@ namespace Ked.Samples.UI
         public YuzuButton[] tabs;
         public YuzuButton back, resetAll, resetDevice;
         public TMP_Text help;
-        public GameObject citrus;
         public event Action<int> Tab;
         public event Action Back, ResetAll, ResetDevice;
 
@@ -31,7 +30,6 @@ namespace Ked.Samples.UI
         public void Present(int index, string hint, string returnText, string defaults, string device)
         {
             help.text = hint;
-            citrus.SetActive(index < 7);
             for (int i = 0; i < tabs.Length; i++)
             {
                 bool selected = i == index;

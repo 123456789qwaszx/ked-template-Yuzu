@@ -59,7 +59,7 @@ def stage(output, build, captures, files):
         ("TextMesh Pro/Sprites/EmojiOne Attribution.txt","EmojiOne-Attribution.txt")
     ]:
         shutil.copyfile(root/"Assets"/src,licenses/dest)
-    (player/"Notices.txt").write_text("KED Yuzu "+version+" · 여름 주파수 · KED\nNoto Sans KR, Liberation Sans · SIL OFL 1.1\nSee Licenses for font and emoji notices.\n",encoding="utf-8")
+    (player/"Notices.txt").write_text("KED Yuzu "+version+" · KED\nNoto Sans KR, Liberation Sans · SIL OFL 1.1\nSee Licenses for font and emoji notices.\n",encoding="utf-8")
     kit.copy_sample(sample,stage/"sample-project",files)
     shutil.copytree(stage/"sample-project",stage/"Starter")
     editor = stage/"Editor"

@@ -817,7 +817,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ClassicBootstrap
   _kedUI: {fileID: 7222072266139401189}
-  projectFolder: sample-project
+  projectFolder: UnityPlay
   showProblemsOnScreen: 1
   storyFolder: Assets/Dialogue/Story
   stage: {fileID: 1739354825}
@@ -2642,7 +2642,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "아직 안 썼다고 말한다"
+  m_text: ""
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}

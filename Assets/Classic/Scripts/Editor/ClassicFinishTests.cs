@@ -28,7 +28,7 @@ namespace Ked.Classic.Tests
         private static EpisodeLine ReadPicture(ClassicLibrary library)
         {
             const string text = "title: test\n---\n<<at in bg_spawn bg_main booth stage00>>\n" +
-                                "서하: [beat=in/]듣고 있어. #line:last\n===\n";
+                                "A: [beat=in/]01 #line:last\n===\n";
             var line = EpisodeScriptReader.Read(text, "test.yarn")[0].Lines[0];
             library.Enter(line, true);
             library.Shown(false);

@@ -1,0 +1,32 @@
+{
+  "formatVersion": 3,
+  "fileId": "sf_start",
+  "name": "chapter_01",
+  "nodes": [
+    {
+      "id": "nd_start",
+      "kind": "dialogue",
+      "name": "chapter_01_scene_01",
+      "layout": {
+        "x": 0,
+        "y": 0,
+        "width": 365,
+        "writingHeight": 332,
+        "fitHeight": true
+      },
+      "script": {
+        "primaryLocale": "ko-KR",
+        "sourceRevision": 1,
+        "lines": [],
+        "locales": [
+          {
+            "locale": "ko-KR",
+            "entries": {}
+          }
+        ]
+      },
+      "episodeMark": "chapter_01_scene_01",
+      "lines": []
+    }
+  ]
+}

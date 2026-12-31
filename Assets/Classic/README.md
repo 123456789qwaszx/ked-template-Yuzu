@@ -1,6 +1,6 @@
 # Yuzu · Unity
 
-`Scenes/Classic.unity`에서 무대와 화면을 함께 편집한다. 에디터의 기본 작품은 [여름 주파수](../../sample-project)다. [빌드와 검수](../../README.md)를 참고한다.
+`Scenes/Classic.unity`에서 무대와 화면을 함께 편집한다. 에디터는 [독립 실행용 빈 장면](../../UnityPlay/game/script)을 읽는다. [인수인계](../../docs/UNITY-PLAY-HANDOFF.ko.md)를 먼저 확인한다. [빌드와 검수](../../README.md)를 참고한다.
 
 [공통 GUI](UI/Common/Resources/Yuzu)는 **Tools → KED → Yuzu → GUI Library**에서 찾는다. **Open Player Scene**으로 씬을 연 뒤 Play를 누른다.
 

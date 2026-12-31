@@ -1,0 +1,23 @@
+{
+  "ChapterId": "chapter_01",
+  "DisplayName": "01",
+  "StartEpisodeId": "chapter_01_scene_01",
+  "Stats": [],
+  "Nodes": [
+    {
+      "EpisodeId": "chapter_01_scene_01",
+      "Title": "01",
+      "IndexText": "",
+      "DialogueEntryId": "chapter_01_scene_01",
+      "VisibleConditions": [],
+      "UnlockConditions": [],
+      "NextOptions": [],
+      "EventKey": "",
+      "SceneId": "scene",
+      "Position": {
+        "X": 0,
+        "Y": 0
+      }
+    }
+  ]
+}

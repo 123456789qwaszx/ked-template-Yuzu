@@ -24,23 +24,14 @@ namespace Ked.Samples.UI
             home ??= new YuzuUI(root,Typeface,true);
             home.Clear();
             home.Box(-1800,-800,5520,2680,Paper,0).raycastTarget = true;
-            home.Stamp("sea",0,0,1920,1080);
             if (model.Cover) home.Picture(model.Cover,0,0,1920,1080);
-            home.Stamp("film",0,0,785,1080);
             if (model.Logo) home.Picture(model.Logo,46,50,600,257,true);
-            else if (model.WorkTitle == "여름 주파수")
-            {
-                home.Stamp("frequency",44,68,695,275);
-                home.Stamp("citrus",78,7,133,133);
-            }
             else
             {
-                home.Stamp("citrus",242,18,135,135);
                 var title=home.Label(model.WorkTitle,42,150,560,153,64,TextAlignmentOptions.Center,Ink,true);
                 title.enableAutoSizing = true;
                 title.fontSizeMin = 24;
                 title.fontSizeMax = 64;
-                home.Stamp("pulse",204,307,226,55);
             }
             if (!string.IsNullOrWhiteSpace(model.Status))
             {
@@ -58,12 +49,10 @@ namespace Ked.Samples.UI
                 caption.margin = new Vector4(120,0,10,0);
                 var icon = home.Stamp("icon-"+icons[i],109,y+14,40,40);
                 icon.transform.SetParent(key.transform,true);
-                var star = home.Stamp("icon-star",458,y+9,51,51,Hex("FFCA23"));
-                star.transform.SetParent(key.transform,true);
-                key.Decorate(icon,star.gameObject);
-                if (first == null || (i==2 && action != null)) first = key;
+                key.Decorate(icon);
+                if (action != null && (first == null || i == 2)) first = key;
             }
-            Row(0,T("처음부터","NEW GAME"),HandleStartClicked);
+            Row(0,T("처음부터","NEW GAME"),CanStartStory ? HandleStartClicked : null);
             Row(1,T("불러오기","LOAD"),model.ShowLoad ? OpenLoad : null);
             Row(2,model.Recover != null ? T("기록 복구","RECOVER") : T("이어하기","CONTINUE"),
                 model.Recover ?? (model.CanContinue ? HandleContinueClicked : (Action)null));
@@ -115,8 +104,7 @@ namespace Ked.Samples.UI
             sheet.Clear();
             readerBack = readerNext = null;
             bool flow = section == Sheet.Flow;
-            sheet.Box(-1800,-1080,5520,3240,Hex("ABDFFA"),0).raycastTarget = true;
-            sheet.Stamp("sea",0,0,1920,1080);
+            sheet.Box(-1800,-1080,5520,3240,Paper,0).raycastTarget = true;
             if (!flow)
             {
                 sheet.Stamp("panel",50,132,1820,847);
@@ -129,12 +117,10 @@ namespace Ked.Samples.UI
             sheet.Stamp("navy",36,28,heading,91);
             sheet.Stamp("icon-"+icon,65,48,46,46,section==Sheet.Extra ? Hex("FFDC56") : Color.white);
             sheet.Label(title,120,32,heading-95,76,section==Sheet.Flow?34:38,TextAlignmentOptions.Center,Color.white,true);
-            sheet.Stamp("pulse",heading+29,42,245,60);
             var back = sheet.Key(IsPlayRoot ? T("돌아가기","Return") : T("타이틀","Title screen"),
                 1560,996,300,60,ClosePanel,false,25);
             if (flow) DrawFlow();
             else DrawGallery();
-            if (section == Sheet.Extra) sheet.Stamp("citrus",1804,883,111,111);
             KedUIUtil.Focus(back);
         }
 
