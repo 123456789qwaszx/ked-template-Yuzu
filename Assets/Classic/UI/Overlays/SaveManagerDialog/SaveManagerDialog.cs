@@ -82,7 +82,7 @@ namespace Ked.Samples.UI
             Bind(renameButton, T("이름 변경", "Rename"), () => { if (!locked) rename(); });
             Bind(deleteButton, T("삭제", "Delete"), () => { if (!locked) delete(); });
             Bind(duplicateButton, T("복제", "Duplicate"), () => duplicate());
-            Bind(lockButton, locked ? T("잠금 해제", "Unlock") : T("잠금", "Lock"), () => toggleLock());
+            Bind(lockButton, locked ? T("잠금 해제", "Unlock") : T("잠금", "Lock"), () => toggleLock(), UISound.Toggle);
             BindClose(closeButton, close);
         }
 
@@ -109,7 +109,7 @@ namespace Ked.Samples.UI
             acceptButton.gameObject.SetActive(!danger);
             dangerButton.gameObject.SetActive(danger);
             Bind(danger ? dangerButton : acceptButton, caption, () => accept());
-            Bind(cancelButton, T("취소", "Cancel"), () => cancel());
+            Bind(cancelButton, T("취소", "Cancel"), () => cancel(), UISound.Cancel);
             cancelButton.Select();
         }
     }

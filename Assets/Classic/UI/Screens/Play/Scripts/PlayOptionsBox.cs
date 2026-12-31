@@ -56,11 +56,7 @@ namespace Ked.Samples.UI
             _group.blocksRaycasts = IsShowing && enabled;
         }
 
-        public void PrepareHidden()
-        {
-            KedUIUtil.SetActive(_root, true);
-            SetShown(false);
-        }
+        public void PrepareHidden() => SetVisibleImmediate(false);
 
         // 표시만으로는 선택할 수 없다. 진행 요청이 페이드를 마치고 입력을 명시적으로 연다.
         public void SetShown(bool visible)

@@ -165,33 +165,6 @@ public sealed class SetupCharRigCommand : CommandBase
         // 그리는 차례 — 깊이 순, 같은 깊이는 먼저 선 쪽이 뒤. 장부에 오른 뒤에 맞춘다.
         _drawOrder.Stand(refs);
 
-        //StripRolePrefixForBake(rigRoot, rolePrefix, spec.rigRootName);
         yield break;
     }
-
-    #region Helpers
-
-    private static void StripRolePrefixForBake(RectTransform rigRoot, string rolePrefix, string rigRootName)
-    {
-        if (rigRoot == null)
-            return;
-
-        if (string.IsNullOrEmpty(rolePrefix))
-            return;
-
-        StripPrefixRecursive(rigRoot, rolePrefix);
-
-        rigRoot.name = rigRootName;
-    }
-
-    private static void StripPrefixRecursive(Transform root, string rolePrefix)
-    {
-        if (root.name.StartsWith(rolePrefix, StringComparison.Ordinal))
-            root.name = root.name.Substring(rolePrefix.Length);
-
-        for (int i = 0; i < root.childCount; i++)
-            StripPrefixRecursive(root.GetChild(i), rolePrefix);
-    }
-
-    #endregion
 }

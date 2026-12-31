@@ -474,7 +474,7 @@ public partial class ClassicBootstrap
         _scenarioDef = scenario;
         _chapterSignature = signature;
 
-        // 시나리오를 받아 쥔 곳 둘 — 진행 호스트 · 챕터 카드 화면. 받아 쥐는 곳을 더하면 여기에도 더한다.
+        // 시나리오를 받아 쥔 곳 둘 — 진행 호스트 · 분기표. 받아 쥐는 곳을 더하면 여기에도 더한다.
         _progressionLauncher.UseScenario(scenario);
         _kedUI.Flow.UseStory(scenario);
 
@@ -483,7 +483,7 @@ public partial class ClassicBootstrap
     }
 
     // 진행을 바꿔 든 뒤 — 세워 보기 중이면 그대로 둔다. 재생 중이었으면 보던 줄로 돌아간다: 새 진행으로 그 장면을 다시 연다(줄로 가기와 같은 길 — 새 회차).
-    // 재생 중이 아니었으면 타이틀로 간다 — 열려 있던 챕터 카드는 옛 목록이다.
+    // 재생 중이 아니었으면 타이틀로 간다 — 새 시나리오에서 분기표를 다시 연다.
     // 재생 중인데 보던 줄이 새 진행에 없으면(그 챕터가 없어졌다) 재생을 끝내고 타이틀로 간다.
     private void ReturnAfterProgressionChange()
     {

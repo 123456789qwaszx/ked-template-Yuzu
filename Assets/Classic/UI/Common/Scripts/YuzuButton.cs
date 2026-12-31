@@ -48,13 +48,8 @@ namespace Ked.Samples.UI
         {
             caption = label;
             captionRest = caption.rectTransform.anchoredPosition;
-            normal = face;
-            dock = normal == "dock";
-            ink = text;
-            latched = selected;
-            if (_interaction) _interaction.SetSelected(latched);
             transition = Transition.None;
-            Paint(currentSelectionState);
+            SetAppearance(face, text, selected);
         }
 
         public Image Icon => glyph;
@@ -76,7 +71,14 @@ namespace Ked.Samples.UI
         public void SetAppearance(string text, string face, Color color, bool selected)
         {
             if (caption.text != text) caption.text = text;
+            SetAppearance(face, color, selected);
+        }
+
+        // 탭의 프리팹 문구와 번역은 그대로 두고 선택 상태만 반영할 때도 같은 경로를 사용한다.
+        public void SetAppearance(string face, Color color, bool selected)
+        {
             normal = face;
+            dock = face == "dock";
             ink = color;
             latched = selected;
             if (_interaction) _interaction.SetSelected(latched);

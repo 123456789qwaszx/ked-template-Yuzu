@@ -3,10 +3,7 @@ using System.Collections.Generic;
 
 namespace Ked.Samples.UI
 {
-    /// <summary>
-    /// 설정 화면의 상태와 규칙 — 기본값 · 값 범위 · 배속 보기 · 지금 탭 · 탭 되돌리기. 각 탭의 화면 모델(값)을 낸다.
-    /// 값은 여기 Set*으로만 바꾼다(범위는 여기서 맞춘다). 엔진 · 본체에 적용하고 저장하는 것은 흐름(KedUIFlow.Settings)이다. 글자는 각 Page가 정한다.
-    /// </summary>
+    // 설정값의 기본값과 허용 범위는 설정 화면과 본편 HUD가 공유한다.
     internal sealed class SettingsState
     {
         private readonly List<float> _speedChoices = new();
@@ -14,9 +11,6 @@ namespace Ked.Samples.UI
         public KedSettings Defaults { get; private set; } = new();
         public KedSettings Values { get; private set; } = new();
         public IReadOnlyList<float> SpeedChoices => _speedChoices;
-        public SettingsPanel.Tab Tab { get; set; } = SettingsPanel.Tab.Text;
-
-        public bool CanResetTab => Tab is SettingsPanel.Tab.Text or SettingsPanel.Tab.Playback or SettingsPanel.Tab.Audio;
 
         // 기본값은 씬 · 본체에 적힌 값(출력 속도 · 자동 대기 · 배속)이다 — 여기서 새 기본을 만들지 않는다.
         // 배속 보기는 2 · 4 · 8배(재생 화면의 배속 버튼과 같은 셋), 본체가 허용하는 범위(하한 · 상한) 안으로.
@@ -138,48 +132,6 @@ namespace Ked.Samples.UI
 
         #endregion
 
-        // 지금 탭의 값을 기본값으로. 음량 탭의 채널 음량(배경음 · 효과음 · 음성)은 본체가 저장하므로 흐름이 되돌린다.
-        public void ResetTab()
-        {
-            switch (Tab)
-            {
-                case SettingsPanel.Tab.Audio:
-                    Values.MasterVolume = Defaults.MasterVolume;
-                    Values.Muted = Defaults.Muted;
-                    Values.CharacterVoices.Clear();
-                    break;
-
-                case SettingsPanel.Tab.Text:
-                    Values.TextScale = Defaults.TextScale;
-                    Values.TypeSpeed = Defaults.TypeSpeed;
-                    Values.InstantText = Defaults.InstantText;
-                    Values.Outline = Defaults.Outline;
-                    Values.NarrationShade = Defaults.NarrationShade;
-                    Values.BoxOpacity = Defaults.BoxOpacity;
-                    break;
-
-                case SettingsPanel.Tab.Playback:
-                    Values.AutoDelay = Defaults.AutoDelay;
-                    Values.SpeedUpMultiplier = Defaults.SpeedUpMultiplier;
-                    Values.ReadOnlySkip = Defaults.ReadOnlySkip;
-                    Values.WaitForVoice = Defaults.WaitForVoice;
-                    Values.ResumeAutoAfterChoice = Defaults.ResumeAutoAfterChoice;
-                    break;
-            }
-        }
-
-        public AudioSettingsPage.Model AudioModel(float bgm, float sfx, float voice)
-        {
-            return new AudioSettingsPage.Model
-            {
-                Master = Values.MasterVolume,
-                Bgm = bgm,
-                Sfx = sfx,
-                Voice = voice,
-                Muted = Values.Muted,
-            };
-        }
-
         // 기록 › 캐릭터의 켜기/끄기. 같은 값을 쓴다.
         public CharactersPage.Model CharactersModel(IReadOnlyList<string> characterIds)
         {
@@ -190,26 +142,5 @@ namespace Ked.Samples.UI
 
             return new CharactersPage.Model { VoiceOn = on };
         }
-
-        public TextSettingsPage.Model TextModel() => new()
-        {
-            TextScale = Values.TextScale,
-            TypeSpeed = Values.TypeSpeed,
-            BoxOpacity = Values.BoxOpacity,
-            Instant = Values.InstantText,
-            Outline = Values.Outline,
-            NarrationShade = Values.NarrationShade,
-        };
-
-        public PlaybackSettingsPage.Model PlaybackModel() => new()
-        {
-            AutoDelay = Values.AutoDelay,
-            WaitForVoice = Values.WaitForVoice,
-            ResumeAuto = Values.ResumeAutoAfterChoice,
-            OnlyRead = Values.ReadOnlySkip,
-            TypeSpeed = Values.InstantText ? 0 : Values.TypeSpeed,
-            SpeedChoices = _speedChoices,
-            SpeedUpMultiplier = Values.SpeedUpMultiplier,
-        };
     }
 }

@@ -2,7 +2,6 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Object = UnityEngine.Object;
 
 namespace Ked.Samples.UI
 {
@@ -34,23 +33,15 @@ namespace Ked.Samples.UI
             this.font = font;
         }
 
-        public YuzuUI(Component owner, TMP_FontAsset font, bool replace = false)
+        // 설정과 감상실은 프리팹의 작업 크기를 유지한 채 사용 가능한 영역에 맞춘다.
+        public static void Fit(RectTransform frame)
         {
-            this.font = font;
-            if (replace)
-                foreach (Transform child in owner.transform) child.gameObject.SetActive(false);
-            Root = Rect(owner.transform, "Yuzu", 0,0,1920,1080);
-            Root.anchorMin = Root.anchorMax = Root.pivot = Vector2.one * .5f;
-            Root.anchoredPosition = Vector2.zero;
-            Fit();
-        }
-
-        public void Fit()
-        {
-            if (!Root) return;
-            var r = ((RectTransform)Root.parent).rect;
-            float k = Mathf.Min(r.width/1920, r.height/1080);
-            if (k > 0) Root.localScale = Vector3.one * k;
+            Vector2 size = frame.rect.size;
+            if (size.x <= 0 || size.y <= 0) return;
+            var area = ((RectTransform)frame.parent).rect;
+            float scale = Mathf.Min(area.width / size.x, area.height / size.y);
+            if (scale > 0 && !Mathf.Approximately(frame.localScale.x, scale))
+                frame.localScale = Vector3.one * scale;
         }
 
         public static RectTransform Rect(Transform parent, string name, float x, float y, float w, float h)
@@ -61,15 +52,6 @@ namespace Ked.Samples.UI
             t.sizeDelta = new Vector2(w,h);
             t.anchoredPosition = new Vector2(x,-y);
             return t;
-        }
-
-        public void Clear()
-        {
-            foreach (Transform t in Root)
-            {
-                t.gameObject.SetActive(false);
-                Object.Destroy(t.gameObject);
-            }
         }
 
         public YuzuPlate Box(float x,float y,float w,float h,Color c,float cut=10,Color? bottom=null)
@@ -119,7 +101,7 @@ namespace Ked.Samples.UI
             var btn = p.gameObject.AddComponent<YuzuButton>();
             btn.targetGraphic = p;
             btn.interactable = go != null;
-            if (go != null) btn.onClick.AddListener(() => go());
+            KedUIUtil.OnClick(btn, go);
             var t = Label(title,x+3,y,w-6,h-4,size,TextAlignmentOptions.Center,ink,true);
             t.transform.SetParent(p.transform,true);
             btn.Style(t,face,ink ?? (selected || face is "navy" or "lagoon" or "dock" ? Light : Ink),selected);
@@ -139,7 +121,7 @@ namespace Ked.Samples.UI
         }
 
         public RangeRow Range(string title,float x,float y,float width,float value,float min,float max,
-            Action<float> change, string format = "P0")
+            string format = "P0")
         {
             float fontSize = width < 500 ? 22 : 26;
             var heading = Label(title,x,y,width-122,38,fontSize,TextAlignmentOptions.Left,Ink,true);
@@ -167,7 +149,6 @@ namespace Ked.Samples.UI
             slider.minValue = min;
             slider.maxValue = max;
             slider.SetValueWithoutNotify(value);
-            if (change != null) slider.onValueChanged.AddListener(v => { output.text = v.ToString(format); change(v); });
             return new RangeRow { title = heading, output = output, slider = slider };
         }
 

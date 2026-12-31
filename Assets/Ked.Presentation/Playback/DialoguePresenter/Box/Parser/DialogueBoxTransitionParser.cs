@@ -1,23 +1,17 @@
 using System;
 
-// 태그 하나 -> 박스 전환 종류.
-//
-// 박스 종류와 달리 **`box` 접두사를 반드시 요구한다.**
-// 전환 이름(hide/cut/keep)이 흔한 단어라, 다른 용도로 붙인 `#hide` 하나가
-// 대사창을 감추는 사고를 막기 위한 것이다.
-//
-// 접두사를 벗긴 뒤는 종류 파서와 같다 — 이름 그대로면 Enum.TryParse가 받으므로
-// 전환을 늘려도 이 파서는 그대로다.
+// #hide 등의 다른 태그와 구분하기 위해 전환에는 box 접두사를 요구한다.
 public static class DialogueBoxTransitionParser
 {
     private const string LongPrefix = "boxtransition=";
     private const string ShortPrefix = "box";
 
     public static bool TryParse(string raw, out DialogueBoxTransitionKind transition)
+        => TryParseNormalized(DialogueBoxTagNormalizer.Normalize(raw), out transition);
+
+    internal static bool TryParseNormalized(string token, out DialogueBoxTransitionKind transition)
     {
         transition = default;
-
-        string token = DialogueBoxTagNormalizer.Normalize(raw);
 
         if (!TryStripBoxPrefix(token, out string name))
             return false;

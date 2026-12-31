@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.Threading;
-using UnityEngine;
 
 namespace Ked.Samples.UI
 {
@@ -10,16 +8,15 @@ namespace Ked.Samples.UI
     /// 말풍선 목록(MessengerEntry)을 화면 묶음의 꼴로 옮겨 넘길 뿐이다 — 목록은 본체가 줄마다 덩이에서 풀어 넘긴다.
     /// 입력 표시(점 셋)는 패널이 새 말풍선 앞에 스스로 보인다 — 길이는 줄 태그(#msg_typing)나 기본값.
     /// </summary>
-    internal sealed class KedMessengerView : IPresentationMessengerView, IPresentationActorView, IPresentationLineReveal
+    internal sealed class KedMessengerView : KedPrinterView, IPresentationMessengerView, IPresentationLineReveal
     {
         private readonly PlayMessengerPanel _panel;
         private readonly List<PlayMessengerBubble> _bubbles = new();
 
-        public RectTransform ActorRoot => (RectTransform)_panel.Group.transform;
         public bool IsRevealing => _panel.IsRevealing;
         public void CompleteReveal() => _panel.CompleteReveal();
 
-        public KedMessengerView(PlayMessengerPanel panel)
+        public KedMessengerView(PlayMessengerPanel panel) : base(panel.Group)
         {
             _panel = panel;
         }
@@ -57,36 +54,9 @@ namespace Ked.Samples.UI
             _panel.Render(head, _bubbles, animateLast);
         }
 
-        public void SetVisibleImmediate(bool visible) => _panel.SetVisibleImmediate(visible);
+        public override void SetVisibleImmediate(bool visible) => _panel.SetVisibleImmediate(visible);
 
-        public void PrepareHidden() => _panel.PrepareHidden();
-
-        public async Awaitable FadeInAsync(float duration, CancellationToken token)
-        {
-            if (token.IsCancellationRequested)
-                return;
-
-            _panel.PrepareHidden();
-
-            await KedUIUtil.FadeAlphaAsync(_panel.Group, 0f, 1f, duration, token);
-
-            if (token.IsCancellationRequested)
-                return;
-
-            _panel.SetShown(true);
-        }
-
-        public async Awaitable FadeOutAsync(float duration, CancellationToken token)
-        {
-            if (token.IsCancellationRequested)
-                return;
-
-            await KedUIUtil.FadeAlphaAsync(_panel.Group, _panel.Group.alpha, 0f, duration, token);
-
-            if (token.IsCancellationRequested)
-                return;
-
-            _panel.SetShown(false);
-        }
+        // 입력 연출을 끝내지 않고 페이드의 시작 상태만 준비한다.
+        public override void PrepareHidden() => _panel.PrepareHidden();
     }
 }

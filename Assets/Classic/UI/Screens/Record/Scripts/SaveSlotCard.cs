@@ -28,15 +28,13 @@ namespace Ked.Samples.UI
         public event Action<int> Clicked, Managed;
         public int Index { get; set; }
         public Button Selectable => View.Button(Refs.CardButton);
+        internal Button More => View.Button(Refs.More);
         private float _hoverAt = float.PositiveInfinity;
 
         protected override void OnInitialize()
         {
-            YuzuSkin.Paint(View.Rect(Refs.CardSelected).GetComponent<Image>(), "ring");
-            YuzuSkin.Paint(View.Rect(Refs.CardBlank).GetComponent<Image>(), "tile");
-            YuzuSkin.Paint(View.Rect(Refs.CardNumber).GetComponent<Image>(), "navy");
-            KedUIUtil.OnClick(Selectable, () => Clicked?.Invoke(Index));
-            KedUIUtil.OnClick(View.Button(Refs.More), () => Managed?.Invoke(Index));
+            KedUIUtil.OnClick(Selectable, () => Clicked?.Invoke(Index), UISound.Confirm);
+            KedUIUtil.OnClick(More, () => Managed?.Invoke(Index));
         }
 
         public void OnPointerEnter(PointerEventData data)
@@ -46,6 +44,7 @@ namespace Ked.Samples.UI
         }
 
         public void OnPointerExit(PointerEventData data) => CancelHover();
+        private void OnDisable() => CancelHover();
         public void CancelHover() => _hoverAt = float.PositiveInfinity;
         public bool HoverReady => Time.unscaledTime >= _hoverAt;
 
@@ -70,7 +69,7 @@ namespace Ked.Samples.UI
             KedUIUtil.SetActive(View.Rect(Refs.CardFallback), model.Image == null);
             if (model.Image != null)
                 art.GetComponent<AspectRatioFitter>().aspectRatio = model.Image.rect.width / model.Image.rect.height;
-            KedUIUtil.SetButton(View.Button(Refs.More), model.CanManage, model.CanManage);
+            KedUIUtil.SetButton(More, model.CanManage, model.CanManage);
             KedUIUtil.SetButton(Selectable, true, model.Selectable);
         }
     }

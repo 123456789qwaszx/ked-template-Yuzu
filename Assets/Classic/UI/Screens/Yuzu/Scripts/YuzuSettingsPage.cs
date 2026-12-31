@@ -67,7 +67,7 @@ namespace Ked.Samples.UI
             Watch(() =>
             {
                 int current = selected();
-                for (int i = 0; i < labels.Length; i++)
+                for (int i = 0; i < row.buttons.Length && i < labels.Length; i++)
                 {
                     bool active = current == i;
                     row.buttons[i].SetAppearance(labels[i], active ? "coral" : "pearl", active ? YuzuUI.Light : Ink, active);

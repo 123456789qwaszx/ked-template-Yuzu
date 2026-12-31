@@ -46,7 +46,7 @@ namespace Ked.Samples.UI
         private Mask _portraitMaskComponent;
         private Graphic _portraitMaskGraphic;
 
-        // 줄의 창과 스크롤(BindLineScroll). 프리팹에 없으면 null이다(빌더로 다시 굽기 전): 줄은 전처럼 배치의 칸에 서고 넘치면 밖에 그려진다.
+        // PlayDialogueView에 페이지 영역을 연결하지 않은 창은 TMP의 기존 넘침 설정을 따른다.
         private RectTransform _lineViewport;
         private PlayLineScroll _lineScroll;
         internal PlayLineScroll Pages => _fitLine ? _lineScroll : null;
@@ -450,14 +450,8 @@ namespace Ked.Samples.UI
             SetShown(visible);
         }
 
-        public void PrepareHidden()
-        {
-            KedUIUtil.SetActive(_root, true);
-            SetShown(false);
-        }
-
         /// <summary>보이기만 바꾼다(알파). 대사창은 입력을 받지 않는다 — 진행 클릭은 아래의 AdvanceArea가 받는다.</summary>
-        public void SetShown(bool visible)
+        private void SetShown(bool visible)
         {
             if (_group == null)
                 return;

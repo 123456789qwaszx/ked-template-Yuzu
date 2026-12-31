@@ -79,9 +79,7 @@ namespace Ked.Samples.UI
             _story = story;
 
             LoadShortcuts();
-            English = Flag("en", English);
-            _texts.SetLocale(English ? "en-US" : "ko-KR");
-            foreach (var overlay in Overlays.Values) overlay.English = English;
+            ApplyLanguage(Flag("en", English));
             ConfigureSettings();
             if (_audio?.Voice != null) _audio.Voice.SpeakerGain = VoiceGain;
             ConfigurePlay(inputPoller);
@@ -203,14 +201,8 @@ namespace Ked.Samples.UI
                 case EpisodeEndPanel end:
                     end.RequestSkip();
                     break;
-                case ExtraPanel:
-                    BackFromExtra();
-                    break;
                 case YuzuSettingsPanel:
                     ReturnFromSettings();
-                    break;
-                case SettingsPanel:
-                    CloseSettings();
                     break;
                 default:
                     ClosePanel();

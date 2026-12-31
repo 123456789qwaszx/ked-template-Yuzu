@@ -73,7 +73,7 @@ namespace Ked.Samples.UI
                 else if (EditingComposition) _restoreFocus = true;
             }
 
-            Bind(back, T("취소", "Cancel"), () => cancel());
+            Bind(back, T("취소", "Cancel"), () => cancel(), UISound.Cancel);
             Bind(accept, T("확인", "OK"), Apply);
             input.onValueChanged.AddListener(ValidateName);
             input.onSubmit.AddListener(Submit);

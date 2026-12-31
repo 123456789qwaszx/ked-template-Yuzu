@@ -9,37 +9,29 @@ namespace Ked.Samples.UI
 {
     public static class KedUIUtil
     {
-        // CanvasGroup의 알파를 from에서 to로 duration 동안 옮긴다. 취소되면 멈추고 끝값을 놓는다 — 던지지 않는다.
-        // Yarn의 Effects.FadeAlphaAsync를 같은 꼴로 옮겼다.
+        // 출력기 전환은 UI 시간을 쓴다. 이전 재생이 취소된 뒤에는 새 화면의 알파를 건드리지 않는다.
         public static async Awaitable FadeAlphaAsync(CanvasGroup canvas, float from, float to, float duration, CancellationToken token)
         {
-            if (duration == 0)
+            for (float elapsed = 0; elapsed < duration; elapsed += Time.unscaledDeltaTime)
             {
-                canvas.alpha = to;
-                return;
-            }
-
-            canvas.alpha = from;
-
-            float accumulator = 0;
-            while (!token.IsCancellationRequested && accumulator < duration)
-            {
-                accumulator += Time.deltaTime;
-                canvas.alpha = Mathf.Lerp(from, to, accumulator / duration);
+                if (token.IsCancellationRequested || !canvas) return;
+                canvas.alpha = Mathf.Lerp(from, to, elapsed / duration);
                 await Awaitable.NextFrameAsync();
             }
 
-            canvas.alpha = to;
+            if (!token.IsCancellationRequested && canvas) canvas.alpha = to;
         }
 
         // 클릭(포인터·키보드 Submit 모두)을 한 번 묶는다. 화면의 OnInitialize에서만 부른다 — 열 때마다 묶지 않는다.
-        public static void OnClick(Button button, Action action)
+        public static void OnClick(Button button, Action action, UISound? sound = null)
         {
             if (button == null || action == null)
                 return;
 
             // 비활성 프리팹은 Awake보다 화면 등록이 앞선다. 닫는 동작보다 피드백을 먼저 묶는다.
-            if (button.TryGetComponent<KedButton>(out _) || button is YuzuButton)
+            if (sound.HasValue)
+                ButtonInteraction.Of(button).ConfirmSound = sound.Value;
+            else if (button.TryGetComponent<KedButton>(out _) || button is YuzuButton)
                 ButtonInteraction.Of(button);
             button.onClick.AddListener(() => action());
         }
@@ -118,7 +110,7 @@ namespace Ked.Samples.UI
             if (target == null || !target.activeInHierarchy)
                 return false;
 
-            if (!target.TryGetComponent(out Selectable selectable) || !selectable.IsInteractable())
+            if (!target.TryGetComponent(out Selectable selectable) || !selectable.isActiveAndEnabled || !selectable.IsInteractable())
                 return false;
 
             EventSystem system = EventSystem.current;
@@ -147,7 +139,6 @@ namespace Ked.Samples.UI
             ClearFocus();
         }
 
-        // 두 자리 슬롯 번호("01").
         // root 아래(꺼진 것까지)에서 이름이 name인 첫 자식의 T. 없으면 null.
         // 명세가 그 수만큼만 짓는 칸(인물마다의 카드 · 줄 — 0개일 수도 있다)은 Refs에 두지 않고 이것으로 찾는다.
         public static T FindChild<T>(Component root, string name) where T : Component

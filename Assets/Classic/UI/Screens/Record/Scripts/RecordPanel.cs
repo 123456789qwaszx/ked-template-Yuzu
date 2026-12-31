@@ -48,14 +48,11 @@ namespace Ked.Samples.UI
         public event Action SettingsClicked;
         private bool _english, _waiting;
 
-        public void Present(Sprite cover, string work, bool title, bool waiting, bool english)
+        public void Present(string work, bool title, bool waiting, bool english)
         {
             _english = english;
             _waiting = waiting;
             _tabs[0].SetVisible(!title);
-            View.Image(Refs.Scenery).sprite = null;
-            View.Image(Refs.Scenery).color = YuzuUI.Paper;
-            View.Image(Refs.Scenery).enabled = true;
             KedUIUtil.SetText(View.Text(Refs.WorkTitle), work);
             View.Button(Refs.Back).GetComponent<KedButton>().SetLabel(english ? "Back" : "뒤로");
             View.Button(Refs.ToSettings).GetComponent<KedButton>().SetLabel(english ? "Settings" : "설정");
@@ -75,13 +72,13 @@ namespace Ked.Samples.UI
         protected override void OnInitialize()
         {
             KedUIUtil.OnClick(View.Button(Refs.ToSettings), () => SettingsClicked?.Invoke());
-            KedUIUtil.OnClick(View.Button(Refs.Back), () => BackClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.Back), () => BackClicked?.Invoke(), UISound.Cancel);
 
             for (int i = 0; i < TabRefs.Length; i++)
             {
                 var tab = (Tab)i;
                 UnityEngine.UI.Button button = View.Button(TabRefs[i]);
-                KedUIUtil.OnClick(button, () => TabClicked?.Invoke(tab));
+                KedUIUtil.OnClick(button, () => TabClicked?.Invoke(tab), UISound.Toggle);
 
                 if (button != null)
                     button.TryGetComponent(out _tabs[i]);
@@ -93,13 +90,7 @@ namespace Ked.Samples.UI
             _tab = tab;
 
             for (int i = 0; i < _tabs.Length; i++)
-            {
                 _tabs[i]?.SetSelectedLook(i == (int)tab);
-                if (i > 1) continue;
-                var icon = KedUIUtil.FindChild<UnityEngine.UI.Image>(_tabs[i], "RecordTab_" + i + "Icon");
-                if (icon != null) icon.color = i == (int)tab
-                    ? Color.white : new Color32(10, 91, 159, 255);
-            }
 
             Redraw();
         }

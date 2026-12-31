@@ -1,58 +1,48 @@
 using Ked.AssetKeys;
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using UnityEngine;
 
 namespace Ked.Samples.UI
 {
-    // 음악실에는 타이틀과 대본에 쓰인 BGM만 둔다. 효과음과 음성을 파일명으로 노출하지 않는다.
-    public static class ClassicMusic
+    // 감상실은 재생할 때만 음원을 로드한다. 같은 곡이 여러 장면에 있으면 한 번만 등록한다.
+    internal static class ClassicMusic
     {
-        public static bool Available(ClassicLibrary library) => Tracks(library, false).Count != 0;
-
-        public static bool HasNew(ClassicLibrary library) => Tracks(library, false).Any(t => t.Unlocked && t.Fresh);
-
-        public static void Present(this CGPage page, ClassicLibrary library, bool english, TitleMusic titleMusic)
-            => page.ShowTracks(Tracks(library, english), english, titleMusic);
-
-        internal static List<CGPage.Track> Tracks(ClassicLibrary library, bool english)
+        internal sealed class Track
         {
-            var result = new List<CGPage.Track>();
-            if (library?.Scripts == null) return result;
-            var found = new Dictionary<string, CGPage.Track>(StringComparer.OrdinalIgnoreCase);
-            string T(string ko, string en) => english ? en : ko;
+            public string Title;
+            public bool Unlocked;
+            public Action Listen;
+            public Func<AudioClip> Load;
+        }
 
-            void Add(string key, string title, string genre, bool unlocked)
+        internal static List<Track> Tracks(ClassicLibrary library)
+        {
+            var result = new List<Track>();
+            if (library?.Scripts == null) return result;
+            var found = new Dictionary<string, Track>(StringComparer.OrdinalIgnoreCase);
+
+            void Add(string key, string title, bool unlocked)
             {
-                if (string.IsNullOrEmpty(key)) return;
-                if (ProjectSounds.FindPath(key) == null) return;
+                if (string.IsNullOrEmpty(key) || ProjectSounds.FindPath(key) == null) return;
                 key = AssetKey.Parse(AssetKind.Audio, key).Value;
                 if (found.TryGetValue(key, out var prior))
                 {
                     prior.Unlocked |= unlocked;
                     return;
                 }
-                string id = "music/" + key;
-                string custom = "music/" + key + ".png";
-                bool hasCustom = ProjectPictures.Files.Contains(custom);
-                var track = new CGPage.Track
+                var track = new Track
                 {
                     Title = title,
-                    Genre = genre,
                     Unlocked = unlocked,
-                    Fresh = !library.Visited(id),
-                    Listen = () => library.MarkVisited(id),
-                    Load = () => ProjectSounds.Resolve(key),
-                    Cover = () => hasCustom ? ProjectPictures.ResolveFile(custom) :
-                        ClassicLibrary.BackgroundArt("cover")
+                    Listen = () => library.MarkVisited("music/" + key),
+                    Load = () => ProjectSounds.Resolve(key)
                 };
                 found.Add(key, track);
                 result.Add(track);
             }
 
-            string theme = T("타이틀 테마", "Title theme");
-            string score = T("배경 음악", "Background music");
-            Add("title", library.Title, theme, true);
+            Add("title", library.Title, true);
             foreach (string id in library.Scripts.LineIds)
             {
                 if (!library.Scripts.TryFindLine(id, out var line) || line.Anchors == null) continue;
@@ -62,7 +52,7 @@ namespace Ked.Samples.UI
                     if (at.Command.Name != "bgm") continue;
                     string key = at.Command.Arg(0);
                     if (string.IsNullOrEmpty(key)) continue;
-                    Add(key, key.Substring(key.LastIndexOf('/') + 1).Replace('_', ' '), score, library.HasRead(line));
+                    Add(key, key.Substring(key.LastIndexOf('/') + 1).Replace('_', ' '), library.HasRead(line));
                 }
             }
             return result;

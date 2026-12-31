@@ -40,21 +40,12 @@ namespace Ked.Samples.UI
 
         private readonly List<BacklogRow> _rows = new();
         private BacklogRow _template;
-        private bool _scrollToEndPending;
         private GameObject _lastSelection;
         private Localizer _texts;
 
         protected override void OnInitialize()
         {
-            KedUIUtil.OnClick(View.Button(Refs.BacklogClose), () => CloseClicked?.Invoke());
-
-            var panel=View.Image(Refs.LogPanel);
-            YuzuSkin.Paint(panel,"panel");
-            panel.color=new Color32(8,36,69,96);
-            View.Image(Refs.LogScroll).color=new Color32(5,21,46,141);
-            View.Image(Refs.LogDim).color=new Color32(4,16,34,158);
-            View.Text(Refs.BacklogHint).color=new Color32(203,241,255,255);
-            View.Text(Refs.LogEmpty).color=Color.white;
+            KedUIUtil.OnClick(View.Button(Refs.BacklogClose), () => CloseClicked?.Invoke(), UISound.Cancel);
             _template = View.Widget<BacklogRow>(Refs.LogRowTemplate);
             if (_template != null)
                 _template.gameObject.SetActive(false);
@@ -89,7 +80,6 @@ namespace Ked.Samples.UI
             KedUIUtil.SetActive(View.Rect(Refs.LogEmpty), count == 0);
 
             // 레이아웃이 줄 높이를 계산한 뒤에 맨 아래로 — 같은 프레임에 바로 내리면 높이가 0이라 안 내려간다.
-            _scrollToEndPending = true;
             _lastSelection = null;
             if (content != null)
                 LayoutRebuilder.ForceRebuildLayoutImmediate(content);
@@ -107,9 +97,6 @@ namespace Ked.Samples.UI
 
         private void LateUpdate()
         {
-            if (_scrollToEndPending)
-                ScrollToEnd();
-
             // 키보드로 이동한 버튼이 뷰포트 바깥에 있을 때만 스크롤한다.
             var selected = EventSystem.current?.currentSelectedGameObject;
             if (selected == _lastSelection) return;
@@ -134,7 +121,6 @@ namespace Ked.Samples.UI
             float height = scroll.viewport.rect.height;
             float range = scroll.content.rect.height - height;
             if (range <= 0) return;
-            _scrollToEndPending = false;
             scroll.StopMovement();
             scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition +
                 (up ? 1 : -1) * height * .9f / range);
@@ -149,7 +135,6 @@ namespace Ked.Samples.UI
             Canvas.ForceUpdateCanvases();
             scroll.StopMovement();
             scroll.verticalNormalizedPosition = 0f;
-            _scrollToEndPending = false;
         }
 
         private void EnsureRows(int count, RectTransform content)
@@ -167,7 +152,7 @@ namespace Ked.Samples.UI
                 row.Index = _rows.Count;
                 row.JumpClicked += r => JumpClicked?.Invoke(r.Index);
                 row.VoiceClicked += r => VoiceClicked?.Invoke(r.Index);
-                row.PreviewChanged += (index,over) => PreviewChanged?.Invoke(index,over);
+                row.PreviewChanged += (index, over) => PreviewChanged?.Invoke(index, over);
 
                 // 읽는 글자는 사용자 글자 크기를 따른다.
                 Styled.AddText(row.SpeakerText, UITextRole.Body, UITextSizePolicy.Prefab);

@@ -1,112 +1,110 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
-    /// <summary>
-    /// 스토리 — 챕터 카드가 가로로 늘어선 화면. 타이틀에서 여는 Panel이다(스토리 예제의 [처음부터]).
-    /// 카드는 가로 ScrollRect 안의 HorizontalLayoutGroup에 견본(ChapterCardTemplate)을 복제해 놓는다 —
-    /// 챕터가 몇 개든 흐름이 넘긴 만큼 선다. 카드를 누르면 그 챕터를 처음부터 재생한다(흐름이 한다).
-    /// 잠김 · 클리어 표시는 없다 — 모든 카드가 열려 있다.
-    /// 나가는 버튼은 뒤로(←) 하나 — 타이틀로. Esc도 같다.
-    /// </summary>
+    public enum StorySection { Flow, Extra, After }
+
+    // 고정된 UI는 설정 화면과 같은 틀을 쓴다. 작품마다 달라지는 목록과 분기만 Content 안에 그린다.
     [UIViewKey("Ked.StoryPanel")]
+    [RequireComponent(typeof(AudioSource))]
     public sealed class StoryPanel : UIPanel<StoryPanel.Refs>
     {
         public enum Refs
         {
-            SafeAreaRoot,
-            Background,
-            Frame,
-
-            Back,
-            BackBase,
-            BackIcon,
-            StoryTitle,
-            StorySubtitle,
-
-            ChapterScroll,
-            ChapterViewport,
-            ChapterContent,
-            ChapterCardTemplate,
-            StoryEmpty,
+            SafeAreaRoot, StoryFrame, GallerySurface, HeadingIcon, HeadingText, Back,
+            GalleryTab, SceneTab, ProfilesTab, VoiceTab, Content,
+            GalleryTabLabel, SceneTabLabel, ProfilesTabLabel, VoiceTabLabel,
+            MusicRoom, MusicHeading, Track1, Track2, Track3, Track4, Track5, Track6, Track7, Track8,
+            MusicPagePrevious, MusicPageNext, MusicPageNumber, MusicPrevious, MusicStop,
+            MusicPlayback, MusicNext, MusicVolume, MusicVolumeValue
         }
 
-        public sealed class Model
-        {
-            public string Subtitle;
-            public IReadOnlyList<StoryChapterCard.Model> Chapters;
-        }
+        [SerializeField] private Sprite flowIcon, galleryIcon, afterIcon;
 
+        private static readonly Refs[] Tabs =
+            { Refs.GalleryTab, Refs.SceneTab, Refs.ProfilesTab, Refs.VoiceTab };
+
+        private static readonly Refs[] TabLabels =
+            { Refs.GalleryTabLabel, Refs.SceneTabLabel, Refs.ProfilesTabLabel, Refs.VoiceTabLabel };
+
+        public string TabLabel(int index) => View.Text(TabLabels[index]).text;
+        public RectTransform Content => View.Rect(Refs.Content);
         public event Action BackClicked;
+        public event Action<int> TabClicked;
 
-        /// <summary>누른 카드의 순서(0부터 — Model.Chapters의 자리).</summary>
-        public event Action<int> ChapterClicked;
-
-        private readonly List<StoryChapterCard> _cards = new();
-        private StoryChapterCard _template;
+        public YuzuButton[] Tracks { get; private set; }
+        public YuzuButton PreviousPage => View.Component<YuzuButton>(Refs.MusicPagePrevious);
+        public YuzuButton NextPage => View.Component<YuzuButton>(Refs.MusicPageNext);
+        public YuzuButton PreviousTrack => View.Component<YuzuButton>(Refs.MusicPrevious);
+        public YuzuButton NextTrack => View.Component<YuzuButton>(Refs.MusicNext);
+        public YuzuButton Stop => View.Component<YuzuButton>(Refs.MusicStop);
+        public YuzuButton Playback => View.Component<YuzuButton>(Refs.MusicPlayback);
+        public YuzuUI.RangeRow MusicVolume { get; private set; }
 
         protected override void OnInitialize()
         {
-            KedUIUtil.OnClick(View.Button(Refs.Back), () => BackClicked?.Invoke());
-
-            _template = View.Widget<StoryChapterCard>(Refs.ChapterCardTemplate);
-            if (_template != null)
-                _template.gameObject.SetActive(false);
-        }
-
-        public void Present(Model model)
-        {
-            RectTransform content = View.Rect(Refs.ChapterContent);
-
-            int count = model?.Chapters?.Count ?? 0;
-            EnsureCards(count, content);
-
-            for (int i = 0; i < _cards.Count; i++)
+            Refs[] tracks = { Refs.Track1, Refs.Track2, Refs.Track3, Refs.Track4,
+                Refs.Track5, Refs.Track6, Refs.Track7, Refs.Track8 };
+            Tracks = Array.ConvertAll(tracks, id => View.Component<YuzuButton>(id));
+            MusicVolume = new YuzuUI.RangeRow
             {
-                bool used = i < count;
-                KedUIUtil.SetActive(_cards[i], used);
-
-                if (used)
-                    _cards[i].Present(model.Chapters[i]);
-            }
-
-            KedUIUtil.SetText(View.Text(Refs.StorySubtitle), model?.Subtitle ?? string.Empty);
-            KedUIUtil.SetActive(View.Rect(Refs.StoryEmpty), count == 0);
-
-            // 카드 너비를 계산한 뒤 맨 앞(첫 챕터)으로.
-            if (content != null)
-                LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-
-            ScrollRect scroll = View.Component<ScrollRect>(Refs.ChapterScroll);
-            if (scroll != null)
-                scroll.horizontalNormalizedPosition = 0f;
-
-            // 키보드로 바로 고를 수 있게 첫 카드에 둔다. 카드가 없으면 뒤로.
-            if (count > 0)
-                KedUIUtil.Focus(_cards[0].Button);
-            else
-                KedUIUtil.Focus(View.Button(Refs.Back));
-        }
-
-        private void EnsureCards(int count, RectTransform content)
-        {
-            if (_template == null || content == null)
-                return;
-
-            while (_cards.Count < count)
+                slider = View.Component<Slider>(Refs.MusicVolume),
+                output = View.Text(Refs.MusicVolumeValue)
+            };
+            KedUIUtil.OnClick(View.Button(Refs.Back), () => BackClicked?.Invoke(), UISound.Cancel);
+            for (int i = 0; i < Tabs.Length; i++)
             {
-                StoryChapterCard card = Instantiate(_template, content);
-                card.name = "ChapterCard_" + _cards.Count;
-                card.gameObject.SetActive(true);
-                card.EnsureInitialized();
-                card.Index = _cards.Count;
-                card.Clicked += c => ChapterClicked?.Invoke(c.Index);
-
-                _cards.Add(card);
+                int index = i;
+                KedUIUtil.OnClick(View.Button(Tabs[i]), () => TabClicked?.Invoke(index), UISound.Toggle);
             }
         }
+
+        public void Present(StorySection section, int activeTab, string back)
+        {
+            bool gallery = section == StorySection.Extra;
+            View.Rect(Refs.MusicRoom).gameObject.SetActive(gallery && activeTab != 3);
+            View.Rect(Refs.GallerySurface).gameObject.SetActive(section != StorySection.Flow);
+            View.Text(Refs.HeadingText).text = section switch
+            {
+                StorySection.Flow => "FLOWCHART",
+                StorySection.After => "AFTER STORIES",
+                _ => "EXTRA"
+            };
+            var icon = View.Image(Refs.HeadingIcon);
+            icon.sprite = section switch
+            {
+                StorySection.Flow => flowIcon,
+                StorySection.After => afterIcon,
+                _ => galleryIcon
+            };
+            icon.enabled = icon.sprite;
+            for (int i = 0; i < Tabs.Length; i++)
+            {
+                var button = View.Component<YuzuButton>(Tabs[i]);
+                button.gameObject.SetActive(gallery);
+                if (!gallery) continue;
+                bool selected = i == activeTab;
+                button.SetAppearance(selected ? "tabOn" : "tab",
+                    selected ? Color.white : YuzuUI.Ink, selected);
+            }
+            View.Component<YuzuButton>(Refs.Back).SetAppearance(back, "pearl", YuzuUI.Ink, false);
+        }
+
+        public void PresentMusic(int page, int count, bool available, bool playing, bool canStop)
+        {
+            int pages = Mathf.Max(1, (count + Tracks.Length - 1) / Tracks.Length);
+            View.Text(Refs.MusicPageNumber).text = $"{page + 1} / {pages}";
+            PreviousPage.interactable = page > 0;
+            NextPage.interactable = page + 1 < pages;
+            PreviousTrack.interactable = NextTrack.interactable = Playback.interactable = available;
+            Stop.interactable = canStop;
+            Playback.SetAppearance(playing ? "II" : ">", "pearl", YuzuUI.Ink, false);
+        }
+
+        public void FocusBack() => KedUIUtil.Focus(View.Button(Refs.Back));
+
+        private void LateUpdate() => YuzuUI.Fit(View.Rect(Refs.StoryFrame));
     }
 }

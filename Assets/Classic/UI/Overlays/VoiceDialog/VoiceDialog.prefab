@@ -233,8 +233,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76f3ce697ef3460db31f049fa39c2837, type: 3}
   m_Name:
   m_EditorClassIdentifier: Ked.Samples.UI::Ked.Samples.UI.SettingsAudioPreview
-  music: {fileID: 7010459855959158841, guid: 75bd2ab034bbdae46b44812573c5887b, type: 2}
-  effects: {fileID: -4553586221933084693, guid: 75bd2ab034bbdae46b44812573c5887b, type: 2}
   voice: {fileID: -7226066200534750327, guid: 75bd2ab034bbdae46b44812573c5887b, type: 2}
 --- !u!1 &8100000000000001
 GameObject:

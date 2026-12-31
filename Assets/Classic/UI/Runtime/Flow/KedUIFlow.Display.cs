@@ -9,7 +9,6 @@ namespace Ked.Samples.UI
         private double _displayDeadline;
         private FullScreenMode _oldMode;
         private int _oldWidth, _oldHeight;
-        private DisplaySettingsPage _displayPage;
         private ConfirmPanel.Model _displayConfirmation;
         private bool DisplayConfirmationOnTop => _displayConfirmation != null &&
             _modals.PendingConfirmation == _displayConfirmation && _ui.TopPanel is ConfirmPanel;
@@ -34,24 +33,6 @@ namespace Ked.Samples.UI
             PlayerPrefs.Save();
         }
 
-        private void DisplayControls(DisplaySettingsPage page)
-        {
-            _displayPage = page;
-            page.ShowControls(_settings.Tab == SettingsPanel.Tab.Controls);
-            // 큰 모니터에서는 남은 후보도 같은 확인 절차를 거친다.
-            Bind(page.ChooseSize, T("모든 크기", "All sizes"), () => SelectResolution(page));
-            page.ChooseSize.gameObject.SetActive(page.Sizes.Count > 3);
-        }
-
-        private void SelectResolution(DisplaySettingsPage page)
-        {
-            var view = Dialog<ResolutionDialog>(T("창 크기 선택", "Window size"), CloseDialog);
-            view.Present(page.Sizes,
-                size => { CloseDialog(); page.PreviewWindow(size); },
-                () => { CloseDialog(); page.PreviewFullscreen(); },
-                CloseDialog);
-        }
-
         private void WatchDisplay()
         {
             // 같은 프리팹을 새 질문이 재사용해도 이전 타이머로 새 질문을 닫지 않는다.
@@ -72,9 +53,6 @@ namespace Ked.Samples.UI
                 _observedFullscreen = Screen.fullScreen;
                 settingsPage.Refresh();
             }
-
-            if (_displayPage != null && _displayPage.isActiveAndEnabled && _displayPage.ScreenChanged)
-                RefreshDisplayPage(_displayPage, Screen.fullScreen);
         }
 
         private void TryDisplay(int width, int height, bool fullscreen)
@@ -109,8 +87,6 @@ namespace Ked.Samples.UI
             _displayDeadline = 0;
             Screen.SetResolution(_oldWidth, _oldHeight, _oldMode);
             ClearDisplayTrial();
-            // 엔진이 변경 요청을 거부한 경우에도 미리보기 후보를 버린다.
-            if (!_disposed && _displayPage != null) RefreshDisplayPage(_displayPage, Screen.fullScreen);
         }
     }
 }

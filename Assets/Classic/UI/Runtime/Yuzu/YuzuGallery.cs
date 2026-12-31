@@ -10,11 +10,16 @@ namespace Ked.Samples.UI
     {
         AudioSource room;
         int track = -1;
+        bool musicPaused;
+        Action refreshMusic;
+
         void StopRoom()
         {
-            if(room) { room.Stop(); room.clip=null; }
-            track=-1;
+            if (room) { room.Stop(); room.clip = null; }
+            track = -1;
+            musicPaused = false;
             _ui.GetUI<TitleScreen>()?.GetComponent<TitleMusic>()?.ResumeFromMusicRoom();
+            refreshMusic?.Invoke();
         }
 
         void Pager(int count,int capacity,float x,float y)
@@ -49,36 +54,31 @@ namespace Ked.Samples.UI
             else sheet.Label(item.Title,x+8,y,width-16,height,21,TextAlignmentOptions.Center,Ink);
         }
 
-        void DrawGallery()
+        void DrawGallery(string tabLabel)
         {
-            bool after=section==Sheet.After;
+            bool after=section==StorySection.After;
             var kind=after?ArchiveKind.Epilogue:tab==0?ArchiveKind.Album:tab==1?ArchiveKind.Scenes:ArchiveKind.Notes;
             int cols=after?5:tab==0 || tab==3?4:3, rows=after?1:tab==0?4:tab==3?3:2;
             int capacity=cols*rows;
             if (!after)
             {
-                var labels=new[]{T("CG 감상","Gallery"),T("장면 감상","Scenes"),T("인물과 용어","Profiles"),T("보관한 음성","Voice")};
-                for(int i=0;i<labels.Length;i++)
-                {
-                    int index=i;
-                    sheet.Key(labels[i],752+i*277,58,264,83,()=>{if (index==3 || tab==3) StopRoom(); tab=index;page=0;DrawSheet();},tab==i,26,tab==i ? "tabOn":"tab");
-                }
                 sheet.Stamp(tab switch {1 => "icon-play",2 => "icon-book",3 => "icon-voice",_ => "icon-art"},113,174,35,35,Blue);
-                sheet.Label(labels[tab],162,157,518,64,29,TextAlignmentOptions.Left,Ink,true);
+                sheet.Label(tabLabel,162,157,518,64,29,TextAlignmentOptions.Left,Ink,true);
             }
             if(tab==3 && !after) {DrawVoices();return;}
             var items=ArchiveEntries(kind);
             Pager(items.Count,capacity,after?1390:978,after?44:160);
-            if(after && !items.Any(i=>i.Unlocked))
-                sheet.Stamp("inset",50,993,880,66);
-            if(after && !items.Any(i=>i.Unlocked))
-                sheet.Label(T("본편을 마치면 등록된 후일담이 열립니다.","Finish the story to unlock after stories."),75,994,1310,58,22,TextAlignmentOptions.Left,Ink);
+            if (after && !items.Any(i => i.Unlocked))
+            {
+                sheet.Stamp("inset",50,993,1320,66);
+                sheet.Label(T("본편을 마치면 등록된 후일담이 열립니다.","Finish the story to unlock after stories."),75,994,1280,58,22,TextAlignmentOptions.Left,Ink);
+            }
             for(int i=0;i<capacity;i++)
             {
                 var item=items.ElementAtOrDefault(page*capacity+i);
                 float w=after?295:tab==0?258:355,h=after?696:tab==0?145:220;
                 float x=(after?116:119)+i%cols*(w+43), y=(after?209:236)+i/cols*(h+33);
-                var button=sheet.Key("",x-5,y-5,w+10,h+10,item?.Unlocked==true?()=>ReadCard(item):null,
+                sheet.Key("",x-5,y-5,w+10,h+10,item?.Unlocked==true?()=>ReadCard(item):null,
                     false,20,"tile");
                 Art(item,x,y,w,h);
                 if(item?.Unlocked==true)
@@ -87,63 +87,115 @@ namespace Ked.Samples.UI
                     sheet.Label(item.Title,x+7,y+h-48,w-14,45,21,TextAlignmentOptions.Center,Color.white,true);
                 }
             }
-            if(!after) DrawMusic();
         }
 
-        void DrawMusic()
+        void BindMusic(StoryPanel panel)
         {
-            var tracks=ClassicMusic.Tracks(Library,English);
-            sheet.Stamp("icon-note",1360,172,36,36,Blue);
-            sheet.Label(T("음악 감상","Music room"),1410,157,390,64,29,TextAlignmentOptions.Left,Ink,true);
-            sheet.Stamp("inset",1330,223,485,723);
-            if (!room) room = sheet.Root.gameObject.AddComponent<AudioSource>();
-            room.playOnAwake=false;
-            room.loop=Flag("loop");
-            void Play(int i)
+            // 해금은 본편에서 바뀐다. 이 화면이 열려 있는 동안에는 같은 목록을 쓴다.
+            var tracks = ClassicMusic.Tracks(Library);
+            int capacity = panel.Tracks.Length;
+            bool available = tracks.Any(t => t.Unlocked);
+            int musicPage = 0;
+            var bindings = new YuzuControlBindings();
+
+            void Refresh()
             {
-                if(i<0 || i>=tracks.Count || !tracks[i].Unlocked) return;
-                var clip=tracks[i].Load();
-                if (!clip) return;
-                _ui.GetUI<TitleScreen>().GetComponent<TitleMusic>().SuspendForMusicRoom();
-                track=i;
-                room.clip=clip;
-                room.volume=Volume?.BgmVolume ?? .8f;
-                room.Play();
-                tracks[i].Listen();
-                musicPage=i/8;
-                DrawSheet();
-            }
-            void Step(int delta)
-            {
-                for(int n=1;n<=tracks.Count;n++)
+                panel.PresentMusic(musicPage, tracks.Count, available, track >= 0 && !musicPaused, track >= 0);
+                for (int i = 0; i < capacity; i++)
                 {
-                    int next=((track<0 ? (delta>0 ? -1:0):track)+delta*n+tracks.Count)%tracks.Count;
-                    if(tracks[next].Unlocked){ Play(next);return; }
+                    int index = musicPage * capacity + i;
+                    var button = panel.Tracks[i];
+                    button.gameObject.SetActive(index < tracks.Count);
+                    if (index >= tracks.Count) continue;
+                    var item = tracks[index];
+                    string name = item.Unlocked ? item.Title : T("미해금", "Locked");
+                    button.interactable = item.Unlocked;
+                    bool selected = index == track;
+                    button.SetAppearance($"{index+1:00}    {name}", selected ? "coral" : "pearl",
+                        selected ? Color.white : Ink, selected);
                 }
             }
-            for(int i=0;i<8;i++)
+
+            void Play(int index)
             {
-                int index=musicPage*8+i;
-                var t=tracks.ElementAtOrDefault(index);
-                if (t == null) continue;
-                sheet.Key($"{index+1:00}    "+(t.Unlocked?t.Title:T("미해금","Locked")),1374,247+58*i,408,51,t.Unlocked?()=>Play(index):null,index==track,21);
+                if (index < 0 || index >= tracks.Count || !tracks[index].Unlocked) return;
+                var clip = tracks[index].Load();
+                if (!clip) return;
+                _ui.GetUI<TitleScreen>()?.GetComponent<TitleMusic>()?.SuspendForMusicRoom();
+                track = index;
+                musicPaused = false;
+                room.clip = clip;
+                room.loop = Flag("loop");
+                room.volume = Volume?.BgmVolume ?? .8f;
+                room.Play();
+                tracks[index].Listen();
+                musicPage = index / capacity;
+                Refresh();
             }
-            sheet.Key("<",1374,720,65,46,musicPage>0?()=>{musicPage--;DrawSheet();}:null);
-            sheet.Label($"{musicPage+1} / {Math.Max(1,(tracks.Count+7)/8)}",1449,720,240,46,20);
-            sheet.Key(">",1718,720,65,46,(musicPage+1)*8<tracks.Count?()=>{musicPage++;DrawSheet();}:null);
-            sheet.Key("|<",1374,778,90,50,()=>Step(-1));
-            sheet.Key("STOP",1472,778,99,50,()=>{StopRoom();DrawSheet();},false,18);
-            sheet.Key(room.isPlaying?"II":">",1579,778,98,50,()=>{
-                if(room.isPlaying)room.Pause();else if(room.clip)room.UnPause();else Step(1);
-                DrawSheet();
+
+            void Step(int delta)
+            {
+                int start = track < 0 ? (delta > 0 ? -1 : 0) : track;
+                for (int n = 1; n <= tracks.Count; n++)
+                {
+                    int next = (start + delta * n + tracks.Count) % tracks.Count;
+                    if (!tracks[next].Unlocked) continue;
+                    Play(next);
+                    return;
+                }
+            }
+
+            for (int i = 0; i < capacity; i++)
+            {
+                int row = i;
+                bindings.Click(panel.Tracks[i], () => Play(musicPage * capacity + row));
+            }
+            void TurnPage(int delta)
+            {
+                int next = musicPage + delta;
+                if (next < 0 || next * capacity >= tracks.Count) return;
+                musicPage = next;
+                Refresh();
+                var pressed = delta < 0 ? panel.PreviousPage : panel.NextPage;
+                if (!pressed.interactable && KedUIUtil.CurrentFocus() == pressed.gameObject)
+                    KedUIUtil.Focus(delta < 0 ? panel.NextPage : panel.PreviousPage);
+            }
+            bindings.Click(panel.PreviousPage, () => TurnPage(-1));
+            bindings.Click(panel.NextPage, () => TurnPage(1));
+            bindings.Click(panel.PreviousTrack, () => Step(-1));
+            bindings.Click(panel.NextTrack, () => Step(1));
+            bindings.Click(panel.Stop, () =>
+            {
+                StopRoom();
+                KedUIUtil.Focus(panel.Playback);
             });
-            sheet.Key(">|",1685,778,98,50,()=>Step(1));
-            sheet.Range("BGM",1379,837,398,Volume?.BgmVolume??.8f,0,1,a=>{room.volume=a;Volume?.SetBgmVolume(a);});
+            bindings.Click(panel.Playback, () =>
+            {
+                if (track < 0) { Step(1); return; }
+                musicPaused = !musicPaused;
+                if (musicPaused) room.Pause();
+                else room.UnPause();
+                Refresh();
+            });
+            panel.MusicVolume.Present(Volume?.BgmVolume ?? .8f);
+            bindings.Change(panel.MusicVolume, value =>
+            {
+                panel.MusicVolume.output.text = value.ToString("P0");
+                room.volume = value;
+                Volume?.SetBgmVolume(value);
+            });
+            refreshMusic = Refresh;
+            AddCleanup(panel, () =>
+            {
+                bindings.Release();
+                refreshMusic = null;
+            });
+            Refresh();
         }
 
         void DrawVoices()
         {
-            var ids=Library.Scripts.LineIds.Where(id=>Library.Favorite("voice:"+id) &&
+            var ids=(Library?.Scripts?.LineIds ?? Enumerable.Empty<string>()).Where(id=>Library.Favorite("voice:"+id) &&
                 Library.Scripts.TryFindLine(id,out var line) && Library.HasRead(line) &&
                 LineVoiceController.FindLineVoiceKey(line.Anchors)!=null).ToArray();
             Pager(ids.Length,12,1400,158);
@@ -158,7 +210,6 @@ namespace Ked.Samples.UI
                 Library.Scripts.TryFindLine(id,out var line);
                 sheet.Key(line.Speaker+"\n"+line.Text,x,y,257,153,()=>{
                     caption.text=line.Speaker+"\n\n"+line.Text;
-                    if (!room) room = sheet.Root.gameObject.AddComponent<AudioSource>();
                     room.loop=false; room.volume=(Volume?.VoiceVolume??.8f)*VoiceGain(ClassicLibrary.Speaker(line));
                     room.clip=ProjectSounds.Resolve(LineVoiceController.FindLineVoiceKey(line.Anchors));
                     if(room.clip)room.Play();
@@ -171,40 +222,44 @@ namespace Ked.Samples.UI
             }
         }
 
-        void ReadCard(ArchiveEntry item,int index=0)
+        // 화면을 다시 만들지 않고 열었던 탭과 포커스를 그대로 둔다.
+        void ReadCard(ArchiveEntry item)
         {
-            if(!item.Unlocked) return;
+            if (item?.Unlocked != true || _dialog != null || _ui.TopPanel is not StoryPanel) return;
+
+            if (item.Kind == ArchiveKind.Album)
+            {
+                var items = ArchiveEntries(ArchiveKind.Album).Where(entry => entry.Unlocked).ToArray();
+                int index = Array.FindIndex(items, entry => entry.Id == item.Id);
+                if (index < 0) return;
+                Dialog<ArtworkDialog>(item.Title, CloseDialog).Present(items, index, English,
+                    picture => Library.MarkVisited(picture.Id), CloseDialog);
+                return;
+            }
+
             Library.MarkVisited(item.Id);
-            sheet.Clear();
-            void Back()
+            void OpenReader(int pageIndex, float scroll)
             {
-                if(section==Sheet.After && Flag("confirmAfter"))
-                    Ask(T("후일담을 닫을까요?","Leave this story?"),item.Title,T("닫기","Close"),DrawSheet);
-                else DrawSheet();
+                void Back()
+                {
+                    if (item.Kind != ArchiveKind.Epilogue || !Flag("confirmAfter"))
+                    {
+                        CloseDialog();
+                        return;
+                    }
+                    // 확인창은 보조창을 닫으므로 취소했을 때 읽던 위치를 복원한다.
+                    if (_dialog is not EpilogueDialog reader) return;
+                    int currentPage = reader.CurrentPage;
+                    float position = reader.ScrollPosition;
+                    Ask(T("후일담을 닫을까요?", "Leave this story?"), item.Title, T("닫기", "Close"),
+                        CloseDialog, () =>
+                        {
+                            if (_ui.TopPanel is StoryPanel) OpenReader(currentPage, position);
+                        });
+                }
+                Dialog<EpilogueDialog>(item.Title, Back).Present(item, English, Back, pageIndex, scroll);
             }
-            void Step()
-            {
-                if(index+1<item.Pages.Length) ReadCard(item,index+1);
-                else Back();
-            }
-            readerBack=Back; readerNext=Step;
-            sheet.Key("",0,0,1920,1080,Step,false,12,"navy");
-            if(!string.IsNullOrEmpty(item.Picture)) sheet.Picture(ProjectPictures.ResolveFile(item.Picture),0,0,1920,1080,true);
-            if(item.Kind!=ArchiveKind.Album)
-            {
-                sheet.Stamp("dialogue",0,717,1920,347);
-                sheet.Stamp("coral",152,766,472,83);
-                string speaker = item.Speakers.ElementAtOrDefault(index);
-                sheet.Label(string.IsNullOrWhiteSpace(speaker) ? item.Title : speaker,163,766,450,76,31,TextAlignmentOptions.Center,Color.white,true);
-                sheet.Label(item.Pages.ElementAtOrDefault(index),181,854,1541,126,33,TextAlignmentOptions.TopLeft);
-                sheet.Stamp("dock",0,992,1920,88);
-                sheet.Key("<",89,1003,83,54,index>0?()=>ReadCard(item,index-1):null);
-                sheet.Stamp("inset",179,1003,176,54);
-                sheet.Label($"{index+1} / {item.Pages.Length}",179,1003,176,54,22);
-                sheet.Key(">",365,1003,87,54,Step);
-            }
-            sheet.Key(section==Sheet.After?"AFTER STORY":item.Title,0,69,412,70,Back);
-            sheet.Key(T("돌아가기","Back"),1632,1004,237,54,Back);
+            OpenReader(0, 1f);
         }
     }
 }

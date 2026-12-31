@@ -397,14 +397,15 @@ namespace Ked.Presentation.Core
         /// 바로 실행하는 명령 — 무대 스펙으로 쌓지 않고 그 자리에서 한다. &lt;&lt;at&gt;&gt;을 붙이지 않는다.
         /// 시크와 일반 재생 모두 에피소드의 같은 위치에서 StageCommandBridge.TryRunImmediate로 보낸다.
         /// </summary>
-        public static readonly HashSet<string> ImmediateCommands = new HashSet<string>(StringComparer.Ordinal)
+        public static readonly HashSet<string> ImmediateCommands = BuildImmediateCommands();
+
+        private static HashSet<string> BuildImmediateCommands()
         {
-            "surface_layout",
-            "surface_reset",
-            "printer", "printer_reset", "printer_spawn", "printer_release",
-            "printer_link", "printer_unlink",
-            "printer_show", "printer_hide", "printer_clear", "printer_style",
-        };
+            // 두 원고 형식이 같은 명령 표를 쓴다. if, endif, detour는 에피소드가 처리한다.
+            var names = new HashSet<string>(KedCommands.Immediate.Values, StringComparer.Ordinal);
+            names.RemoveWhere(IsYarnControl);
+            return names;
+        }
 
         public static bool IsImmediate(string name) => name != null && ImmediateCommands.Contains(name);
 

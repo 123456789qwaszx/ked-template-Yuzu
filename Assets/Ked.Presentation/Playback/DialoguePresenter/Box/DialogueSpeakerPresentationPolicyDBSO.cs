@@ -14,7 +14,8 @@ public sealed class DialogueSpeakerPresentationPolicyDBSO : ScriptableObject
         public string speakerKey;
 
         [Header("Display")]
-        public string displayNameKey;
+        [HideInInspector] public string displayNameKey;
+        [Tooltip("원고의 화자 키 대신 이름표와 자막에 표시할 이름. 비우면 원고 이름을 쓴다.")]
         public string fallbackDisplayName;
 
         [Header("Box Override")]
@@ -61,15 +62,8 @@ public sealed class DialogueSpeakerPresentationPolicyDBSO : ScriptableObject
             out entry);
     }
 
-    public string ResolveDisplayName(
-        string speakerName,
-        Entry entry)
-    {
-        if (!string.IsNullOrWhiteSpace(entry.fallbackDisplayName))
-            return entry.fallbackDisplayName;
-
-        return speakerName;
-    }
+    public string ResolveDisplayName(string speakerName, Entry entry)
+        => string.IsNullOrWhiteSpace(entry.fallbackDisplayName) ? speakerName : entry.fallbackDisplayName;
 
     private static string NormalizeKey(string key)
     {

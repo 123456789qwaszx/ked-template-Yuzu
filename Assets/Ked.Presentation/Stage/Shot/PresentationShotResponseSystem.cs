@@ -23,7 +23,6 @@ public sealed class PresentationShotResponseSystem
 {
     private const float SameValueEpsilon = 0.0001f;
 
-    private readonly StageRigRegistry _stages;
     private readonly CharacterRigRegistry _rigs;
     private readonly StageRigRefs _main;
     private readonly LayerProfileCurve _profile;
@@ -63,7 +62,6 @@ public sealed class PresentationShotResponseSystem
 
     public PresentationShotResponseSystem(StageRigRegistry stages, CharacterRigRegistry rigs, LayerProfileCurve profile)
     {
-        _stages = stages;
         _rigs = rigs;
         _main = stages.Get(StageRoles.MainStageKey);
         _profile = profile;

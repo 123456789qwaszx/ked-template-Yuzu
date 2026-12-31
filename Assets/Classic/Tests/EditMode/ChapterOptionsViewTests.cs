@@ -108,6 +108,30 @@ namespace Ked.Samples.UI.Tests
             Assert.AreEqual(0, _box.ItemContainer.childCount);
         }
 
+        [Test]
+        public void ChoiceUsesOneButtonConfirmationAndRejectsBlockedOrRepeatedSubmit()
+        {
+            _box.SetVisibleImmediate(true);
+            var item = new GameObject("Choice", typeof(RectTransform), typeof(CustomOptionItem))
+                .GetComponent<CustomOptionItem>();
+            item.transform.SetParent(_box.ItemContainer, false);
+            int clicks = 0, decisions = 0;
+            item.onClick.AddListener(() => clicks++);
+            item.Submitted += _ => decisions++;
+            item.Bind("A", true);
+            item.OnSubmit(null);
+            Assert.AreEqual(0, clicks);
+            _box.SetInputEnabled(true);
+            item.Bind("Locked", false);
+            item.OnSubmit(null);
+            Assert.AreEqual(0, clicks);
+            item.Bind("B", true);
+            item.OnSubmit(null);
+            item.OnSubmit(null);
+            Assert.AreEqual(1, clicks);
+            Assert.AreEqual(1, decisions);
+        }
+
         [UnityTest]
         public IEnumerator CancelDuringFadeAndReenterWithoutClosingTheNextChoice()
         {

@@ -17,15 +17,6 @@ namespace Ked.Samples.UI
 
         private readonly List<UIVertex> _vertices = new();
 
-        public void SetColors(Color topColor, Color bottomColor)
-        {
-            top = topColor;
-            bottom = bottomColor;
-
-            if (graphic != null)
-                graphic.SetVerticesDirty();
-        }
-
         public override void ModifyMesh(VertexHelper vh)
         {
             if (!IsActive() || vh.currentVertCount == 0)

@@ -358,6 +358,21 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
+        public void EpisodeControlAndStageCommandsNeverChangePrinterState()
+        {
+            var state = new DialogueSurfaceState();
+            using var flow = Controller(state);
+            Replay(flow, "<<printer Phone>>\n나: 시작 #line:a");
+            foreach (string command in new[] { "if", "endif", "detour", "actor_move", "unknown" })
+            {
+                Assert.IsFalse(YarnCommandTextExtractor.IsImmediate(command));
+                Assert.IsFalse(flow.TryRunPrinterCommand(new StageCommand(command, new[] { "Phone" })));
+            }
+            Assert.IsTrue(state.Active.IsVisible);
+            Assert.AreEqual("Phone", state.Section);
+        }
+
+        [Test]
         public void ATemporaryCaptionLeavesTheRoomAndSenderIntactOnReplay()
         {
             var state = new DialogueSurfaceState();
@@ -388,6 +403,28 @@ namespace Ked.Presentation.Tests
                 Assert.AreEqual(.6f, bubbles[2].TypingSeconds);
                 flow.ResetScene();
             }
+        }
+
+        [Test]
+        public void PreparingOrDiscardingANovelPageLeavesTheCommittedHistoryUntouched()
+        {
+            var state = new DialogueSurfaceState();
+            var appearance = new LineAppearance(DialogueBoxKind.Stack, null, false, false);
+            DialogueBoxCurrentState Prepare(string text, params string[] tags) =>
+                state.Prepare("Novel", appearance, new SurfaceRunLine("", text, text, tags),
+                    "", false, true, true, true, false);
+
+            state.Commit("Novel", Prepare("one"), false);
+            state.Commit("Novel", Prepare("two"), false);
+            var discarded = Prepare("discarded");
+            Assert.AreEqual(2, discarded.RunBefore.Count);
+            var next = Prepare("new", "nvlpage");
+            Assert.IsEmpty(next.RunBefore);
+            Assert.AreEqual("two", state.Active.Current.Text);
+            Assert.AreEqual("one", state.RunBefore.Single().Text);
+            state.Commit("Novel", next, false);
+            Assert.AreEqual("new", state.Active.Current.Text);
+            Assert.IsTrue(state.Active.Persistent);
         }
 
         [Test]

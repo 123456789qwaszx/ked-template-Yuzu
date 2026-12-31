@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading;
 using Ked.Samples.UI;
 using NUnit.Framework;
 using UnityEditor;
@@ -55,6 +56,23 @@ namespace Ked.Classic.Tests
             Assert.AreEqual(30f, portrait.GetLineText().fontSize);
             Assert.IsInstanceOf<IPresentationActorView>(bindings.Messenger);
             Assert.IsInstanceOf<IPresentationActorView>(bindings.Stack);
+        }
+
+        [Test]
+        public void CancelledFadesLeaveAllThreePrinterKindsUntouched()
+        {
+            var adapters = new PlayScreenAdapters(_screen, null);
+            var cancelled = new CancellationToken(true);
+            foreach (var printer in new IPresentationLineSurfaceView[]
+                     { adapters.DialogueBox, adapters.Stack, adapters.Messenger })
+            {
+                var group = ((IPresentationActorView)printer).ActorRoot.GetComponent<CanvasGroup>();
+                group.alpha = .42f;
+                printer.FadeOutAsync(0f, cancelled).GetAwaiter().GetResult();
+                Assert.AreEqual(.42f, group.alpha);
+                printer.FadeInAsync(0f, cancelled).GetAwaiter().GetResult();
+                Assert.AreEqual(.42f, group.alpha);
+            }
         }
 
         [TestCase(true)]

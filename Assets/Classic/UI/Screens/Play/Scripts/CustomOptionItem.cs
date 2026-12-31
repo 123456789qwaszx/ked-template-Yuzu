@@ -1,11 +1,12 @@
 using System;
+using Ked.Samples.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// 진행 예제의 선택지 항목 — ChapterOptionsView가 묶고(Bind), 상자(IChapterOptionsBoxView)의 ItemContainer 아래 선다.
-public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClickHandler
+// 선택지의 문구와 표시 상태를 맡는다. 클릭·키보드·재지정 단축키는 모두 Button.onClick으로 확정한다.
+public sealed class CustomOptionItem : Button
 {
     [Header("Text")]
     [SerializeField] private TextMeshProUGUI _label;
@@ -23,9 +24,12 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
     [SerializeField] private Color _selectedNumber = Color.cyan;
     [SerializeField] private Color _selectedAccent = Color.cyan;
     [SerializeField] private Color _selectedDivider = Color.cyan;
+    [SerializeField] private Color _disabledInk = Color.gray;
 
     private Color _textColor, _effectColor, _numberColor, _accentColor, _dividerColor;
     private Sprite _arrowIcon;
+    private Color _arrowColor;
+    private bool _showArrow;
 
     [Header("Appearance")]
     [SerializeField] private float _disabledAlpha = 0.35f;
@@ -33,16 +37,9 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
     [SerializeField] private float _hoveredAlpha = 1.0f;
 
     // 진행 층의 에피소드 선택지(ChapterOptionsView)가 묶는 값 — 문구와 고를 수 있는지.
-    private bool _isBound;
-    private bool _isAvailable;
     private bool _hasSubmitted;
-
-    private float _revealAlpha;
-    private float _stateAlpha;
-
+    public bool IsBound { get; private set; }
     public event Action<CustomOptionItem> Submitted;
-
-    public bool IsBound => _isBound;
 
     protected override void Awake()
     {
@@ -52,63 +49,30 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
         if (_number != null) _numberColor = _number.color;
         if (_accent != null) _accentColor = _accent.color;
         if (_divider != null) _dividerColor = _divider.color;
-        if (_arrow != null) _arrowIcon = _arrow.sprite;
-        // Selectable은 편집 중에도 깨어난다. 씬에서 원본을 켜면 견본 문구가 보이게 둔다.
-        if (Application.isPlaying)
+        if (_arrow != null)
         {
-            transition = Transition.None;
-            if (_label != null) _label.alignment = TextAlignmentOptions.Center;
-            _textColor = _numberColor = _accentColor = _dividerColor = Color.white;
-            _selectedText = _selectedNumber = _selectedAccent = _selectedDivider = Ked.Samples.UI.YuzuSkin.Ink;
-            if (_accent) _accent.enabled = false;
-            _normalAlpha = .94f;
-            ResetView();
+            _arrowIcon = _arrow.sprite;
+            _arrowColor = _arrow.color;
+            _showArrow = _arrow.enabled;
         }
+
+        if (Application.isPlaying)
+            ButtonFeedback.Bind(this, animate: TryGetComponent<ButtonAnimation>(out _));
+        onClick.AddListener(Submit);
     }
 
     // 진행 층의 에피소드 선택지(ChapterOptionsView)가 묶는다.
     public void Bind(string label, bool isAvailable, string effectText = null, int number = 1)
     {
-        _isBound = true;
-        _isAvailable = isAvailable;
+        IsBound = true;
         _hasSubmitted = false;
 
-        SetText(_number, number.ToString("D2"));
-        SetText(_label, label);
-        SetText(_effectText, effectText);
-        // VerticalLayoutGroup이 실제 폭으로 줄을 나누고, 효과가 있을 때만 그 행의 높이를 더한다.
-        if (_effectText != null)
-            _effectText.gameObject.SetActive(!string.IsNullOrEmpty(effectText));
-
+        KedUIUtil.SetText(_number, KedUIUtil.TwoDigits(number));
+        KedUIUtil.SetText(_label, label);
+        KedUIUtil.SetText(_effectText, effectText);
+        KedUIUtil.SetActive(_effectText, !string.IsNullOrEmpty(effectText));
         interactable = isAvailable;
-
-        _revealAlpha = 1f;
         SetHighlighted(false);
-    }
-
-    public void ResetView()
-    {
-        _isBound = false;
-        _isAvailable = false;
-        _hasSubmitted = false;
-
-        interactable = false;
-
-        SetText(_label, string.Empty);
-        SetText(_effectText, string.Empty);
-        SetText(_number, string.Empty);
-
-        _revealAlpha = 0f;
-        _stateAlpha = 0f;
-
-        SetSelectionIndicator(false);
-        ApplyAlpha();
-    }
-
-    public void SetRevealAlpha(float alpha)
-    {
-        _revealAlpha = Mathf.Clamp01(alpha);
-        ApplyAlpha();
     }
 
     public override void OnSelect(BaseEventData eventData)
@@ -118,7 +82,7 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
         if (!CanInteract())
             return;
 
-        GetComponentInParent<Ked.Samples.UI.PlayOptionsView>()?.Remember(this);
+        GetComponentInParent<PlayOptionsView>()?.Remember(this);
         SetHighlighted(true);
         if (eventData is not PointerEventData)
             ScrollIntoView();
@@ -138,44 +102,36 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
             EventSystem.current.SetSelectedGameObject(gameObject, eventData);
     }
 
-    public void OnSubmit(BaseEventData eventData)
+    public override void OnSubmit(BaseEventData eventData)
     {
-        // The gameplay shortcut router owns explicit confirmation, including remapped keys.
-        if (GetComponentInParent<Ked.Samples.UI.PlayOptionsView>()?.RoutesSubmit == true)
-            return;
-        TrySubmit();
+        // 키 재지정이 켜져 있으면 게임 단축키와 EventSystem의 이중 확정을 막는다.
+        if (GetComponentInParent<PlayOptionsView>()?.RoutesSubmit != true)
+            TrySubmit();
     }
 
-    public void OnPointerClick(PointerEventData eventData)
+    public override void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData.dragging || eventData.button != PointerEventData.InputButton.Left)
-            return;
-
-        TrySubmit();
+        if (!eventData.dragging && CanInteract())
+            base.OnPointerClick(eventData);
     }
 
     internal void TrySubmit()
     {
-        if (!CanInteract())
-            return;
+        if (CanInteract()) onClick.Invoke();
+    }
 
-        if (_hasSubmitted)
-            return;
-
+    private void Submit()
+    {
+        if (!CanInteract()) return;
         _hasSubmitted = true;
         Submitted?.Invoke(this);
     }
 
-    private bool CanInteract()
-    {
-        return _isBound &&
-               _isAvailable &&
-               IsInteractable();
-    }
+    private bool CanInteract() => IsBound && !_hasSubmitted && isActiveAndEnabled && IsInteractable();
 
     public void RefreshStyle()
     {
-        bool focused = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
+        bool focused = KedUIUtil.CurrentFocus() == gameObject;
         SetHighlighted(focused);
         if (focused) ScrollIntoView();
     }
@@ -198,59 +154,25 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
 
     private void SetHighlighted(bool highlighted)
     {
-        bool selected = highlighted && _isBound && _isAvailable;
-
-        SetSelectionIndicator(selected);
+        bool selected = highlighted && IsBound && interactable;
+        KedUIUtil.SetActive(_selectionIndicator, selected);
         if (image != null)
-        {
-            image.overrideSprite = !_isAvailable ? spriteState.disabledSprite : selected ? spriteState.selectedSprite : null;
-            image.type = Image.Type.Sliced;
-            image.color = Color.white;
-        }
-        if (_label != null) _label.color = selected ? _selectedText : _textColor;
-        if (_effectText != null) _effectText.color = selected ? _selectedText : _effectColor;
-        if (_number != null) _number.color = selected ? _selectedNumber : _numberColor;
-        if (_accent != null) _accent.color = selected ? _selectedAccent : _accentColor;
-        if (_divider != null) _divider.color = selected ? _selectedDivider : _dividerColor;
+            image.overrideSprite = !interactable ? spriteState.disabledSprite : selected ? spriteState.selectedSprite : null;
+
+        Color Ink(Color normal, Color focus) => !interactable ? _disabledInk : selected ? focus : normal;
+        if (_label != null) _label.color = Ink(_textColor, _selectedText);
+        if (_effectText != null) _effectText.color = Ink(_effectColor, _selectedText);
+        if (_number != null) _number.color = Ink(_numberColor, _selectedNumber);
+        if (_accent != null) _accent.color = Ink(_accentColor, _selectedAccent);
+        if (_divider != null) _divider.color = Ink(_dividerColor, _selectedDivider);
         if (_arrow != null)
         {
-            _arrow.enabled = !selected || !_selectionIndicator;
-            _arrow.sprite = _isAvailable ? _arrowIcon : _lockedIcon;
-            _arrow.color = selected ? _selectedAccent : _numberColor;
+            _arrow.enabled = _showArrow && (!selected || !_selectionIndicator);
+            _arrow.sprite = interactable ? _arrowIcon : _lockedIcon;
+            _arrow.color = Ink(_arrowColor, _selectedAccent);
         }
 
-        _stateAlpha = selected
-            ? _hoveredAlpha
-            : GetRestingStateAlpha();
-
-        ApplyAlpha();
-    }
-
-    private float GetRestingStateAlpha()
-    {
-        if (!_isBound)
-            return 0f;
-
-        return _isAvailable
-            ? _normalAlpha
-            : _disabledAlpha;
-    }
-
-    private void ApplyAlpha()
-    {
         if (_canvasGroup != null)
-            _canvasGroup.alpha = _revealAlpha * _stateAlpha;
-    }
-
-    private static void SetText(TMP_Text text, string value)
-    {
-        if (text != null)
-            text.text = value ?? string.Empty;
-    }
-
-    private void SetSelectionIndicator(bool active)
-    {
-        if (_selectionIndicator != null)
-            _selectionIndicator.SetActive(active);
+            _canvasGroup.alpha = !interactable ? _disabledAlpha : selected ? _hoveredAlpha : _normalAlpha;
     }
 }

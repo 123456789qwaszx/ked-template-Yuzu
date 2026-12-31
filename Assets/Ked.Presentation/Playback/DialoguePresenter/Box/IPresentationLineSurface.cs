@@ -3,9 +3,7 @@ using TMPro;
 
 // 표면 — 줄의 글이 서는 곳 하나(대사창 · 메신저 …). docs/PLAN_line-surfaces.md §2.
 //
-// 컨트롤러(DialogueBoxPresentationController)는 종류를 풀어 표(LineSurfaceTable)에서 표면을 찾고,
-// 그 종류의 줄을 어떻게 다루는지(TraitsOf)를 묻고, 전환을 돌린 뒤 줄을 얹는다(ShowLine). 종류마다의 갈래는 표면 안에 있다 —
-// 새 표면을 더할 때 컨트롤러를 고치지 않는다.
+// 컨트롤러는 PrinterDirective의 ID로 등록된 창을 찾는다. 창이 배치(ResolveKind)와 표시 방식(TraitsOf)을 정한다.
 public interface IPresentationLineSurface : IPresentationLineSurfaceView
 {
     IPresentationLineSurfaceView View { get; }
@@ -30,7 +28,7 @@ public readonly struct LineSurfaceTraits
     /// <summary>글자를 하나씩 내는가. 아니면 줄이 한 번에 선다 — 줄 흐름이 타자기 단계를 건너뛴다.</summary>
     public readonly bool UsesTypewriter;
 
-    /// <summary>이어지는 줄을 모아 보이는가 — 같은 종류의 줄이 이어지는 동안 앞 줄들이 덩이로 남는다(DialogueSurfaceState).</summary>
+    /// <summary>이 출력기에 앞서 표시한 줄을 모아 보이는가. 이력의 수명은 DialogueSurfaceState가 정한다.</summary>
     public readonly bool Accumulates;
 
     /// <summary>화자 이름 자리까지 줄의 글로 보이는가 — 타자기에 넘길 글이 달라진다.</summary>

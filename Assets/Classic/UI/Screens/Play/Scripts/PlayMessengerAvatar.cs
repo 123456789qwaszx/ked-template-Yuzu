@@ -6,7 +6,7 @@ namespace Ked.Samples.UI
 {
     /// <summary>
     /// 메신저의 초상 — 원 안에 얼굴 그림, 그림이 없으면 이름의 첫 글자. 머리글에 하나, 목록에는 본(MessengerAvatarTemplate)을
-    /// 패널이 복제해 쓴다. 칸은 빌더(PlaySpec)가 잇는다.
+    /// PlayMessengerView에 지정한 원본을 패널이 복제해 쓴다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayMessengerAvatar : MonoBehaviour

@@ -227,7 +227,6 @@ public sealed class ChapterOptionsView : IChapterOptionsView
             if (!item)
                 continue;
 
-            item.ResetView();
             item.gameObject.SetActive(false);
             if (Application.isPlaying) UnityEngine.Object.Destroy(item.gameObject);
             else UnityEngine.Object.DestroyImmediate(item.gameObject);

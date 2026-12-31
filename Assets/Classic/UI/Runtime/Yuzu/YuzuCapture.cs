@@ -165,7 +165,7 @@ namespace Ked.Samples.UI
             _controls.BlockLocalInput = () => false; // The capture player may be in the background.
             for (int route = 0; route < 2; route++)
             {
-                OpenSheet(Sheet.Flow);
+                OpenSheet(StorySection.Flow);
                 if (route == 0)
                 {
                     yield return Shot("story", () => _ui.TopPanel is StoryPanel);
@@ -483,30 +483,31 @@ namespace Ked.Samples.UI
             Require(summer ? Library.Ended("summer_frequency_01") && Album().Count == 3 && Album().All(Library.Seen)
                 : Library.Ended("dune_bazaar_01/tip") && Library.Ended("dune_bazaar_01/alone") &&
                   Album().Any(Library.Seen), "extras unlocked");
-            foreach (Sheet target in new[]{ Sheet.Extra, Sheet.Flow, Sheet.After })
+            foreach (StorySection target in new[]{ StorySection.Extra, StorySection.Flow, StorySection.After })
             {
                 OpenSheet(target);
                 yield return Shot(target.ToString(),()=>_ui.TopPanel is StoryPanel);
-                if (target==Sheet.Extra)
+                if (target==StorySection.Extra)
                 {
                     for(int t=1;t<=3;t++) {tab=t;DrawSheet();yield return Shot("extra-"+t,()=>_ui.TopPanel is StoryPanel);}
                 }
-                if (target==Sheet.Flow)
+                if (target==StorySection.Flow)
                 {
                     foreach(var edge in _story.Chapters[0].StartNode.NextOptions.Where(e=>!e.IsAuto))
                         Require(sheet.Root.GetComponentsInChildren<YuzuButton>().Any(k=>k.name==edge.ChoiceLabel),"inline "+edge.ChoiceLabel);
                     var branches=sheet.Root.GetComponentsInChildren<UnityEngine.UI.Button>().Single(b=>b.name=="선택지 보기" || b.name=="Choices");
                     branches.onClick.Invoke();
-                    yield return Shot("branches",()=>readerBack!=null);
-                    BackInYuzu();
+                    yield return Shot("branches",()=>_ui.TopPanel is BranchPanel);
+                    _ui.TryCancelModal();
                 }
-                if (target==Sheet.After)
+                if (target==StorySection.After)
                 {
                     ReadCard(ArchiveEntries(ArchiveKind.Epilogue).First(e=>e.Unlocked));
-                    yield return Shot("epilogue",()=>readerNext!=null);
+                    yield return Shot("epilogue",()=>_dialog is EpilogueDialog);
+                    CloseDialog();
                 }
                 ClosePanel();
-                yield return Wait(()=>HomeVisible,"back from sheet");
+                yield return Wait(()=>HomeVisible,"back from StorySection");
             }
             // A toggle has no physical hold to resume after the choice.
             _launcher.StartChapter(_story.StartChapterId);

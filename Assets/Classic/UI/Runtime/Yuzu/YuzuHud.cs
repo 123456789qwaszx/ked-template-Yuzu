@@ -206,7 +206,7 @@ namespace Ked.Samples.UI
                 case YuzuCommand.LogUp: OpenBacklog(); break;
                 case YuzuCommand.LogDown: break; // Scroll only while the backlog is open.
                 case YuzuCommand.ReverseSkip: StartReverse(fromKey); break;
-                case YuzuCommand.VoiceList: OpenSheet(Sheet.Extra,3); break;
+                case YuzuCommand.VoiceList: OpenSheet(StorySection.Extra,3); break;
                 case YuzuCommand.LeftClick: _controls.Advance(); break;
                 case YuzuCommand.RightClick: ToggleSceneOnly(); break;
                 case YuzuCommand.Minimize: MinimizeWindow(); break;
@@ -225,7 +225,7 @@ namespace Ked.Samples.UI
                 case YuzuCommand.Auto: _controls.ToggleAuto(); break;
                 case YuzuCommand.Skip: _controls.ToggleSkip(); break;
                 case YuzuCommand.NextScene: case YuzuCommand.NextChoice: SkipToBoundary(command==YuzuCommand.NextChoice); break;
-                case YuzuCommand.Flowchart: OpenSheet(Sheet.Flow); break;
+                case YuzuCommand.Flowchart: OpenSheet(StorySection.Flow); break;
                 case YuzuCommand.Volume: ShowPopup(YuzuCommand.Volume); break;
                 case YuzuCommand.ReplayVoice: case YuzuCommand.FavoriteVoice: VoiceAction(command==YuzuCommand.FavoriteVoice); break;
                 case YuzuCommand.HideWindow: ToggleSceneOnly(); break;

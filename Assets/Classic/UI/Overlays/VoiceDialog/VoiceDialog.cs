@@ -36,8 +36,8 @@ namespace Ked.Samples.UI
 
         private void Awake()
         {
-            SettingsPanel.StepSlider(channel, 5f);
-            foreach (var row in rows) SettingsPanel.StepSlider(row.slider, 10f);
+            StepSlider(channel, 5f);
+            foreach (var row in rows) StepSlider(row.slider, 10f);
         }
 
         internal void Present(int offset, int count, Action<int> turn, Action dismiss,
@@ -101,8 +101,26 @@ namespace Ked.Samples.UI
                 row.toggle.Toggle.onValueChanged.RemoveListener(ChangeVoice);
             });
             Bind(row.listen, T("미리 듣기", "Listen"), () => preview.Toggle(
-                row.listen, resolve(), AudioSettingsPage.Channel.Voice, row.slider.value / 100f, T("정지", "Stop")));
+                row.listen, resolve(), row.slider.value / 100f, T("정지", "Stop")));
             Refresh();
+        }
+
+        // 모든 조절 형태가 같은 Slider의 범위와 값 변경 이벤트를 사용한다.
+        private static void StepSlider(Slider slider, float step)
+        {
+            void Bind(string suffix, float amount)
+            {
+                var button = slider.transform.parent.Find(slider.name + suffix)?.GetComponent<Button>();
+                if (button == null) return;
+                KedUIUtil.OnClick(button, () =>
+                {
+                    if (!slider.IsInteractable()) return;
+                    slider.value += amount;
+                    KedUIUtil.Focus(slider);
+                });
+            }
+            Bind("Minus", -step);
+            Bind("Plus", step);
         }
     }
 }

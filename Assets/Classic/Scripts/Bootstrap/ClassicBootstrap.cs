@@ -56,9 +56,9 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
              "끄면 화면에는 띄우지 않는다. 프로젝트 폴더를 읽을 때의 기록 파일(<프로젝트>/.ked/player.log)은 이 칸과 상관없이 적는다.")]
     [SerializeField] private bool showProblemsOnScreen = true;
 
-    [Header("스토리 — 폴더의 챕터를 카드로 (에디터의 재생 · Project Folder를 비웠을 때)")]
+    [Header("스토리 — 폴더에서 시나리오 읽기 (에디터의 재생 · Project Folder를 비웠을 때)")]
     [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Classic/Dialogue). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
-             "*.progression.json을 모두 모아 챕터 카드로 세운다 — 파일을 넣고 빼기만 하면 된다. 카드 순서는 ChapterId 순.\n" +
+             "*.progression.json에서 챕터 목록을 읽는다. 분기표는 이 시나리오를 사용한다.\n" +
              "대본(.yarn)은 대본 폴더(Assets/Classic/Dialogue) 아래에 둔다 — 에디터 재생을 시작할 때 그 폴더를 굽는다.\n" +
              "빌드한 플레이어는 유니티 에셋의 이야기를 읽지 않는다 — 프로젝트 폴더만 읽는다.")]
     [SerializeField] private string storyFolder = "Assets/Classic/Dialogue";

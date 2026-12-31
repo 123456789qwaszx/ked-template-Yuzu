@@ -19,6 +19,10 @@ namespace Ked.Samples.UI
         [SerializeField] private GameObject focusRing;
         [SerializeField] private CanvasGroup canvasGroup;
         [SerializeField] private TMP_Text label;
+        [Tooltip("기본 색은 아이콘에서 가져온다. 선택·비활성 시 글자와 같은 색으로 표시한다.")]
+        [SerializeField] private Image icon;
+        [Tooltip("가리킨 동안만 작동하는 미리보기 버튼은 포커스와 호버에도 선택 모양을 사용한다.")]
+        [SerializeField] private bool highlightOnFocus;
 
         [Header("Sprites (비우면 그림을 바꾸지 않는다)")]
         [SerializeField] private Sprite normalSprite;
@@ -36,6 +40,8 @@ namespace Ked.Samples.UI
         [SerializeField] private Color labelDisabled = Color.gray;
 
         private ButtonInteraction _interaction;
+        private Sprite _restSprite;
+        private Color _restIcon;
         private bool _selectedLook;
 
         public Button Button => button;
@@ -46,6 +52,8 @@ namespace Ked.Samples.UI
         {
             if (button == null) TryGetComponent(out button);
             if (!button) return;
+            if (background) _restSprite = background.sprite;
+            if (icon) _restIcon = icon.color;
             ButtonFeedback.Bind(button);
             _interaction = ButtonInteraction.Of(button);
             _interaction.SetSelected(_selectedLook);
@@ -54,8 +62,8 @@ namespace Ked.Samples.UI
         private void OnEnable()
         {
             if (!_interaction) return;
-            _interaction.Changed += Refresh;
             _interaction.Refresh();
+            _interaction.Changed += Refresh;
             Refresh(_interaction.State);
         }
 
@@ -100,6 +108,7 @@ namespace Ked.Samples.UI
             bool focused = (state & UIButtonState.Focused) != 0;
             bool hovered = (state & UIButtonState.Hovered) != 0;
             _selectedLook = (state & UIButtonState.Selected) != 0;
+            bool highlighted = _selectedLook || (highlightOnFocus && reachable && (hovered || focused));
 
             bool showDisabled = !interactable && disabledSprite != null;
             if (canvasGroup != null)
@@ -112,19 +121,20 @@ namespace Ked.Samples.UI
 
             if (background != null)
             {
-                Sprite sprite = normalSprite;
+                Sprite sprite = normalSprite ? normalSprite : _restSprite;
                 if (showDisabled) sprite = disabledSprite;
-                else if (_selectedLook && selectedSprite != null) sprite = selectedSprite;
+                else if (highlighted && selectedSprite != null) sprite = selectedSprite;
                 else if (reachable && hovered && hoverSprite != null) sprite = hoverSprite;
 
-                if (sprite != null)
+                if (normalSprite || hoverSprite || selectedSprite || disabledSprite)
                     background.sprite = sprite;
 
-                background.color = showDisabled ? Color.white : _selectedLook ? backgroundSelected : backgroundNormal;
+                background.color = showDisabled ? Color.white : highlighted ? backgroundSelected : backgroundNormal;
             }
 
-            if (label != null)
-                label.color = showDisabled ? labelDisabled : _selectedLook ? labelSelected : labelNormal;
+            Color ink = showDisabled ? labelDisabled : highlighted ? labelSelected : labelNormal;
+            if (label) label.color = ink;
+            if (icon) icon.color = showDisabled || highlighted ? ink : _restIcon;
         }
     }
 }

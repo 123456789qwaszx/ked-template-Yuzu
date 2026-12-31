@@ -4,7 +4,9 @@
 
 [공통 GUI](UI/Common/Resources/Yuzu)는 **Tools → KED → Yuzu → GUI Library**에서 찾는다. **Open Player Scene**으로 씬을 연 뒤 Play를 누른다.
 
-[설정 패널과 10개 탭](UI/Screens/Yuzu/Prefabs) 및 [본편 하단 조작과 빠른 창](UI/Screens/Play/Prefabs/YuzuHudView.prefab)은 Prefab Mode에서 직접 편집한다. 설정 패널의 `SettingsFrame/PageRoot` 아래에서 확인할 탭 하나만 활성화한다. [화면 동작](UI/Runtime/Yuzu)과 [책임 구분](../../docs/UI-OWNERSHIP.ko.md)을 함께 참고한다. 분기표, 감상실과 후일담은 Play 모드에서 생성된다.
+[설정 패널과 10개 탭](UI/Screens/Yuzu/Prefabs) 및 [본편 하단 조작과 빠른 창](UI/Screens/Play/Prefabs/YuzuHudView.prefab)은 Prefab Mode에서 직접 편집한다. 설정 패널의 `SettingsFrame/PageRoot` 아래에서 확인할 탭 하나만 활성화한다. [화면 동작](UI/Runtime/Yuzu)과 [책임 구분](../../docs/UI-OWNERSHIP.ko.md)을 함께 참고한다.
+
+[StoryPanel.prefab](UI/Screens/Story/Prefabs/StoryPanel.prefab)의 `StoryFrame`에서 제목, 탭, 음악 감상실과 복귀 버튼을 편집한다. 분기 선택은 [BranchPanel.prefab](UI/Screens/Story/Prefabs/BranchPanel.prefab)의 `Rows/Option`을 사용한다. 작품 데이터로 만드는 부분과 검수 순서는 [화면별 안내](../../docs/UI-CLEANUP.ko.md)에 정리했다.
 
 ## 타이틀 편집
 

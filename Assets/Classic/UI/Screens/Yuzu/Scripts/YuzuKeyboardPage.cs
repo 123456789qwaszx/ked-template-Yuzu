@@ -22,15 +22,26 @@ namespace Ked.Samples.UI
         public event Action<YuzuCommand> More;
         public YuzuButton[] extras, legacy;
 
+        private TMP_Text _conflict;
+        private Color _originalColor;
+
         public void ClearConflict()
         {
-            foreach (var row in rows) row.title.color=YuzuUI.Ink;
+            if (_conflict) _conflict.color = _originalColor;
+            _conflict = null;
         }
+
         public void HighlightConflict(YuzuCommand id)
         {
             ClearConflict();
             foreach (var row in rows)
-                if (row.command==id) row.title.color=YuzuUI.Pink;
+            {
+                if (row.command != id) continue;
+                _conflict = row.title;
+                _originalColor = _conflict.color;
+                _conflict.color = YuzuUI.Pink;
+                break;
+            }
         }
 
         protected override void OnInitialize()
@@ -38,9 +49,9 @@ namespace Ked.Samples.UI
             for (int i = 0; i < rows.Length; i++)
             {
                 var row = rows[i];
-                row.first.onClick.AddListener(() => Edit?.Invoke(row.command, 0));
-                row.second.onClick.AddListener(() => Edit?.Invoke(row.command, 1));
-                extras[i].onClick.AddListener(() => More?.Invoke(row.command));
+                KedUIUtil.OnClick(row.first, () => Edit?.Invoke(row.command, 0));
+                KedUIUtil.OnClick(row.second, () => Edit?.Invoke(row.command, 1));
+                KedUIUtil.OnClick(extras[i], () => More?.Invoke(row.command));
             }
         }
 
@@ -55,6 +66,7 @@ namespace Ked.Samples.UI
             {
                 bool active = slot == selected;
                 bool locked=YuzuBindings.Fixed(bindings[slot].Key);
+                ButtonInteraction.Of(key).Denied = locked;
                 string caption=bindings[slot].Label;
                 if (slot>1 && bindings.Count>3) caption+=$"  {slot+1}/{bindings.Count}";
                 key.SetAppearance(active ? "…" : caption, active ? "coral" : locked ? "navy" : "tile",

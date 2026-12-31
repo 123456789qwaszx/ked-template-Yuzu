@@ -6,7 +6,7 @@ namespace Ked.Samples.UI
 {
     /// <summary>
     /// 메신저 목록의 한 줄 — 말풍선 판 · 글 · 그림 · 입력 표시(점 셋). 프리팹의 본(MessengerRowTemplate)을 패널이 복제해 쓴다.
-    /// 칸만 쥔다 — 무엇을 채우고 어디에 놓을지는 패널(PlayMessengerPanel)이 정한다. 칸은 빌더(PlaySpec)가 잇는다.
+    /// 프리팹에서 지정한 칸에 PlayMessengerPanel이 내용과 배치를 적용한다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayMessengerRow : MonoBehaviour

@@ -42,10 +42,10 @@ namespace Ked.Samples.UI
                 AddBinding(panel, p=>p.ResetDevice+=RequestResetDevice, p=>p.ResetDevice-=RequestResetDevice);
                 AddCleanup(panel, () =>
                 {
-                    CancelKeyEdit();
-                    CancelPadCapture();
+                    CancelSettingsEdit();
                     settingsPanel = null;
                     settingsPage = null;
+                    inputFocus = null;
                     PlayerPrefs.Save();
                 });
                 voicePage=0;
@@ -68,10 +68,15 @@ namespace Ked.Samples.UI
             7 => T("마우스","Mouse"), 8 => T("키보드","Keyboard"), _ => T("패드","Gamepad")
         };
 
-        void RequestResetAll()
+        private void CancelSettingsEdit()
         {
             CancelKeyEdit();
             CancelPadCapture();
+        }
+
+        void RequestResetAll()
+        {
+            CancelSettingsEdit();
             Ask(T("설정을 초기화할까요?","Restore defaults?"),
                 T("이 작품의 감상 설정과 입력 배정을 초기화합니다.","Reset reading preferences and input bindings."),
                 T("초기화","Reset"),ResetYuzu);
@@ -80,8 +85,7 @@ namespace Ked.Samples.UI
         void RequestResetDevice()
         {
             if (settingsTab < 7) return;
-            CancelKeyEdit();
-            CancelPadCapture();
+            CancelSettingsEdit();
             int device=settingsTab;
             Ask(DeviceName+T(" 설정을 초기화할까요?"," defaults?"),
                 T("다른 장치와 감상 설정은 유지합니다.","Other devices and reading preferences are kept."),
@@ -91,8 +95,7 @@ namespace Ked.Samples.UI
         void SelectSettingsPage(int index)
         {
             if (_ui.TopPanel != settingsPanel || _dialog != null) return;
-            CancelKeyEdit();
-            CancelPadCapture();
+            CancelSettingsEdit();
             settingsTab=index;
             settingsPanel.Present(index,SettingsHint,
                 IsPlayRoot ? T("돌아가기","Return") : T("타이틀","Title screen"),
@@ -241,8 +244,7 @@ namespace Ked.Samples.UI
                     Pair(p.outline,T("글자 외곽선","Outline"),()=>SettingsValues.Outline,SetOutline);
                     Instant(p.instant);
                     p.preview.text=T("가나다 ABC 123","ABC 123");
-                    view.Watch(()=>p.preview.fontSize=32*SettingsValues.TextScale);
-                    view.Range(p.scale,T("글자 크기","Text scale"),()=>SettingsValues.TextScale,a=>{HandleTextScaleChanged(a);p.preview.fontSize=32*a;});
+                    view.Range(p.scale, T("글자 크기","Text scale"), () => SettingsValues.TextScale, HandleTextScaleChanged);
                     view.Range(p.opacity,T("대화창 불투명도","Opacity"),()=>SettingsValues.BoxOpacity,HandleBoxOpacityChanged);
                     view.Range(p.shade,T("서술 배경","Narration shade"),()=>SettingsValues.NarrationShade,SetNarrationShade);
                     break;
@@ -324,12 +326,12 @@ namespace Ked.Samples.UI
             }
         }
 
-        (string name,float value,AudioSettingsPage.Channel channel) SoundChannel(int channel) => channel switch
+        (string name,float value,VolumeChannel channel) SoundChannel(int channel) => channel switch
         {
-            0 => (T("전체 음량","Master"),SettingsValues.MasterVolume,AudioSettingsPage.Channel.Master),
-            1 => (T("배경 음악","Music"),Volume?.BgmVolume ?? .8f,AudioSettingsPage.Channel.Bgm),
-            2 => (T("음성","Voice"),Volume?.VoiceVolume ?? .8f,AudioSettingsPage.Channel.Voice),
-            _ => (T("효과음","Effects"),Volume?.SfxVolume ?? .8f,AudioSettingsPage.Channel.Sfx)
+            0 => (T("전체 음량","Master"),SettingsValues.MasterVolume,VolumeChannel.Master),
+            1 => (T("배경 음악","Music"),Volume?.BgmVolume ?? .8f,VolumeChannel.Bgm),
+            2 => (T("음성","Voice"),Volume?.VoiceVolume ?? .8f,VolumeChannel.Voice),
+            _ => (T("효과음","Effects"),Volume?.SfxVolume ?? .8f,VolumeChannel.Sfx)
         };
 
         void ResetDevice(int device)

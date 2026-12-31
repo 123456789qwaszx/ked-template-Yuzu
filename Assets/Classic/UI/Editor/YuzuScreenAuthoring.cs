@@ -179,7 +179,7 @@ public static partial class YuzuScreenAuthoring
         {
             float y=17+index*46;
             int first=ui.Root.childCount;
-            var row=ui.Range(name,185,y-40,236,level,min,max,null,format);
+            var row=ui.Range(name,185,y-40,236,level,min,max,format);
             row.title.rectTransform.anchoredPosition=new Vector2(18,-y);
             row.title.rectTransform.sizeDelta=new Vector2(173,39);
             row.title.fontSize=19;

@@ -97,7 +97,7 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
         LaunchNewGame(_scenarioDef.StartChapter);
     }
 
-    // 시나리오의 그 챕터를 새 회차로 처음부터 — 챕터 카드 화면(스토리 예제)이 부른다.
+    // 시나리오의 지정한 챕터를 새 회차로 시작한다.
     // 챕터는 서로 독립이다: 스탯은 그 챕터의 초기값에서 시작한다.
     public void StartChapter(string chapterId)
     {

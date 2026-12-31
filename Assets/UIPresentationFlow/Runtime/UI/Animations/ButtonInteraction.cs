@@ -46,16 +46,22 @@ public sealed class ButtonInteraction : MonoBehaviour, IPointerEnterHandler, IPo
         return interaction;
     }
 
-    private void Awake() => Initialize();
+    private void OnEnable() => Initialize(entering: true);
 
-    private void Initialize()
+    private void Initialize(bool entering = false)
     {
-        if (_button != null) return;
-        _button = GetComponent<Button>();
-        _button.onClick.AddListener(Confirm);
-        TryGetComponent(out _animation);
+        if (_button == null)
+        {
+            _button = GetComponent<Button>();
+            _button.onClick.AddListener(Confirm);
+            TryGetComponent(out _animation);
+        }
+        else if (!entering) return;
+
+        // 비활성 프리팹에 먼저 연결해도, 다시 열 때도 현재 포즈를 한 번만 적용한다.
+        var previous = State;
         Refresh();
-        if (_animation && State == UIButtonState.Normal) _animation.ApplyState(State);
+        if (_animation && State == previous) _animation.ApplyState(State);
     }
 
     internal void Bind(ButtonAnimation animation, Action click, Action enter, Action leave, Action down, Action up)
@@ -87,13 +93,6 @@ public sealed class ButtonInteraction : MonoBehaviour, IPointerEnterHandler, IPo
             _button.onClick.RemoveListener(Confirm);
             if (_locked) _button.interactable = _beforeLock;
         }
-    }
-
-    private void OnEnable()
-    {
-        Initialize();
-        Refresh();
-        if (_animation) _animation.ApplyState(State);
     }
 
     private void OnDisable()

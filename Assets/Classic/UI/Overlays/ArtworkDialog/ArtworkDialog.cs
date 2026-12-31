@@ -42,10 +42,10 @@ namespace Ked.Samples.UI
             _viewed = viewed;
             controls.SetActive(true);
             missing.text = T("그림을 불러올 수 없습니다.", "Artwork unavailable.");
-            Bind(close, T("앨범으로", "Album"), () => back());
+            Bind(close, T("앨범으로", "Album"), () => back(), UISound.Cancel);
             Bind(previous, T("이전 그림", "Previous"), () => Turn(-1));
             Bind(next, T("다음 그림", "Next"), () => Turn(1));
-            Bind(hide, T("조작 숨기기", "Hide controls"), ToggleControls);
+            Bind(hide, T("조작 숨기기", "Hide controls"), ToggleControls, UISound.Toggle);
             OnClose(() =>
             {
                 _pictures = null;

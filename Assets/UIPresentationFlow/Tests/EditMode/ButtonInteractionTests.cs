@@ -54,6 +54,28 @@ namespace UIPresentationFlow.Tests
         }
 
         [Test]
+        public void BindingWhileHiddenAndReopeningKeepsOneConfirmationAndTheSelectedTab()
+        {
+            _root.SetActive(false);
+            var target = new GameObject("Tab", typeof(RectTransform), typeof(Button));
+            target.transform.SetParent(_root.transform, false);
+            var tab = target.GetComponent<Button>();
+            ButtonFeedback.Bind(tab, Confirm, animate: false);
+            var state = ButtonInteraction.Of(tab);
+            state.SetSelected(true);
+            Assert.AreEqual(UIButtonState.Selected | UIButtonState.Blocked, state.State);
+            for (int i = 1; i <= 2; i++)
+            {
+                _root.SetActive(true);
+                state.Refresh();
+                Assert.AreEqual(UIButtonState.Selected, state.State);
+                tab.OnPointerClick(_pointer);
+                AssertConfirmations(i);
+                _root.SetActive(false);
+            }
+        }
+
+        [Test]
         public void OnlyClickConfirmsAndRebindingPreservesOtherListeners()
         {
             int existing = 0, presses = 0, releases = 0;

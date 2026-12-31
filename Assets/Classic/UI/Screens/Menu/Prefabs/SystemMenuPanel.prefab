@@ -826,7 +826,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
   m_AnchoredPosition: {x: 80, y: 0}
-  m_SizeDelta: {x: 243, y: 54}
+  m_SizeDelta: {x: 156, y: 54}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &2661879847632772518
 CanvasRenderer:
@@ -1865,7 +1865,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
   m_AnchoredPosition: {x: 80, y: 0}
-  m_SizeDelta: {x: 243, y: 54}
+  m_SizeDelta: {x: 156, y: 54}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &8246276792761686957
 CanvasRenderer:
@@ -3821,7 +3821,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0.5}
   m_AnchorMax: {x: 0, y: 0.5}
   m_AnchoredPosition: {x: 80, y: 0}
-  m_SizeDelta: {x: 243, y: 54}
+  m_SizeDelta: {x: 156, y: 54}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &8100000000000047
 CanvasRenderer:
@@ -4321,8 +4321,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -54, y: 0}
-  m_SizeDelta: {x: 60, y: 35}
+  m_AnchoredPosition: {x: -88, y: 0}
+  m_SizeDelta: {x: 128, y: 35}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8100000000000067
 CanvasRenderer:
@@ -4427,7 +4427,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "F5"
+  m_text: "F2"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -4457,7 +4457,7 @@ MonoBehaviour:
   m_fontSize: 18
   m_fontSizeBase: 18
   m_fontWeight: 400
-  m_enableAutoSizing: 0
+  m_enableAutoSizing: 1
   m_fontSizeMin: 16
   m_fontSizeMax: 18
   m_fontStyle: 0
@@ -4609,8 +4609,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -54, y: 0}
-  m_SizeDelta: {x: 60, y: 35}
+  m_AnchoredPosition: {x: -88, y: 0}
+  m_SizeDelta: {x: 128, y: 35}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8100000000000079
 CanvasRenderer:
@@ -4715,7 +4715,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "F9"
+  m_text: "F3"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -4745,7 +4745,7 @@ MonoBehaviour:
   m_fontSize: 18
   m_fontSizeBase: 18
   m_fontWeight: 400
-  m_enableAutoSizing: 0
+  m_enableAutoSizing: 1
   m_fontSizeMin: 16
   m_fontSizeMax: 18
   m_fontStyle: 0
@@ -5047,8 +5047,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0.5}
   m_AnchorMax: {x: 1, y: 0.5}
-  m_AnchoredPosition: {x: -54, y: 0}
-  m_SizeDelta: {x: 60, y: 35}
+  m_AnchoredPosition: {x: -88, y: 0}
+  m_SizeDelta: {x: 128, y: 35}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8100000000000099
 CanvasRenderer:
@@ -5153,7 +5153,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L"
+  m_text: "F5"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
   m_sharedMaterial: {fileID: 8545963615032196348, guid: e1e57505fa62c0240bd4ec5254066977, type: 2}
@@ -5183,7 +5183,7 @@ MonoBehaviour:
   m_fontSize: 18
   m_fontSizeBase: 18
   m_fontWeight: 400
-  m_enableAutoSizing: 0
+  m_enableAutoSizing: 1
   m_fontSizeMin: 16
   m_fontSizeMax: 18
   m_fontStyle: 0

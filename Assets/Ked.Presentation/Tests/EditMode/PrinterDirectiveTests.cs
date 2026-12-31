@@ -22,6 +22,19 @@ public sealed class PrinterDirectiveTests
     }
 
     [Test]
+    public void EmptyBoxTagDoesNotInterruptSubsequentLayoutOrTransition()
+    {
+        var tags = new[] { "#box=", "#Box: -_", "#box=portrait", "#Box:Fade_In" };
+        Assert.IsTrue(DialogueBoxTagResolver.TryResolveBoxKind(tags, out var kind));
+        Assert.IsTrue(DialogueBoxTagResolver.TryResolveTransitionKind(tags, out var transition));
+        Assert.AreEqual(DialogueBoxKind.Portrait, kind);
+        Assert.AreEqual(DialogueBoxTransitionKind.FadeIn, transition);
+        var route = new PrinterDirective(tags);
+        Assert.AreEqual(kind, route.Kind);
+        Assert.AreEqual(transition, route.Transition);
+    }
+
+    [Test]
     public void LineThenLegacyDestinationThenSectionThenSpeaker()
     {
         var tags = new[] { "msg", "#printer=Right-A_1", "keepOthers" };

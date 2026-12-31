@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
@@ -18,14 +17,6 @@ namespace Ked.Samples.UI
                 sprites[key] = sprite;
             }
             return sprite;
-        }
-
-        public static void Paint(Image target, string sprite)
-        {
-            if (!target) return;
-            target.sprite = Asset(sprite);
-            target.type = target.sprite.border == Vector4.zero ? Image.Type.Simple : Image.Type.Sliced;
-            target.color = Color.white;
         }
     }
 }

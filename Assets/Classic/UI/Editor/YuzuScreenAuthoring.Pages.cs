@@ -45,7 +45,7 @@ public static partial class YuzuScreenAuthoring
             };
         }
         RangeRow Range(string title, int col, int row, float value=.8f, float min=0, float max=1, string format="P0") =>
-            Group(title,col,row).Range(title,0,0,765,value,min,max,null,format);
+            Group(title,col,row).Range(title,0,0,765,value,min,max,format);
         RangeRow Speed(int row) => Range("Text speed",0,row,20,10,90,"0");
         RangeRow Delay(int row) => Range("Auto delay",0,row,1.5f,.5f,5,"0.0");
         RangeRow[] Volumes(int col) => new[] {

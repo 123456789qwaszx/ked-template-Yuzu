@@ -206,8 +206,6 @@ namespace Ked.Samples.UI
             SetShown(visible);
         }
 
-        public void PrepareHidden() => SetVisibleImmediate(false);
-
         public void SetShown(bool visible)
         {
             _group.alpha = visible ? 1f : 0f;

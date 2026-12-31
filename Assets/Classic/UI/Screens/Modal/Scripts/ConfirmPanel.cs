@@ -57,8 +57,7 @@ namespace Ked.Samples.UI
         {
             KedUIUtil.OnClick(View.Button(Refs.ConfirmAccept), () => Resolved?.Invoke(true));
             var cancel = View.Button(Refs.ConfirmCancel);
-            ButtonInteraction.Of(cancel).ConfirmSound = UISound.Cancel;
-            KedUIUtil.OnClick(cancel, Cancel);
+            KedUIUtil.OnClick(cancel, Cancel, UISound.Cancel);
 
             Styled.AddText(View.Text(Refs.ConfirmBody), UITextRole.Body, UITextSizePolicy.Prefab);
         }

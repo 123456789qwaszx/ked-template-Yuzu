@@ -76,11 +76,6 @@ public static class ClassicSceneUI
                 {
                     case SaveSlotsPage _: CheckFields(view, "manageSlots", problems); break;
                     case CharactersPage _: CheckFields(view, "voices", problems); break;
-                    // 사운드 · 텍스트 · 재생 조절부는 각 페이지의 Refs 검사로 확인한다.
-                    case DisplaySettingsPage _:
-                        CheckFields(view, "chooseSize", problems);
-                        CheckFields(view, "shortcuts", problems);
-                        break;
                 }
             }
             foreach (var spec in host.Presentations)

@@ -20,7 +20,10 @@ namespace Ked.Samples.UI
         private int _page;
         private Action _back;
 
-        public void Present(ArchiveEntry item, bool english, Action back)
+        internal int CurrentPage => _page;
+        internal float ScrollPosition => scroll.verticalNormalizedPosition;
+
+        public void Present(ArchiveEntry item, bool english, Action back, int pageIndex = 0, float position = 1f)
         {
             if (item?.Unlocked != true || item.Pages == null || item.Pages.Length == 0)
             {
@@ -39,7 +42,7 @@ namespace Ked.Samples.UI
                 _ => T("후일담", "Afterword")
             };
             scrollHint.text = T("긴 글은 스크롤로 읽을 수 있습니다.", "Scroll to read the rest.");
-            Bind(close, T("감상 종료", "Return"), () => back());
+            Bind(close, T("감상 종료", "Return"), () => back(), UISound.Cancel);
             Bind(previous, T("이전", "Previous"), Backward);
             Bind(next, T("다음", "Next"), Forward);
             OnClose(() =>
@@ -50,7 +53,8 @@ namespace Ked.Samples.UI
                 body.text = string.Empty;
                 speaker.text = string.Empty;
             });
-            ShowPage(0);
+            ShowPage(Mathf.Clamp(pageIndex, 0, item.Pages.Length - 1));
+            if (Overflow > 1f) scroll.verticalNormalizedPosition = Mathf.Clamp01(position);
             KedUIUtil.Focus(next);
         }
 
@@ -114,8 +118,8 @@ namespace Ked.Samples.UI
         private void Update()
         {
             if (_item == null || !Application.isFocused) return;
-            if (Input.GetKeyDown(KeyCode.PageUp)) Backward();
-            else if (Input.GetKeyDown(KeyCode.PageDown)) Forward();
+            if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.LeftArrow)) Backward();
+            else if (Input.GetKeyDown(KeyCode.PageDown) || Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.Space)) Forward();
         }
     }
 }

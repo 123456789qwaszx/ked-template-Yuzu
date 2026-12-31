@@ -56,7 +56,7 @@ namespace Ked.Samples.UI
             {
                 int index = i;
                 Button button = View.Button(RowRefs[i]);
-                KedUIUtil.OnClick(button, () => TipClicked?.Invoke(index));
+                KedUIUtil.OnClick(button, () => TipClicked?.Invoke(index), UISound.Toggle);
 
                 if (button != null)
                     button.TryGetComponent(out _rows[i]);

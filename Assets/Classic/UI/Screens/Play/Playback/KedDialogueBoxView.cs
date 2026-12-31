@@ -1,5 +1,4 @@
 using System;
-using System.Threading;
 using TMPro;
 using UnityEngine;
 
@@ -15,7 +14,7 @@ namespace Ked.Samples.UI
     /// - 박스 그림의 색 · 줄 글자의 색은 프리셋이 정할 수 있다(overrideBoxColor · overrideLineColor — 속말). 끄면 UI의 색 그대로다.
     /// - 보이기·감추기(CanvasGroup)는 본체 컨트롤러가 부른다. UI 숨김(퀵메뉴)은 바깥 층(HudRoot)이 맡아 서로 겹치지 않는다.
     /// </summary>
-    internal sealed class KedDialogueBoxView : IPresentationDialogueBoxView, IPresentationActorView, IPresentationPrinterLayout,
+    internal sealed class KedDialogueBoxView : KedPrinterView, IPresentationDialogueBoxView, IPresentationPrinterLayout,
         IPresentationPortraitView, IPlayLinePages, IPlayBodyEditor, IDisposable
     {
         // 초상 칸의 셰이더 — 촬영소의 텍스처는 알파가 곱해진 색이라 기본 UI 셰이더로는 가장자리가 어두워진다.
@@ -26,7 +25,7 @@ namespace Ked.Samples.UI
         private Material _portraitMaterial;
         private bool _portraitMaterialTried;
 
-        public KedDialogueBoxView(PlayDialogueBox box, PlayDialogueView.Layout layout)
+        public KedDialogueBoxView(PlayDialogueBox box, PlayDialogueView.Layout layout) : base(box.Group, box.VisibleAlpha)
         {
             _box = box;
             _prefab = box.ReadPrefabLayout();
@@ -41,7 +40,6 @@ namespace Ked.Samples.UI
 
         internal PlayDialogueBox Box => _box;
         public DialogueBoxKind DefaultKind { get; }
-        public RectTransform ActorRoot => _box.Root;
         public RectTransform PortraitFrame => _box.PortraitFrame;
         public PlayLineScroll Pages => _box.Pages;
         public void SetNextMarkerVisible(bool visible) => _box.SetNextMarkerVisible(visible);
@@ -76,44 +74,7 @@ namespace Ked.Samples.UI
             _portraitMaterial = null;
         }
 
-        public void SetVisibleImmediate(bool visible) => _box.SetVisibleImmediate(visible);
-
-        public void PrepareHidden() => _box.PrepareHidden();
-
-        public async Awaitable FadeInAsync(float duration, CancellationToken token)
-        {
-            if (token.IsCancellationRequested)
-                return;
-
-            _box.SetVisibleImmediate(true);
-
-            if (_box.Group == null)
-                return;
-
-            _box.Group.alpha = 0f;
-
-            await KedUIUtil.FadeAlphaAsync(_box.Group, 0f, _box.VisibleAlpha, duration, token);
-
-            if (token.IsCancellationRequested)
-                return;
-
-            _box.SetShown(true);
-        }
-
-        public async Awaitable FadeOutAsync(float duration, CancellationToken token)
-        {
-            if (token.IsCancellationRequested || _box.Group == null)
-                return;
-
-            KedUIUtil.SetActive(_box.Root, true);
-
-            await KedUIUtil.FadeAlphaAsync(_box.Group, _box.Group.alpha, 0f, duration, token);
-
-            if (token.IsCancellationRequested)
-                return;
-
-            _box.SetShown(false);
-        }
+        public override void SetVisibleImmediate(bool visible) => _box.SetVisibleImmediate(visible);
 
         // 처음 쓰일 때 한 번 만든다. 셰이더가 없으면 기본 UI 재질로 그리고 알린다(가장자리가 어둡게 보인다).
         private Material PortraitMaterial()

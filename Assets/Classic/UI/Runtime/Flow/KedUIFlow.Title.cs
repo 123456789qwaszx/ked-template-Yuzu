@@ -20,17 +20,26 @@ namespace Ked.Samples.UI
                 afterClosed: Unbind);
         }
 
+        private void ApplyLanguage(bool english)
+        {
+            English = english;
+            string locale = english ? "en-US" : "ko-KR";
+            _texts.SetLocale(locale);
+            foreach (var overlay in Overlays.Values) overlay.English = english;
+            var context = _ui.Context;
+            if (context.LocaleId != locale)
+                _ui.SetContext(context.With(context.ThemeId, locale, context.TextScale));
+        }
+
         private void ApplyBindings(TitleScreen root)
         {
-            void Flowchart() => OpenSheet(Sheet.Flow);
-            void Extra() => OpenSheet(Sheet.Extra);
-            void After() => OpenSheet(Sheet.After);
+            void Flowchart() => OpenSheet(StorySection.Flow);
+            void Extra() => OpenSheet(StorySection.Extra);
+            void After() => OpenSheet(StorySection.After);
             void Language()
             {
-                English = !English;
-                _texts.SetLocale(English ? "en-US" : "ko-KR");
+                ApplyLanguage(!English);
                 FlagSet("en", English);
-                foreach (var overlay in Overlays.Values) overlay.Prepare(English);
                 RefreshTitle(root);
             }
 

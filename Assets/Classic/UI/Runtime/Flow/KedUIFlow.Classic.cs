@@ -63,16 +63,6 @@ namespace Ked.Samples.UI
             return button;
         }
 
-        private void PageButtons(Button prev, Button next, int start, int size, int total, Action<int> turn)
-        {
-            prev.gameObject.SetActive(start > 0);
-            next.gameObject.SetActive(start + size < total);
-            if (start > 0) Bind(prev, T("이전", "Previous"), () => turn(start - size));
-            else SetButtonClick(prev, null);
-            if (start + size < total) Bind(next, T("다음", "Next"), () => turn(start + size));
-            else SetButtonClick(next, null);
-        }
-
         private TView Dialog<TView>(string title, Action cancel) where TView : ClassicDialog
         {
             if (DisplayConfirmationOnTop)
@@ -191,23 +181,13 @@ namespace Ked.Samples.UI
                 ending.TickCredits(Time.unscaledDeltaTime);
                 return;
             }
-            if (_ui.TopPanel is ExtraPanel extras)
-            {
-                ReadExtraInput(extras);
-                return;
-            }
             if (_ui.TopPanel is RecordPanel)
             {
                 ReadRecordInput();
                 return;
             }
-            if (_ui.TopPanel is SettingsPanel settings && Input.GetKeyDown(KeyCode.Tab))
-            {
-                CycleSettings(settings);
-                return;
-            }
             if (IsPlayRoot && _ui.TopPanel is SystemMenuPanel menu && !_launcher.IsTransitioning)
-                menu.ReadShortcut();
+                menu.ReadShortcut(PressedKeyboardCommand());
             if (!IsPlayRoot || _ui.HasPanel || _launcher.IsTransitioning) return;
             if (_playScreen.Options.IsShowing)
             {

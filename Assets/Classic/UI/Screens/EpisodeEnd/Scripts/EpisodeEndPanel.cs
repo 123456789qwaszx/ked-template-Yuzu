@@ -48,7 +48,7 @@ namespace Ked.Samples.UI
                 _pending = false;
                 ContinueClicked?.Invoke();
             });
-            KedUIUtil.OnClick(View.Button(Refs.Pause), TogglePause);
+            KedUIUtil.OnClick(View.Button(Refs.Pause), TogglePause, UISound.Toggle);
             KedUIUtil.OnClick(View.Button(Refs.Skip), RequestSkip);
         }
 

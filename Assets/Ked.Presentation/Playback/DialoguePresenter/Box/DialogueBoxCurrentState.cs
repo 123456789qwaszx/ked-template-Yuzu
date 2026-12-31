@@ -23,26 +23,16 @@ public sealed class DialogueBoxCurrentState
         if (Accumulates && IsVisible) Persistent = true;
     }
 
-    // 전환 도중 취소돼도 기존 페이지를 보존한다. 시크 통과에서는 제자리에서 추가한다.
-    internal DialogueBoxCurrentState CopyForDisplay()
-    {
-        var next = new DialogueBoxCurrentState();
-        next._previous.AddRange(_previous);
-        next._current = _current;
-        next.HasContent = HasContent;
-        next.Accumulates = Accumulates;
-        next.Persistent = Persistent;
-        next.SuppressHistory = SuppressHistory;
-        return next;
-    }
-
     internal void Set(in LineAppearance appearance, in SurfaceRunLine line, string displayName,
-        bool named, bool accumulates, bool persistent, bool visible, bool resetPage)
+        bool named, bool accumulates, bool persistent, bool visible, DialogueBoxCurrentState previous)
     {
-        if (!accumulates || !Accumulates || resetPage || SuppressHistory)
+        if (previous == null)
             _previous.Clear();
-        else if (HasContent)
-            _previous.Add(_current);
+        else if (previous.HasContent)
+        {
+            if (previous != this) _previous.AddRange(previous._previous);
+            _previous.Add(previous._current);
+        }
 
         Appearance = appearance;
         _current = line;

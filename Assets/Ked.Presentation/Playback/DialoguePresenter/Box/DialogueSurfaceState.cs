@@ -53,13 +53,16 @@ public sealed class DialogueSurfaceState
     internal DialogueBoxCurrentState Prepare(string id, in LineAppearance appearance, in SurfaceRunLine line,
         string displayName, bool named, bool accumulates, bool persistent, bool visible, bool inPlace)
     {
-        // 구형 #msg와 #stack은 연속된 구간만 합친다. ID가 명시된 대화와 보존한 창은 다시 불러올 수 있다.
-        var page = Find(id) ?? new DialogueBoxCurrentState();
-        if (!inPlace) page = page.CopyForDisplay();
-        bool newPage = (ActiveId != id && !page.Persistent && !persistent) ||
-            (appearance.Kind == DialogueBoxKind.Stack && Array.Exists(line.Tags, IsPageBreak));
-        page.Set(appearance, line, displayName, named, accumulates, accumulates && (persistent || page.Persistent),
-            visible, newPage);
+        var previous = Find(id);
+        bool retain = accumulates && (persistent || previous?.Persistent == true);
+        // #msg와 #stack은 연속 구간만 잇는다. 직접 지정하거나 함께 남겨 둔 창은 다른 창을 거쳐도 이어진다.
+        bool append = accumulates && previous?.Accumulates == true && !previous.SuppressHistory &&
+            (ActiveId == id || retain) &&
+            !(appearance.Kind == DialogueBoxKind.Stack && Array.Exists(line.Tags, IsPageBreak));
+
+        // 전환을 취소하면 기존 페이지를 그대로 사용한다. 시크 통과 때만 제자리에서 갱신한다.
+        var page = inPlace && previous != null ? previous : new DialogueBoxCurrentState();
+        page.Set(appearance, line, displayName, named, accumulates, retain, visible, append ? previous : null);
         return page;
     }
 

@@ -66,8 +66,7 @@ public sealed partial class DialogueBoxPresentationController : IDisposable
         var appearance = new LineAppearance(kind, _state.LayoutFor(id), route.Thought, route.Typewriter);
         traits = surface.TraitsOf(appearance);
         var line = new SurfaceRunLine(ctx.CharacterName, ctx.Text, ctx.FullText, ctx.Metadata);
-        string name = known && !string.IsNullOrWhiteSpace(policy.fallbackDisplayName)
-            ? policy.fallbackDisplayName : ctx.CharacterName;
+        string name = known ? _speakers.ResolveDisplayName(ctx.CharacterName, policy) : ctx.CharacterName;
         return _state.Prepare(id, appearance, line, name, ctx.HasCharacterName, traits.Accumulates,
             route.RetainHistory, route.Transition != DialogueBoxTransitionKind.Hide, passThrough);
     }

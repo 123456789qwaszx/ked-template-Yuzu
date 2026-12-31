@@ -88,6 +88,7 @@ namespace Ked.Samples.UI
 
         private void RefreshMenu(SystemMenuPanel panel)
         {
+            panel.ShowShortcuts(keymap);
             panel.Present(new SystemMenuPanel.Model
             {
                 Chapter = ReadingChapter(),
@@ -100,6 +101,13 @@ namespace Ked.Samples.UI
                 CanSave = CanWriteSlot,
                 CanSkipEpisode = IsRunning,
             });
+        }
+
+        // 설정창 밑에 열린 메뉴의 배지만 갱신한다. 선택과 포커스는 스택이 복원한다.
+        private void RefreshMenuShortcuts()
+        {
+            var menu = _ui?.GetUI<SystemMenuPanel>();
+            if (menu) menu.ShowShortcuts(keymap);
         }
 
         #endregion

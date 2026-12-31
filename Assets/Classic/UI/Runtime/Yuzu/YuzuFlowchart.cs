@@ -115,30 +115,18 @@ namespace Ked.Samples.UI
             return result;
         }
 
-        void BranchOverlay(EpisodeNode focus, List<EpisodeNode> nodes, int start)
+        void OpenBranches(EpisodeNode focus, List<EpisodeNode> nodes)
         {
-            var rows=focus.NextOptions.Where(o=>!o.IsAuto).ToArray();
-            var modal=sheet.Box(-1500,-950,4920,2980,Hex("0E3759BD"),0);
-            modal.raycastTarget=true;
-            readerBack=DrawSheet;
-            int count=Math.Min(5,rows.Length-start);
-            float y=503-count*55;
-            for (int i=0;i<count;i++)
+            var choices = focus.NextOptions.Where(option => !option.IsAuto)
+                .Select(option => (option.ChoiceLabel, nodes.FindIndex(n => n.EpisodeId == option.TargetEpisodeId)))
+                .ToArray();
+            if (choices.Length == 0) return;
+            _ui.PushModal<BranchPanel, int>(Presentation<BranchPanel>(), panel => panel.Present(choices), target =>
             {
-                var row=rows[start+i];
-                int target=nodes.FindIndex(n=>n.EpisodeId==row.TargetEpisodeId);
-
-                var option=sheet.Key(row.ChoiceLabel,415,y+5+i*110,1090,88,target<0?null:()=>{node=target;DrawSheet();},false,29,"choice",Color.white);
-                var caption=option.GetComponentInChildren<TMP_Text>();
-                caption.margin=new Vector4(45,3,45,3);
-                caption.enableAutoSizing=true;
-                caption.fontSizeMin=17;
-                caption.fontSizeMax=29;
-            }
-            float footer=y+count*110+18;
-            if (start>0) sheet.Key("<",540,footer,148,58,()=>{DrawSheet(); BranchOverlay(focus,nodes,start-5);});
-            if (start+count<rows.Length) sheet.Key(">",1232,footer,148,58,()=>{DrawSheet(); BranchOverlay(focus,nodes,start+5);});
-            KedUIUtil.Focus(sheet.Key(T("닫기","Close"),803,footer,314,58,DrawSheet));
+                if (target < 0 || _ui.TopPanel is not StoryPanel) return;
+                node = target;
+                DrawSheet();
+            }, _modals.OnPanelClosed);
         }
 
         void DrawFlow()
@@ -148,6 +136,7 @@ namespace Ked.Samples.UI
             var book=_story.Chapters[chapter];
             var layers=Levels(book);
             var nodes=layers.SelectMany(v=>v).ToList();
+            if (nodes.Count == 0) return;
             node=Mathf.Clamp(node,0,nodes.Count-1);
             var focus=nodes[node];
             var cards=ArchiveEntries(ArchiveKind.Scenes).ToDictionary(e=>e.Id);
@@ -165,7 +154,7 @@ namespace Ked.Samples.UI
             // Choice wording belongs to the path. The spoiler preference only controls scene titles.
             bool ShowChoices(EpisodeNode n) => n.NextOptions.Any(o=>!o.IsAuto);
             if (ShowChoices(focus))
-                sheet.Key(T("선택지 보기","Choices"),90,625,306,58,()=>BranchOverlay(focus,nodes,0));
+                sheet.Key(T("선택지 보기","Choices"),90,625,306,58,()=>OpenBranches(focus, nodes));
             if(IsPlayRoot && book==_launcher.CurrentChapter && Library.Scripts.TryGetEpisode(focus.DialogueEntryId,out var ep) && ep.IsBaked)
             {
                 var entry=Features.Backlogs.FirstOrDefault(e=>ep.Lines.Any(l=>l.Id==e.lineId));
@@ -229,14 +218,14 @@ namespace Ked.Samples.UI
             {
                 var n=p.Key;
                 sheet.Key(Title(n),p.Value.x-151,p.Value.y-37,302,74,()=>{
-                    if (focus==n && ShowChoices(n)) BranchOverlay(n,nodes,0);
+                    if (focus==n && ShowChoices(n)) OpenBranches(n, nodes);
                     else {node=nodes.IndexOf(n); DrawSheet();}
                 },n==focus,23,n==focus ? "coral" : Card(n)?.Unlocked==true ? "pearl" : "inset");
             }
             foreach(var option in labels)
             {
                 var key=sheet.Key(option.text,option.pos.x-option.width/2,option.pos.y-35,option.width,70,
-                    ()=>BranchOverlay(option.source,nodes,0),false,22,"navy");
+                    ()=>OpenBranches(option.source, nodes),false,22,"navy");
                 var label=key.GetComponentInChildren<TMP_Text>();
                 label.margin=new Vector4(24,4,24,4);
                 label.enableAutoSizing=true;

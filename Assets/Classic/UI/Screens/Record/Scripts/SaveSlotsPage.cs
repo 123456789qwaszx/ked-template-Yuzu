@@ -51,7 +51,7 @@ namespace Ked.Samples.UI
                 card.EnsureInitialized();
                 card.Index = i;
                 card.Clicked += index => { StopHover(); KedUIUtil.Focus(card.Selectable); CardClicked?.Invoke(index); };
-                card.Managed += index => { StopHover(); KedUIUtil.Focus(KedUIUtil.FindChild<Button>(card, "More")); Manage?.Invoke(index); };
+                card.Managed += index => { StopHover(); KedUIUtil.Focus(card.More); Manage?.Invoke(index); };
             }
         }
 

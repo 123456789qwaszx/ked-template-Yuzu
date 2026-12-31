@@ -443,27 +443,28 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
         Entry.CreateBareBottom(),      // Bare
     };
 
-    public Entry FindOrDefault(string key)
+    private bool TryFind(string key, out Entry result)
     {
-        string normalizedKey = NormalizeKey(key);
-
+        result = default;
         if (entries != null)
         {
-            for (int i = 0; i < entries.Length; i++)
+            string normalizedKey = NormalizeKey(key);
+            foreach (var entry in entries)
             {
-                if (NormalizeKey(entries[i].key) == normalizedKey)
-                    return entries[i];
+                if (NormalizeKey(entry.key) != normalizedKey) continue;
+                result = entry;
+                return true;
             }
-
-            for (int i = 0; i < entries.Length; i++)
-            {
-                if (NormalizeKey(entries[i].key) == DefaultPresetKey)
-                    return entries[i];
-            }
-
-            if (entries.Length > 0)
-                return entries[0];
         }
+        return false;
+    }
+
+    public bool Contains(string key) => TryFind(key, out _);
+
+    public Entry FindOrDefault(string key)
+    {
+        if (TryFind(key, out var entry) || TryFind(DefaultPresetKey, out entry)) return entry;
+        if (entries != null && entries.Length > 0) return entries[0];
 
         Debug.LogWarning(
             "[DialogueSurfaceLayoutPresetDBSO] No entries assigned. Returning fallback bottom layout.",
@@ -493,22 +494,6 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
             this);
 
         return FindOrDefault(DefaultPresetKey);
-    }
-
-    public bool Contains(string key)
-    {
-        string normalizedKey = NormalizeKey(key);
-
-        if (entries == null)
-            return false;
-
-        for (int i = 0; i < entries.Length; i++)
-        {
-            if (NormalizeKey(entries[i].key) == normalizedKey)
-                return true;
-        }
-
-        return false;
     }
 
     public static string NormalizeKey(string key)

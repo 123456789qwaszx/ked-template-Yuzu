@@ -27,11 +27,12 @@ namespace Ked.Samples.UI
         void LoadShortcuts()
         {
             keymap = new YuzuBindings(YuzuKey);
+            RefreshMenuShortcuts();
             YuzuButton.MotionEnabled=Flag("motion");
             ApplySkipRate();
             for(int i=0;i<PadSlots.Length;i++)
                 physicalButtons[i]=PlayerPrefs.GetInt(YuzuKey+"padKey"+PadSlots[i],YuzuCommands.PadButtons[i]);
-            if (!physicalButtons.OrderBy(v=>v).SequenceEqual(Enumerable.Range(0,12)))
+            if (!physicalButtons.OrderBy(v=>v).SequenceEqual(YuzuCommands.PadButtons.OrderBy(v=>v)))
                 YuzuCommands.PadButtons.CopyTo(physicalButtons,0);
         }
 
@@ -56,9 +57,13 @@ namespace Ked.Samples.UI
 
         void CancelPadCapture()
         {
-            padCapture?.Dispose();
-            padCapture=null;
-            if (settingsPage is YuzuGamepadPage view && view) view.Refresh();
+            if (padCapture == null) return;
+            padCapture.Dispose();
+            padCapture = null;
+            if (settingsPage is not YuzuGamepadPage view || !view) return;
+            view.Refresh();
+            if (view.isActiveAndEnabled && _ui.InputOwner == view)
+                KedUIUtil.Focus(view.remap);
         }
 
         void RemapPad(int number)
@@ -121,12 +126,15 @@ namespace Ked.Samples.UI
             for(int i=0;i<keyboard.legacy.Length;i++)
             {
                 var id=YuzuCommands.LegacyKeyboard[i];
-                keyboard.Click(keyboard.legacy[i],()=>
+                var clear = keyboard.legacy[i];
+                keyboard.Click(clear,()=>
                 {
+                    CancelKeyEdit();
                     var row=keymap.Row(id);
                     for(int slot=0;slot<row.Count;slot++)
                         if (row[slot].Key!=KeyCode.None) { keymap.TryAssign(id,slot,default);break; }
                     RefreshKeyboard(keyboard);
+                    KedUIUtil.Focus(clear.gameObject.activeSelf ? clear : keyboard.rows[0].first);
                 });
             }
             RefreshKeyboard(keyboard);
@@ -181,7 +189,7 @@ namespace Ked.Samples.UI
         {
             if (editingKey==null) return;
             editingKey.Dispose();
-            editingKey=null;
+            editingKey = null;
             if (settingsPage is not YuzuKeyboardPage keyboard || !keyboard) return;
             keyboard.ClearConflict();
             keyboard.PresentRow(editingCommand, Commands[(int)editingCommand], keymap,-1,editingSlot);
@@ -197,6 +205,7 @@ namespace Ked.Samples.UI
             _ui.ConsumeInput();
             if (!keymap.TryAssign(editingCommand,editingSlot,chord))
             {
+                UIAudio.Play(UISound.Denied);
                 var conflict=keymap.Resolve(chord);
                 keyboard.HighlightConflict(conflict);
                 keyboard.instructions.text=chord.Label+"  ·  "+(conflict==YuzuCommand.Disabled
@@ -204,6 +213,7 @@ namespace Ked.Samples.UI
                     : Commands[(int)conflict]+T("에 배정되어 있습니다. 먼저 해제하세요."," already uses this key. Clear it first."));
                 return false;
             }
+            RefreshMenuShortcuts();
             CancelKeyEdit();
             return true;
         }
@@ -285,6 +295,12 @@ namespace Ked.Samples.UI
 
         YuzuCommand PressedCommand()
         {
+            var command = PressedKeyboardCommand();
+            return command != YuzuCommand.Disabled ? command : PressedPadCommand();
+        }
+
+        YuzuCommand PressedKeyboardCommand()
+        {
             // At a choice Ctrl may still be held. Only an explicit confirm passes through it.
             bool confirming=IsPlayRoot && !_ui.HasPanel && _playScreen.Options.IsShowing &&
                 (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl));
@@ -295,7 +311,7 @@ namespace Ked.Samples.UI
                     var command=keymap.Resolve(new YuzuBindings.Chord(key,ShiftHeld));
                     if (command!=YuzuCommand.Disabled && (!confirming || command==YuzuCommand.Advance)) return command;
                 }
-            return PressedPadCommand();
+            return YuzuCommand.Disabled;
         }
 
         YuzuCommand PressedPadCommand()

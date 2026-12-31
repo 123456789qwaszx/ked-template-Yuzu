@@ -41,8 +41,9 @@ namespace Ked.Samples.UI
 
         protected void OnClose(Action cleanup) => _release += cleanup;
 
-        protected void Bind(Button button, string label, UnityAction click)
+        protected void Bind(Button button, string label, UnityAction click, UISound sound = UISound.Confirm)
         {
+            ButtonInteraction.Of(button).ConfirmSound = sound;
             button.GetComponentInChildren<TMP_Text>(true).text = label;
             button.onClick.AddListener(click);
             OnClose(() => button.onClick.RemoveListener(click));
@@ -50,8 +51,8 @@ namespace Ked.Samples.UI
 
         protected void BindClose(Button button, Action close)
         {
-            Bind(button, T("닫기", "Close"), () => close());
-            button.Select();
+            Bind(button, T("닫기", "Close"), () => close(), UISound.Cancel);
+            KedUIUtil.Focus(button);
         }
 
         protected void BindPages(Button prev, Button next, int start, int size, int total, Action<int> turn)

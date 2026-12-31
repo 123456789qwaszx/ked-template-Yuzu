@@ -36,6 +36,12 @@ namespace Ked.Samples.UI
             MenuSkipEpisodeLabel,
             MenuTitleReturn,
             MenuTitleReturnLabel,
+            MenuSaveKey,
+            MenuSaveKeyLabel,
+            MenuLoadKey,
+            MenuLoadKeyLabel,
+            MenuBacklogKey,
+            MenuBacklogKeyLabel,
         }
 
         public sealed class Model
@@ -54,13 +60,6 @@ namespace Ked.Samples.UI
             public bool CanOpenSettings = true;
             public bool CanSkipEpisode;
             public bool CanReturnToTitle = true;
-
-            // 기존 템플릿에서 저장과 불러오기를 함께 지정하던 방식도 유지한다.
-            public bool HasSaveSlots
-            {
-                get => ShowSave && ShowLoad;
-                set => ShowSave = ShowLoad = value;
-            }
         }
 
         public event Action CloseClicked;
@@ -73,7 +72,7 @@ namespace Ked.Samples.UI
 
         protected override void OnInitialize()
         {
-            KedUIUtil.OnClick(View.Button(Refs.MenuContinue), () => CloseClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.MenuContinue), () => CloseClicked?.Invoke(), UISound.Cancel);
             KedUIUtil.OnClick(View.Button(Refs.MenuSave), () => SaveClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.MenuLoad), () => LoadClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.MenuSettings), () => SettingsClicked?.Invoke());
@@ -82,18 +81,39 @@ namespace Ked.Samples.UI
             KedUIUtil.OnClick(View.Button(Refs.MenuTitleReturn), () => TitleClicked?.Invoke());
         }
 
-        // 메뉴에 표시한 단축키도 클릭과 같은 활성 상태 및 이벤트를 사용한다.
-        public void ReadShortcut()
+        // 배지는 첫 번째 유효한 배정 하나를 표시한다. 입력은 보조 키까지 같은 명령으로 해석한다.
+        public void ShowShortcuts(YuzuBindings bindings)
         {
-            Refs key;
-            if (Input.GetKeyDown(KeyCode.F5)) key = Refs.MenuSave;
-            else if (Input.GetKeyDown(KeyCode.F9)) key = Refs.MenuLoad;
-            else if (Input.GetKeyDown(KeyCode.L)) key = Refs.MenuBacklog;
-            else return;
+            // 처음 열기 전에는 등록만 되어 있다. 스택 아래에서 잠시 비활성화된 메뉴는 갱신한다.
+            if (View == null) return;
+            Show(YuzuCommand.Save, Refs.MenuSaveKey, Refs.MenuSaveKeyLabel);
+            Show(YuzuCommand.Load, Refs.MenuLoadKey, Refs.MenuLoadKeyLabel);
+            Show(YuzuCommand.Backlog, Refs.MenuBacklogKey, Refs.MenuBacklogKeyLabel);
 
-            var button = View.Button(key);
-            if (button != null && button.isActiveAndEnabled && button.IsInteractable())
-                button.onClick.Invoke();
+            void Show(YuzuCommand command, Refs badge, Refs caption)
+            {
+                string text = null;
+                foreach (var chord in bindings.Row(command))
+                {
+                    if (chord.Key == KeyCode.None) continue;
+                    text = chord.Label;
+                    break;
+                }
+                KedUIUtil.SetText(View.Text(caption), text);
+                KedUIUtil.SetActive(View.Rect(badge), text != null);
+            }
+        }
+
+        public void ReadShortcut(YuzuCommand command)
+        {
+            var button = command switch
+            {
+                YuzuCommand.Save => View.Button(Refs.MenuSave),
+                YuzuCommand.Load => View.Button(Refs.MenuLoad),
+                YuzuCommand.Backlog => View.Button(Refs.MenuBacklog),
+                _ => null
+            };
+            if (button && button.isActiveAndEnabled && button.IsInteractable()) button.onClick.Invoke();
         }
 
         public void Present(Model model)

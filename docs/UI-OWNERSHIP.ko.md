@@ -7,6 +7,8 @@
 | UIPresentationFlow | 화면 등록, 화면 스택, Page 교체, 닫힐 때 해제할 작업, 임시 입력과 프레임별 소비 기록 |
 | Yuzu 설정 Panel | 공통 제목, 탭, 도움말, 초기화와 복귀. 탭 선택과 복귀 요청을 전달 |
 | 설정 Page | 자기 본문, 각 컨트롤의 표시, 키 배정 행과 포커스 표시 |
+| StoryPanel | 분기표·감상실·후일담의 공통 틀, 탭, 음악 감상실과 목록 영역 |
+| BranchPanel | 분기 목록 표시와 페이지 이동, 선택 결과와 취소 전달 |
 | PlayScreen의 HUD | 22개 조작과 모드 표시, 단축키 반응, 힌트 및 빠른 창 |
 | Yuzu 앱 | 화면 전환, 명령 ID와 허용 조건, 편집 상태, 장치별 저장과 초기화, 대사 진행과 UI 조작 중재 |
 | 재생 런타임 | 대사 진행, 스킵 허용과 실제 재생 상태 변경 |
@@ -28,9 +30,12 @@ flowchart TD
   Settings -->|닫기| Caller[열었던 화면과 선택 복구]
   Title --> Story[분기표 · 감상실 · 후일담]
   HUD --> Story
+  Story --> Branch[BranchPanel]
+  Story --> Art[ArtworkDialog]
+  Story --> Reader[EpilogueDialog]
 ```
 
-분기표·감상실·후일담은 다음 적용 범위로 두고 기존 StoryPanel에서 유지한다. 설정과 본편 HUD는 이 경로에 의존하지 않는다. 일반 확인과 알림은 ModalControls와 UIManager의 Panel 스택을 사용한다. 저장 재시도는 기존 대화창의 승인·취소 규칙을 유지한다. [공통 UI 개선 기록](UI-R01-R06.ko.md)에 적용 범위와 점검 방법을 정리했다.
+분기 선택은 UIManager의 모달 스택을 사용한다. 그림과 글을 열 때는 StoryPanel을 유지하고 아래쪽 입력을 잠근다. 일반 확인과 알림은 ModalControls를 거치고, 저장 재시도는 전용 대화창에서 처리한다. [R09 이후 편집 위치와 확인 항목](UI-CLEANUP.ko.md)을 참고한다.
 
 ## 입력 순서
 
@@ -57,7 +62,7 @@ flowchart TD
 
 ## 검증 경로
 
-[에디터 테스트](../Assets/Classic/Scripts/Editor/YuzuEditorTests.cs)는 편집 가능한 10개 페이지, 중복 없는 명령 목록, CanvasRenderer, 실제 포인터 판정, 설정 재진입과 배정 보존을 확인한다. [검수 전용 Player](../Assets/Classic/UI/Runtime/Yuzu/YuzuCapture.cs)는 본편에서 설정에 진입해 키를 바꾸고 취소한 뒤 같은 줄로 복귀하는 경로, 마우스 드래그, 장치별 초기화, 팝업, 두 선택지, 토글 스킵 재개 양쪽 설정을 확인한다. 퀵 저장 13건을 만들고 두 차례 되감은 뒤 12번째 기록을 불러온다. 패드는 Unity 가상 장치로 눌림과 해제를 확인한다. 실제 키보드와 패드의 동시 입력은 별도 실기 확인 대상이다.
+[Classic EditMode 테스트](../Assets/Classic/Tests/EditMode)는 본편 선택지, 출력기와 감상 화면을 다룬다. [검수 전용 Player](../Assets/Classic/UI/Runtime/Yuzu/YuzuCapture.cs)의 자동 조작은 별도 검수용 작품과 저장 데이터를 전제로 한다. 기본 3줄 대본의 Play 검수에서는 [화면별 확인 순서](UI-CLEANUP.ko.md)를 따른다.
 
 ### 빠른 창 반응 시간
 

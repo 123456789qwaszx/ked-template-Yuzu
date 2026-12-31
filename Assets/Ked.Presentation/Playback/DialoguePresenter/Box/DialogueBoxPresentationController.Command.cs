@@ -5,7 +5,7 @@ public sealed partial class DialogueBoxPresentationController
 {
     public bool TryRunPrinterCommand(in StageCommand command)
     {
-        if (!ApplyPrinterCommand(command)) return false;
+        if (!YarnCommandTextExtractor.IsImmediate(command.Name) || !ApplyPrinterCommand(command)) return false;
         PreviewRevision++;
         return true;
     }
@@ -42,8 +42,6 @@ public sealed partial class DialogueBoxPresentationController
                 Debug.LogWarning($"[대사창] {id} 생성 실패. 등록 키와 중복 ID를 확인하세요.");
             return true;
         }
-        if (command.Name is not ("printer" or "printer_show" or "printer_hide" or
-            "printer_clear" or "printer_release" or "printer_style")) return false;
         if (!_surfaces.Contains(id))
         {
             if (command.Name == "printer") _state.Section = _surfaces.Resolve(id);
@@ -76,9 +74,12 @@ public sealed partial class DialogueBoxPresentationController
                 _state.SetStyle(id, key);
                 if (draw && _state.Find(id)?.IsVisible == true) Restore(id);
                 break;
-            default:
+            case "printer_show":
+            case "printer_hide":
                 if (_state.SetVisible(id, command.Name == "printer_show") && draw) Restore(id);
                 break;
+            default:
+                return false;
         }
         return true;
     }

@@ -23,7 +23,7 @@ namespace Ked.Samples.UI
         [Tooltip("UI 글자 표의 언어 열(ko-KR · en-US). 긴 영어 글자 확인용으로 바꿔 볼 수 있다.")]
         [SerializeField] private string localeId = "ko-KR";
         [SerializeField] private TextAsset texts;
-        [Tooltip("화면별 Presentation. presentationId = 화면 키(UIViewKey — 묶음은 Ked.{타입}). 없는 화면은 빈 Presentation으로 연다.")]
+        [Tooltip("화면별 Presentation. presentationId = 화면 키(UIViewKey — 묶음은 Ked.{타입}). 등록된 화면마다 하나씩 연결한다.")]
         [SerializeField] private UIPresentationSpec[] presentations = Array.Empty<UIPresentationSpec>();
 
         [Header("UI 효과음")]
@@ -38,7 +38,7 @@ namespace Ked.Samples.UI
 
         private static readonly Type[] RequiredOverlays =
         {
-            typeof(RetryDialog), typeof(ResolutionDialog), typeof(ArtworkDialog),
+            typeof(RetryDialog), typeof(ArtworkDialog),
             typeof(EpilogueDialog), typeof(SaveManagerDialog), typeof(RenameDialog), typeof(VoiceDialog),
             typeof(AutoSaveWarning)
         };
@@ -180,10 +180,6 @@ namespace Ked.Samples.UI
                 if (view is not (IUIRoot or IUIPanel or IUIPage or IUIOverlay)) continue;
                 views.Add(view);
                 if (view is PlayScreen play) play.CheckPrinters(problems);
-                if (view is AlbumPage album && !album.HasCards())
-                    problems.Add("앨범·장면·자료의 카드와 자식 연결을 확인하세요.");
-                if (view is CGPage && !view.TryGetComponent<AudioSource>(out _))
-                    problems.Add("감상 음악 페이지의 오디오 출력을 연결하세요.");
                 string key = UIViewKey.Of(view);
                 if (!keys.Add(key)) problems.Add($"중복된 화면 {key}");
                 if (!specs.TryGetValue(key, out var spec)) problems.Add($"Presentation 연결 누락 {key}");

@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using static Ked.Samples.UI.YuzuUI;
@@ -8,28 +9,41 @@ namespace Ked.Samples.UI
     internal sealed class YuzuCommandDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         public int Command;
-        public Action<int> Begin;
+        public TMP_Text Caption;
+        public string Label;
+        public bool Dragging { get; private set; }
         public Action End;
         public RectTransform Ghost;
         public void OnBeginDrag(PointerEventData e)
         {
             if(e.button!=PointerEventData.InputButton.Left) return;
             e.eligibleForClick=false;
-            if (Begin==null) return;
-            Begin(Command);
+            if (!Ghost || !Caption) return;
+            Dragging = true;
+            Caption.text = Label;
+            Ghost.SetAsLastSibling();
             Ghost.gameObject.SetActive(true);
             OnDrag(e);
         }
         public void OnDrag(PointerEventData e)
         {
-            if(e.button==PointerEventData.InputButton.Left && Ghost &&
+            if(Dragging && e.button==PointerEventData.InputButton.Left && Ghost &&
                 RectTransformUtility.ScreenPointToWorldPointInRectangle((RectTransform)Ghost.parent,e.position,
                     e.pressEventCamera,out var p)) Ghost.position=p;
         }
         public void OnEndDrag(PointerEventData e)
         {
             if(e.button!=PointerEventData.InputButton.Left) return;
-            if(Ghost) Ghost.gameObject.SetActive(false);
+            FinishDrag();
+        }
+
+        private void OnDisable() => FinishDrag();
+
+        public void FinishDrag()
+        {
+            if (!Dragging) return;
+            Dragging = false;
+            if (Ghost) Ghost.gameObject.SetActive(false);
             End?.Invoke();
         }
     }
@@ -40,13 +54,43 @@ namespace Ked.Samples.UI
         public void OnDrop(PointerEventData e)
         {
             if(e.button==PointerEventData.InputButton.Left && e.pointerDrag &&
-                e.pointerDrag.TryGetComponent<YuzuCommandDrag>(out var source) && source.Begin!=null) Assign?.Invoke(source.Command);
+                e.pointerDrag.TryGetComponent<YuzuCommandDrag>(out var source) && source.Dragging) Assign?.Invoke(source.Command);
         }
     }
 
     public sealed partial class KedUIFlow
     {
-        int mouseSlot=6;
+        private int mouseSlot = 6;
+
+        private static T CommandHandler<T>(YuzuButton button) where T : Component =>
+            button.TryGetComponent<T>(out var handler) ? handler : button.gameObject.AddComponent<T>();
+
+        private void BindCommandDrop(YuzuSettingsPage view, YuzuButton button, Action<int> assign)
+        {
+            var drop = CommandHandler<YuzuCommandDrop>(button);
+            drop.Assign = assign;
+            AddCleanup(view, () => drop.Assign = null);
+        }
+
+        private void BindCommandDrag(YuzuSettingsPage view, YuzuSettingsPage.Tile tile, string label,
+            RectTransform ghost, TMP_Text text, Action end = null)
+        {
+            var drag = CommandHandler<YuzuCommandDrag>(tile.button);
+            drag.Command = (int)tile.command;
+            drag.Ghost = ghost;
+            drag.Caption = text;
+            drag.Label = label;
+            drag.End = end;
+            AddCleanup(view, () =>
+            {
+                drag.End = null;
+                drag.FinishDrag();
+                drag.Ghost = null;
+                drag.Caption = null;
+                drag.Label = null;
+            });
+        }
+
         void MousePage(YuzuMousePage view)
         {
             var names=Commands;
@@ -61,6 +105,7 @@ namespace Ked.Samples.UI
             view.help.text=instructions;
             void Toggle(YuzuButton key,string pref,string caption)
             {
+                ButtonInteraction.Of(key).ConfirmSound = UISound.Toggle;
                 view.Click(key,()=>{FlagSet(pref,!Flag(pref));view.Refresh();});
                 view.Watch(()=>
                 {
@@ -80,8 +125,6 @@ namespace Ked.Samples.UI
                 PlayerPrefs.SetInt(YuzuKey+"button"+slot,command);
                 view.Refresh();
             }
-            TComponent Handler<TComponent>(YuzuButton key) where TComponent : Component =>
-                key.TryGetComponent<TComponent>(out var handler) ? handler : key.gameObject.AddComponent<TComponent>();
             void Hint(YuzuButton key,Func<string> hint)
             {
                 var interaction = ButtonInteraction.Of(key);
@@ -94,32 +137,26 @@ namespace Ked.Samples.UI
             {
                 int id=slot.id;
                 var key=slot.button;
+                var quick = key.Icon.transform.Find("Quick");
                 view.Click(key,()=>{mouseSlot=id;view.Refresh();});
                 view.Watch(()=>
                 {
                     int value=Binding(id);
-                    key.Icon.transform.Find("Quick").gameObject.SetActive(value is (int)YuzuCommand.QuickSave or (int)YuzuCommand.QuickLoad);
+                    KedUIUtil.SetActive(quick, value is (int)YuzuCommand.QuickSave or (int)YuzuCommand.QuickLoad);
                     key.Icon.sprite=icons[value] ?? Asset("icon-adjust");
                     SetTile(key,names[value],id==mouseSlot);
                     if (id==mouseSlot) inputFocus=key;
                 });
-                var drop=Handler<YuzuCommandDrop>(key);
-                drop.Assign=command=>Assign(id,command);
-                AddCleanup(view,()=>drop.Assign=null);
+                BindCommandDrop(view, key, command => Assign(id, command));
                 Hint(key,()=>slots[id]+"    /    "+names[Binding(id)]);
             }
-            AddCleanup(view,()=>{ if (view) view.ghost.gameObject.SetActive(false); });
             foreach (var tile in view.commands)
             {
                 int cmd=(int)tile.command;
                 view.Click(tile.button,()=>Assign(mouseSlot,cmd));
                 view.Watch(()=>SetTile(tile.button,names[cmd],cmd==Binding(mouseSlot)));
-                var drag=Handler<YuzuCommandDrag>(tile.button);
-                drag.Command=cmd;
-                drag.Ghost=view.ghost.rectTransform;
-                drag.Begin=id=>{view.ghostText.text=names[id];view.ghost.transform.SetAsLastSibling();};
-                drag.End=()=>view.help.text=instructions;
-                AddCleanup(view,()=>{drag.Begin=null;drag.End=null;});
+                BindCommandDrag(view, tile, names[cmd], view.ghost.rectTransform, view.ghostText,
+                    () => view.help.text = instructions);
                 Hint(tile.button,()=>slots[mouseSlot]+"    /    "+names[cmd]);
             }
         }
@@ -146,21 +183,14 @@ namespace Ked.Samples.UI
                 KedUIUtil.ClearFocus();
                 view.Refresh();
             });
-            AddCleanup(view,()=>
-            {
-                padCapture?.Dispose();
-                padCapture=null;
-                if (view) view.ghost.gameObject.SetActive(false);
-            });
+            AddCleanup(view, CancelPadCapture);
             for(int i=0;i<view.slots.Length;i++)
             {
                 int index=PadSlots[i];
                 var key=view.slots[i];
                 var label=view.buttonNames[i];
                 view.Click(key,()=>{if (padCapture==null) {binding=index;view.Refresh();}});
-                var drop=key.GetComponent<YuzuCommandDrop>() ?? key.gameObject.AddComponent<YuzuCommandDrop>();
-                drop.Assign=cmd=>Assign(index,cmd);
-                AddCleanup(view,()=>drop.Assign=null);
+                BindCommandDrop(view, key, command => Assign(index, command));
                 view.Watch(() =>
                 {
                     bool on=binding==index;
@@ -172,6 +202,7 @@ namespace Ked.Samples.UI
             view.Watch(()=>
             {
                 bool editing=padCapture!=null;
+                ButtonInteraction.Of(view.remap).ConfirmSound = editing ? UISound.Cancel : UISound.Confirm;
                 view.instructions.text=editing ? T("연결할 버튼을 누르세요. 기존 배정과 교환합니다.  Esc 취소","Press a button to swap its assignment.  Esc cancels.")
                     : T("버튼을 선택하고 명령을 누르거나 왼쪽으로 끌어 놓으세요.","Select a slot or drag a command onto it.");
                 view.remap.SetAppearance(editing?T("취소","Cancel"):T("물리 버튼 재배정","Rebind button"),
@@ -183,11 +214,7 @@ namespace Ked.Samples.UI
                 int command=(int)tile.command;
                 view.Click(tile.button,()=>Assign(binding,command));
                 view.Watch(()=>SetTile(tile.button,names[command],Binding(binding)==command));
-                var drag=tile.button.GetComponent<YuzuCommandDrag>() ?? tile.button.gameObject.AddComponent<YuzuCommandDrag>();
-                drag.Command=command;
-                drag.Ghost=view.ghost.rectTransform;
-                drag.Begin=id=>{view.ghostText.text=names[id];view.ghost.transform.SetAsLastSibling();};
-                AddCleanup(view,()=>drag.Begin=null);
+                BindCommandDrag(view, tile, names[command], view.ghost.rectTransform, view.ghostText);
             }
         }
     }

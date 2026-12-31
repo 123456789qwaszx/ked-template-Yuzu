@@ -28,9 +28,20 @@ namespace Ked.Samples.UI
                 TryGetComponent(out toggle);
 
             if (toggle != null)
-                toggle.onValueChanged.AddListener(_ => Refresh());
+                toggle.onValueChanged.AddListener(OnValueChanged);
 
             Refresh();
+        }
+
+        private void OnDestroy()
+        {
+            if (toggle) toggle.onValueChanged.RemoveListener(OnValueChanged);
+        }
+
+        private void OnValueChanged(bool isOn)
+        {
+            Refresh();
+            if (isActiveAndEnabled && toggle.IsInteractable()) UIAudio.Play(UISound.Toggle);
         }
 
         public void SetWithoutNotify(bool isOn)

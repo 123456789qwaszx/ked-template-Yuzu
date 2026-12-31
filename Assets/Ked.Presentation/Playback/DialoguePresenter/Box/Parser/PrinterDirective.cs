@@ -40,13 +40,17 @@ public readonly struct PrinterDirective
             }
             else if (tag.Equals("keepOthers", StringComparison.OrdinalIgnoreCase)) KeepOthers = true;
             else if (tag.Equals("typewriter", StringComparison.OrdinalIgnoreCase)) Typewriter = true;
-            else if (DialogueBoxTransitionParser.TryParse(tag, out var transition))
-                Transition ??= transition;
-            else if (DialogueBoxKindParser.TryParse(tag, out var kind))
+            else
             {
-                if (kind == DialogueBoxKind.Thought) Thought = true;
-                else if (kind == DialogueBoxKind.Bare) bare = true;
-                else destination ??= kind;
+                string token = DialogueBoxTagNormalizer.Normalize(tag);
+                if (DialogueBoxTransitionParser.TryParseNormalized(token, out var transition))
+                    Transition ??= transition;
+                else if (DialogueBoxKindParser.TryParseNormalized(token, out var kind))
+                {
+                    if (kind == DialogueBoxKind.Thought) Thought = true;
+                    else if (kind == DialogueBoxKind.Bare) bare = true;
+                    else destination ??= kind;
+                }
             }
         }
 
