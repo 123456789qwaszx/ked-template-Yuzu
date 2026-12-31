@@ -53,7 +53,9 @@ namespace Ked.Samples.UI
             yield return Shot("title", () => HomeVisible);
             bool summer = _story.StartChapterId == "summer_frequency_01";
             Require(summer && ClassicLibrary.BackgroundArt("cover") != null, "sample");
-            var settingsKey=_ui.GetUI<TitleScreen>().SettingsButton;
+            Require(_ui.GetUI<TitleScreen>().TryGetRect(nameof(TitleScreen.Refs.OpenSettings), out var settingsRect),
+                "title settings button");
+            var settingsKey = settingsRect.GetComponent<UnityEngine.UI.Button>();
             long bytesBefore=UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
             var elapsed=System.Diagnostics.Stopwatch.StartNew();
             settingsKey.onClick.Invoke();

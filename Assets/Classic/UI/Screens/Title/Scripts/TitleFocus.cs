@@ -1,28 +1,25 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
-    public sealed class TitleFocus : MonoBehaviour, IPointerEnterHandler, ISelectHandler, IDeselectHandler
+    [RequireComponent(typeof(Button))]
+    public sealed class TitleFocus : MonoBehaviour, IPointerMoveHandler, ISelectHandler, IDeselectHandler
     {
-        public RectTransform underline;
+        [SerializeField] private RectTransform underline;
+        private Button _button;
 
-        public void OnPointerEnter(PointerEventData data)
+        private void Awake() => _button = GetComponent<Button>();
+
+        public void OnPointerMove(PointerEventData data)
         {
-            var button = GetComponent<Button>();
-            if (button.IsInteractable()) KedUIUtil.Focus(button);
+            if (data.delta != Vector2.zero && data.selectedObject != gameObject && _button.IsInteractable())
+                data.selectedObject = gameObject;
         }
 
-        public void OnSelect(BaseEventData data)
-        {
-            var caption = GetComponentInChildren<TMP_Text>();
-            underline.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, caption.preferredWidth);
-            underline.gameObject.SetActive(true);
-        }
-
-        public void OnDeselect(BaseEventData data) => underline.gameObject.SetActive(false);
-        void OnDisable() { if (underline) underline.gameObject.SetActive(false); }
+        public void OnSelect(BaseEventData data) => KedUIUtil.SetActive(underline, true);
+        public void OnDeselect(BaseEventData data) => KedUIUtil.SetActive(underline, false);
+        private void OnDisable() => KedUIUtil.SetActive(underline, false);
     }
 }

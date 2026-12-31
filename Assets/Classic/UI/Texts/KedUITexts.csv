@@ -1,14 +1,17 @@
 key,ko-KR,en-US
 # 화면 프리팹 글자 — 키 = {화면 타입}.{Ref}. ViewTexts가 시작할 때와 언어가 바뀔 때 넣는다,,
-TitleScreen.RecoveryLabel,기록 복구,Recover
-TitleScreen.NewGameLabel,처음부터,New Game
-TitleScreen.ContinueLabel,이어하기,Continue
-TitleScreen.LoadLabel,불러오기,Load
-TitleScreen.OpenExtraLabel,감상,Extras
-TitleScreen.OpenSettingsLabel,설정,Settings
-TitleScreen.QuitLabel,종료,Quit
-title.musicOn,타이틀 음악,Title music
-title.musicOff,음악 끄기,Stop music
+TitleScreen.NewGameLabel,처음부터,NEW GAME
+TitleScreen.LoadLabel,불러오기,LOAD
+TitleScreen.FlowchartLabel,분기표,FLOWCHART
+TitleScreen.OpenExtraLabel,감상실,EXTRA
+TitleScreen.AfterLabel,후일담,AFTER
+TitleScreen.OpenSettingsLabel,환경설정,SETTINGS
+TitleScreen.QuitLabel,종료,EXIT
+TitleScreen.LanguageLabel,English,한국어
+title.continue,이어하기,CONTINUE
+title.recover,기록 복구,RECOVER
+title.musicOn,음악,BGM
+title.musicOff,음악 끄기,BGM OFF
 SystemMenuPanel.MenuTitle,메뉴,Menu
 SystemMenuPanel.MenuContinueLabel,계속 읽기,Resume
 SystemMenuPanel.MenuSaveLabel,저장,Save

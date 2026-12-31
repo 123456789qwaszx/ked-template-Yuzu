@@ -15,29 +15,35 @@ namespace Ked.Samples.UI
                 afterPresented: root =>
                 {
                     BindView(root, ApplyBindings);
-                    RefreshTitle(root);
+                    RefreshTitle(root, entering: true);
                 },
                 afterClosed: Unbind);
         }
 
         private void ApplyBindings(TitleScreen root)
         {
-            root.Bind(TitleScreen.Refs.NewGame, HandleStartClicked);
-            root.Bind(TitleScreen.Refs.Load, OpenLoad);
-            root.Bind(TitleScreen.Refs.Continue, HandleContinueClicked);
-            root.Bind(TitleScreen.Refs.Flowchart, () => OpenSheet(Sheet.Flow));
-            root.Bind(TitleScreen.Refs.OpenExtra, () => OpenSheet(Sheet.Extra));
-            root.Bind(TitleScreen.Refs.After, () => OpenSheet(Sheet.After));
-            root.Bind(TitleScreen.Refs.OpenSettings, YuzuSettings);
-            root.Bind(TitleScreen.Refs.Quit, HandleQuitClicked);
-            root.Bind(TitleScreen.Refs.Language, () =>
+            void Flowchart() => OpenSheet(Sheet.Flow);
+            void Extra() => OpenSheet(Sheet.Extra);
+            void After() => OpenSheet(Sheet.After);
+            void Language()
             {
                 English = !English;
                 _texts.SetLocale(English ? "en-US" : "ko-KR");
                 FlagSet("en", English);
                 foreach (var overlay in Overlays.Values) overlay.Prepare(English);
                 RefreshTitle(root);
-            });
+            }
+
+            AddBinding(root, r => r.StartClicked += HandleStartClicked, r => r.StartClicked -= HandleStartClicked);
+            AddBinding(root, r => r.LoadClicked += OpenLoad, r => r.LoadClicked -= OpenLoad);
+            AddBinding(root, r => r.ContinueClicked += HandleContinueClicked, r => r.ContinueClicked -= HandleContinueClicked);
+            AddBinding(root, r => r.FlowchartClicked += Flowchart, r => r.FlowchartClicked -= Flowchart);
+            AddBinding(root, r => r.ExtraClicked += Extra, r => r.ExtraClicked -= Extra);
+            AddBinding(root, r => r.AfterClicked += After, r => r.AfterClicked -= After);
+            AddBinding(root, r => r.SettingsClicked += YuzuSettings, r => r.SettingsClicked -= YuzuSettings);
+            AddBinding(root, r => r.QuitClicked += HandleQuitClicked, r => r.QuitClicked -= HandleQuitClicked);
+            AddBinding(root, r => r.LanguageClicked += Language, r => r.LanguageClicked -= Language);
+            AddCleanup(root, () => _titleRecovery = null);
         }
 
         #region Handlers
@@ -54,6 +60,11 @@ namespace Ked.Samples.UI
         private void HandleContinueClicked()
         {
             if (_launcher == null || _launcher.IsTransitioning || Blocked) return;
+            if (_titleRecovery != null)
+            {
+                ConfirmTitleRun(_ui.GetUI<TitleScreen>(), _titleRecovery, null);
+                return;
+            }
             if (!HasResumePoint() || _launcher?.Resume() != true)
             {
                 RefreshTitle(_ui.GetUI<TitleScreen>());
@@ -89,27 +100,25 @@ namespace Ked.Samples.UI
 
         #region Refresh
 
-        private void RefreshTitle(TitleScreen root)
+        private void RefreshTitle(TitleScreen root, bool entering = false)
         {
             var model = new TitleScreen.Model
             {
                 CanStart = CanStartStory,
+                CanLoad = _saves != null,
                 CanContinue = HasResumePoint(),
-                ShowLoad = _saves != null,
-                ShowExtra = CanOpenArchive(),
-                WorkTitle = Library?.Title ?? Text(_example?.TitleKey),
-                Cover = _example?.Preview
+                WorkTitle = Application.isEditor ? null : Library?.Title ?? Text(_example?.TitleKey),
+                Cover = Library == null ? _example?.Preview : ClassicLibrary.BackgroundArt("cover"),
+                Logo = Library == null ? null : TitleArt("title/logo.png")
             };
-            if (Library != null)
-            {
-                // 표지가 없는 작품에 본편의 임의 장면을 노출하지 않는다.
-                model.Cover = ClassicLibrary.BackgroundArt("cover");
-                model.Logo = TitleArt("title/logo.png");
-                model.LoadMusic = TitleTheme();
-                FillTitleRecords(root, model);
-            }
-            root.Present(model);
 
+            model.FirstChoice = model.CanStart ? TitleScreen.Refs.NewGame : TitleScreen.Refs.OpenSettings;
+            _titleRecovery = null;
+            if (Library != null) FillTitleRecords(model);
+            if (model.CanContinue || model.CanRecover) model.FirstChoice = TitleScreen.Refs.Continue;
+
+            root.GetComponent<TitleMusic>().Configure(Library == null ? null : TitleTheme());
+            root.Present(model, entering);
         }
 
         // 파일 감시에서 표지와 음악을 갱신해도 탐색 중인 버튼과 회차 상태는 유지한다.

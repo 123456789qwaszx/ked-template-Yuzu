@@ -1,112 +1,123 @@
 using System;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
     [UIViewKey("Ked.TitleScreen")]
+    [RequireComponent(typeof(TitleMusic))]
     public sealed class TitleScreen : UIRoot<TitleScreen.Refs>, ILocalizedView
     {
         public enum Refs
         {
-            SafeAreaRoot, Cover, Logo, TitleFallback, Status,
-            NewGame, Load, Continue, Flowchart, OpenExtra, After, OpenSettings, Quit,
-            Language, TitleMusicButton
+            Cover, SafeAreaRoot, Logo, TitleFallback, MenuShade, Menu, Status,
+            NewGame, NewGameLabel,
+            Load, LoadLabel,
+            Continue, ContinueLabel,
+            Flowchart, FlowchartLabel,
+            OpenExtra, OpenExtraLabel,
+            After, AfterLabel,
+            OpenSettings, OpenSettingsLabel,
+            Quit, QuitLabel,
+            Language, LanguageLabel,
+            TitleMusicButton, TitleMusicLabel
         }
 
         public sealed class Model
         {
-            public string WorkTitle, Status;
-            public Func<AudioClip> LoadMusic;
             public Sprite Cover, Logo;
-            public bool CanStart, CanContinue, ShowLoad, ShowExtra, PreferLoad, PreferExtra;
-            public Action Recover;
+            public string WorkTitle, Status;
+            public bool CanStart, CanLoad, CanContinue, CanRecover;
+            public Refs FirstChoice;
         }
 
+        public event Action StartClicked;
+        public event Action LoadClicked;
+        public event Action ContinueClicked;
+        public event Action FlowchartClicked;
+        public event Action ExtraClicked;
+        public event Action AfterClicked;
+        public event Action SettingsClicked;
+        public event Action QuitClicked;
+        public event Action LanguageClicked;
+
         private TitleMusic _music;
-        private Model _model;
-        private bool _english;
-        public Button SettingsButton => View.Button(Refs.OpenSettings);
+        private Localizer _texts;
+        private bool _recover;
 
         protected override void OnInitialize()
         {
+            KedUIUtil.OnClick(View.Button(Refs.NewGame), () => StartClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.Load), () => LoadClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.Continue), () => ContinueClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.Flowchart), () => FlowchartClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.OpenExtra), () => ExtraClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.After), () => AfterClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.OpenSettings), () => SettingsClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.Quit), () => QuitClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.Language), () => LanguageClicked?.Invoke());
+
             _music = GetComponent<TitleMusic>();
-            _music.Changed += UpdateMusic;
+            _music.Changed += RefreshMusic;
             KedUIUtil.OnClick(View.Button(Refs.TitleMusicButton), _music.Toggle);
         }
 
-        public void Bind(Refs id, Action action)
+        public void Present(Model model, bool entering)
         {
-            EnsureInitialized();
-            var button = View.Button(id);
-            button.onClick.RemoveAllListeners();
-            if (id == Refs.Continue)
-                button.onClick.AddListener(() => (_model.Recover ?? action)());
-            else button.onClick.AddListener(() => action());
-        }
-
-        public void Present(Model model)
-        {
-            _model = model;
-            _music.Configure(model.LoadMusic);
-            // overrideSprite keeps the designer's Source Image intact across project reloads.
-            var cover = View.Image(Refs.Cover);
-            var logo = View.Image(Refs.Logo);
-            cover.overrideSprite = cover.sprite ? null : model.Cover;
-            logo.overrideSprite = logo.sprite ? null : model.Logo;
-            logo.enabled = logo.overrideSprite != null;
-            var fallback = View.Text(Refs.TitleFallback);
-            fallback.gameObject.SetActive(!logo.enabled);
-            if (!logo.enabled && !Application.isEditor && !string.IsNullOrWhiteSpace(model.WorkTitle))
-                fallback.text = model.WorkTitle;
+            SetArtwork(model.Cover, model.Logo, model.WorkTitle);
             KedUIUtil.SetText(View.Text(Refs.Status), model.Status);
             View.Button(Refs.NewGame).interactable = model.CanStart;
-            View.Button(Refs.Continue).interactable = model.CanContinue || model.Recover != null;
-            View.Button(Refs.Load).interactable = model.ShowLoad;
-            UpdateLanguage();
-            var first = model.Recover != null || model.CanContinue ? Refs.Continue :
-                model.PreferLoad && model.ShowLoad ? Refs.Load :
-                model.PreferExtra && model.ShowExtra ? Refs.OpenExtra :
-                model.CanStart ? Refs.NewGame : Refs.OpenSettings;
-            KedUIUtil.Focus(View.Button(first));
+            View.Button(Refs.Load).interactable = model.CanLoad;
+            View.Button(Refs.Continue).interactable = model.CanContinue || model.CanRecover;
+            _recover = model.CanRecover;
+            RefreshContinue();
+            RefreshMusic();
+
+            if (entering || KedUIUtil.CurrentFocus() == null)
+                KedUIUtil.Focus(View.Button(model.FirstChoice));
         }
 
-        public void Relocalize(Localizer localizer)
+        // 프리팹에서 직접 지정한 이미지를 우선한다. 작품 이미지는 빈 칸에만 표시한다.
+        private void SetArtwork(Sprite coverArt, Sprite logoArt, string workTitle)
         {
-            _english = localizer.Locale.StartsWith("en", StringComparison.OrdinalIgnoreCase);
-            if (_model != null) UpdateLanguage();
+            var cover = View.Image(Refs.Cover);
+            var logo = View.Image(Refs.Logo);
+            cover.overrideSprite = cover.sprite ? null : coverArt;
+            logo.overrideSprite = logo.sprite ? null : logoArt;
+            logo.enabled = logo.overrideSprite != null;
+
+            var fallback = View.Text(Refs.TitleFallback);
+            KedUIUtil.SetActive(fallback, !logo.enabled);
+            if (!string.IsNullOrWhiteSpace(workTitle))
+                KedUIUtil.SetText(fallback, workTitle);
         }
 
-        void UpdateLanguage()
+        public void Relocalize(Localizer texts)
         {
-            bool recover = _model.Recover != null;
-            Label(Refs.NewGame, "처음부터", "NEW GAME");
-            Label(Refs.Load, "불러오기", "LOAD");
-            Label(Refs.Continue, recover ? "기록 복구" : "이어하기", recover ? "RECOVER" : "CONTINUE");
-            Label(Refs.Flowchart, "분기표", "FLOWCHART");
-            Label(Refs.OpenExtra, "감상실", "EXTRA");
-            Label(Refs.After, "후일담", "AFTER");
-            Label(Refs.OpenSettings, "환경설정", "SETTINGS");
-            Label(Refs.Quit, "종료", "EXIT");
-            Label(Refs.Language, "English", "한국어");
-            UpdateMusic();
+            EnsureInitialized();
+            _texts = texts;
+            RefreshContinue();
+            RefreshMusic();
         }
 
-        void Label(Refs id, string ko, string en) =>
-            View.Button(id).GetComponentInChildren<TMPro.TMP_Text>(true).text = _english ? en : ko;
+        private void RefreshContinue()
+        {
+            KedUIUtil.SetText(View.Text(Refs.ContinueLabel),
+                KedUIUtil.Text(_texts, _recover ? "title.recover" : "title.continue"));
+        }
 
-        void UpdateMusic()
+        private void RefreshMusic()
         {
             var button = View.Button(Refs.TitleMusicButton);
             bool lostFocus = !_music.Available && KedUIUtil.CurrentFocus() == button.gameObject;
-            button.gameObject.SetActive(_music.Available);
-            Label(Refs.TitleMusicButton, _music.Playing ? "음악 끄기" : "음악", _music.Playing ? "BGM OFF" : "BGM");
-            if (lostFocus) KedUIUtil.Focus(SettingsButton);
+            KedUIUtil.SetActive(button, _music.Available);
+            KedUIUtil.SetText(View.Text(Refs.TitleMusicLabel),
+                KedUIUtil.Text(_texts, _music.Playing ? "title.musicOff" : "title.musicOn"));
+            if (lostFocus) KedUIUtil.Focus(View.Button(Refs.Language));
         }
 
         protected override void OnDestroy()
         {
-            if (_music != null) _music.Changed -= UpdateMusic;
+            if (_music != null) _music.Changed -= RefreshMusic;
             base.OnDestroy();
         }
     }

@@ -8,7 +8,19 @@
 
 ## 타이틀 편집
 
-[TitleScreen.prefab](UI/Screens/Title/Prefabs/TitleScreen.prefab)을 열고 `Cover`와 `SafeAreaRoot/Logo`의 Image → Source Image에 각각 배경과 로고 스프라이트를 넣는다. 로고가 없을 때 Unity Play에 표시할 제목은 Logo 아래 TitleFallback에서 수정한다. 하단 버튼은 Menu의 자식이며 RectTransform에서 위치와 크기를 조정한다.
+[TitleScreen.prefab](UI/Screens/Title/Prefabs/TitleScreen.prefab)을 Prefab Mode에서 열어 전체 배치를 편집한다. 아래 경로는 타이틀 루트 기준이다.
+
+| 편집할 항목 | 위치 |
+|---|---|
+| 배경과 로고 | `Cover`, `SafeAreaRoot/Logo`의 Image → Source Image |
+| 로고가 없을 때 표시할 제목 | `SafeAreaRoot/Logo/TitleFallback`의 TMP 텍스트 |
+| 하단 명암 | `MenuShade`의 RectTransform과 KedGradient |
+| 메뉴 전체 위치, 각 버튼 위치와 크기 | `SafeAreaRoot/Menu`와 그 아래 버튼의 RectTransform |
+| 하단 8개 버튼의 공통 글꼴·색상·밑줄 | [TitleMenuButton.prefab](UI/Screens/Title/Prefabs/TitleMenuButton.prefab)의 Caption, Button의 Colors, Underline |
+| 언어·음악 버튼 | `SafeAreaRoot/Utilities`와 [TitleUtilityButton.prefab](UI/Screens/Title/Prefabs/TitleUtilityButton.prefab) |
+| 메뉴 문구 | [KedUITexts.csv](UI/Texts/KedUITexts.csv)의 `TitleScreen.*` 및 `title.*` |
+
+프리팹의 버튼과 글자 이름은 TitleScreen.Refs에 연결된다. 개별 버튼만 다르게 꾸밀 때는 TitleScreen 안의 해당 인스턴스만 수정한다. 버튼 이름과 문구를 공통 프리팹에 일괄 적용하지 않는다. 음악 버튼은 사용할 타이틀 음악이 있을 때만 표시된다.
 
 ## 본편 편집
 

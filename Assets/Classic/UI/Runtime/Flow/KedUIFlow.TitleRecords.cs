@@ -9,14 +9,15 @@ namespace Ked.Samples.UI
 {
     public sealed partial class KedUIFlow
     {
+        private PlaythroughSave _titleRecovery;
+
         // 타이틀을 그릴 때는 파일을 읽기만 한다. 회차 포인터 변경은 대상 확인 후에만 한다.
-        private void FillTitleRecords(TitleScreen root, TitleScreen.Model model)
+        private void FillTitleRecords(TitleScreen.Model model)
         {
             var store = Library.Store;
             bool canContinue = model.CanContinue;
-            model.CanContinue = model.PreferLoad = model.PreferExtra = false;
+            model.CanContinue = false;
             model.Status = "";
-            model.Recover = null;
             try
             {
                 string activeId = store.ActiveId;
@@ -28,19 +29,19 @@ namespace Ked.Samples.UI
                         model.Status = active == null
                             ? T("이어하기 기록을 읽을 수 없습니다.", "Cannot read the current run.")
                             : T("현재 작품과 호환되지 않는 기록입니다.", "This run is incompatible with the current story.");
-                        model.PreferLoad = model.ShowLoad;
+                        if (model.CanLoad) model.FirstChoice = TitleScreen.Refs.Load;
                     }
                     else if (active.ChapterCompleted)
                     {
-                        model.PreferExtra = model.ShowExtra &&
-                            (_story.Chapters.Any(c => Library.Ended(c.ChapterId)) || Album().Any(Library.Seen));
+                        if (CanOpenArchive() && (_story.Chapters.Any(c => Library.Ended(c.ChapterId)) || Album().Any(Library.Seen)))
+                            model.FirstChoice = TitleScreen.Refs.OpenExtra;
                     }
                     else if (canContinue)
                         model.CanContinue = true;
                     else
                     {
                         model.Status = T("이어하기 기록을 읽을 수 없습니다.", "Cannot read the current run.");
-                        model.PreferLoad = model.ShowLoad;
+                        if (model.CanLoad) model.FirstChoice = TitleScreen.Refs.Load;
                     }
                     return;
                 }
@@ -66,22 +67,26 @@ namespace Ked.Samples.UI
                     if (latest != null)
                     {
                         model.Status = T("이어하기 목록을 복구할 수 있습니다.", "A run is available for recovery.");
-                        model.Recover = () => ConfirmTitleRun(root, latest, null);
+                        _titleRecovery = latest;
+                        model.CanRecover = true;
                     }
                     else
                     {
                         model.Status = T("연결할 회차가 없습니다.", "No compatible run was found.");
-                        model.PreferLoad = model.ShowLoad;
+                        if (model.CanLoad) model.FirstChoice = TitleScreen.Refs.Load;
                     }
                     return;
                 }
-                if (model.ShowLoad && _saves != null)
+                if (model.CanLoad)
                 {
-                    if (_saves.TryReadSlots(out var slots)) model.PreferLoad = slots.Count > 0;
+                    if (_saves.TryReadSlots(out var slots))
+                    {
+                        if (slots.Count > 0) model.FirstChoice = TitleScreen.Refs.Load;
+                    }
                     else
                     {
                         model.Status = T("저장 목록을 읽을 수 없습니다.", "Cannot read the save list.");
-                        model.PreferLoad = true;
+                        model.FirstChoice = TitleScreen.Refs.Load;
                     }
                 }
             }
@@ -89,7 +94,7 @@ namespace Ked.Samples.UI
             {
                 Debug.LogWarning("[타이틀] 기록을 확인하지 못했습니다. " + e.Message);
                 model.Status = T("이어하기 기록을 읽을 수 없습니다.", "Cannot read the current run.");
-                model.PreferLoad = model.ShowLoad;
+                if (model.CanLoad) model.FirstChoice = TitleScreen.Refs.Load;
             }
         }
 
